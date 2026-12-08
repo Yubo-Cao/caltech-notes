@@ -1,0 +1,1863 @@
+\chapter[Fourier series]{Fourier series}
+\chapterlede{一个周期信号可以拆成一个直流加上一串频率为 $n\omega_0$ 的 sinusoid。这一章学怎么求每一项的系数 $c_n$，怎么把它们画成 line spectrum、在频域里看信号，以及周期信号通过电路以后变成什么。}
+\chapterwhen{第 9--10 周 · 11/24、12/1 · Davis 14.5 · PSet 9}
+
+第 10、11 章用 phasor 和叠加处理了一个或多个 sinusoid。但电路里很多周期信号并不是 sinusoid，比如数字时钟（方波）或整流器输出。任何实际的周期信号都能拆成直流加上一串基频整数倍的 sinusoid；拆开以后，phasor、$H(\jw)$ 和功率叠加就能逐项用上。
+
+\begin{note}[本章的记号]
+\begin{enumerate}
+\item 主要用指数形式 $x(t) = \sum_n c_n e^{jn\omega_0 t}$，和 Davis 14.5 节一样。$c_0$ 就是平均值。
+\item phasor 用峰值（amplitude），和第 10、11 章一样。第 $n$ 个 harmonic 的 phasor 是 $2c_n$（第 \ref{sec:fs-phasors} 节解释）。
+\item $\int_T$ 表示在任意一个长度为 $T$ 的区间上积分，比如从 $0$ 到 $T$，或者从 $-T/2$ 到 $T/2$。
+\item 频率一律用 $\omega$（rad/s），不用 Hz。卷积写成 $*$（Davis 书上写 $\otimes$）。
+\end{enumerate}
+\end{note}
+
+% =====================================================================
+\section[周期信号]{周期信号、周期和基频}\label{sec:fs-periodic}
+
+一个信号叫 \term{periodic signal}（周期信号），是说它每隔一段固定的时间 $T$ 就完全重复一次：对所有 $t$，$x(t + T) = x(t)$。
+满足这个条件的最小正数 $T$ 叫 \term{fundamental period}（基本周期），下面简称周期。
+比如 $\cos 3t$ 每隔 $2\pi/3$ 秒重复一次，所以 $T = 2\pi/3$ s。
+
+周期对应的角频率叫 \term{fundamental frequency}（基频）：
+\[
+\omega_0 = \frac{2\pi}{T}\quad(\mathrm{rad/s}).
+\]
+比如 $T = 2\pi/3$ 时 $\omega_0 = 3$ rad/s。
+
+频率是 $n\omega_0$（$n = 1, 2, 3, \ldots$）的 sinusoid 叫第 $n$ 个 \term{harmonic}（谐波）。$n = 1$ 的那个也叫 fundamental（基波）。
+比如 $\omega_0 = 1000$ rad/s 时，第 3 个 harmonic 的频率是 3000 rad/s。
+
+\subsection{几个 sinusoid 相加的周期}
+
+$x(t) = \cos 4t + \cos 6t$ 是不是周期信号？$\cos 4t$ 的周期是 $\pi/2$，$\cos 6t$ 的周期是 $\pi/3$。
+要整个和重复，两项必须\emph{同时}回到起点。$t = \pi$ 时 $\cos 4t$ 转了 2 圈，$\cos 6t$ 转了 3 圈，都回到起点。所以 $T = \pi$，$\omega_0 = 2$。
+换个说法：$\omega_0$ 是能把 4 和 6 都整除的最大的数，也就是最大公约数 $\gcd(4, 6) = 2$。4 和 6 分别是第 2 和第 3 个 harmonic。
+
+如果两个频率之比不是有理数，比如 $\cos t + \cos\sqrt2\,t$（Davis 14.3-16），就找不到共同的周期。这样的和不是周期信号。
+
+\begin{recipe}[求几个 sinusoid 之和的周期]
+\begin{enumerate}
+\item 列出所有非零的频率 $\omega_k$。常数项是 $\omega = 0$，不影响周期。
+\item 看它们的比值是不是有理数（能写成整数比）。不是的话，信号不是周期的，停。
+\item $\omega_0$ 取能整除所有 $\omega_k$ 的最大的数。频率都是整数时，就是它们的最大公约数。
+\item $T = 2\pi/\omega_0$。
+\item 检查：每个 $\omega_k/\omega_0$ 都是整数。这些整数就是各项的 harmonic 编号 $n$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[三项之和的周期]\label{ex:fs-period}
+求 $x(t) = 1 + \cos 2t + 0.5\sin 3t$ 的周期 $T$ 和基频 $\omega_0$，并说出每一项是第几个 harmonic。
+\begin{solution}
+第 1 步：非零频率是 2 和 3 rad/s。常数 1 不管。
+
+第 2 步：$2/3$ 是有理数，所以是周期信号。
+
+第 3 步：能同时整除 2 和 3 的最大的数是 1，所以 $\omega_0 = 1$ rad/s。
+
+第 4 步：$T = 2\pi/1 = 2\pi$ s。
+
+第 5 步：$2/1 = 2$，$3/1 = 3$，都是整数。$\cos 2t$ 是第 2 个 harmonic，$0.5\sin 3t$ 是第 3 个 harmonic，常数 1 是直流（$n = 0$）。
+
+注意这里\emph{没有} $\omega = 1$ 的项，但周期仍然是 $2\pi$：$\cos 2t$ 在 $2\pi$ 里转 2 圈，$\sin 3t$ 转 3 圈，两者在 $t = 2\pi$ 第一次同时回到起点。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=4.4cm, xmin=-0.4, xmax=13.6, ymin=-0.9, ymax=3.3, xlabel={$t$}, ylabel={$x(t)$}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={1,2}, clip=false]
+\addplot[nblue, domain=0:12.566, samples=500] {1 + cos(deg(2*x)) + 0.5*sin(deg(3*x))};
+\addplot[ngray, densely dashed, thin] coordinates {(6.2832,-0.8) (6.2832,2.7)};
+\addplot[ngray, densely dashed, thin] coordinates {(12.566,-0.8) (12.566,2.7)};
+\draw[<->, ngray, thin] (axis cs:0,2.85) -- (axis cs:6.2832,2.85) node[midway, above, font=\small] {$T = 2\pi$};
+\draw[<->, ngray, thin] (axis cs:6.2832,2.85) -- (axis cs:12.566,2.85) node[midway, above, font=\small] {$T = 2\pi$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+两个周期的形状完全一样。一个周期内部虽然有好几个起伏，但没有更短的重复。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $\omega_0$ 不一定是信号里真的出现的频率。上例没有 $\omega = 1$ 的项，$\omega_0$ 仍然是 1。
+\item 不要取最小的那个频率当 $\omega_0$。上例最小的频率是 2，但 $\omega_0 = 1$。
+\item 每一项都是周期的，和不一定是周期的：$\cos t + \cos\sqrt2\,t$ 就不是。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[harmonic 和 phasor]{周期信号是一串 harmonic：每个 harmonic 一个 phasor}\label{sec:fs-phasors}
+
+Fourier series（Fourier 级数）的结论是：周期为 $T$ 的实际信号（具体条件见第 \ref{sec:fs-gibbs} 节）都能写成直流加上所有 harmonic：
+\[
+x(t) = c_0 + \sum_{n=1}^{\infty} A_n\cos(n\omega_0 t + \theta_n).
+\]
+每个 harmonic 都是一个 sinusoid。第 10 章用 phasor $A_n\angle\theta_n$ 表示一个 sinusoid。
+所以\hot{一个周期信号就是一个直流加上一串 phasor，一个 harmonic 一个}。
+比如上一节的 $1 + \cos 2t + 0.5\sin 3t$：直流 1，第 2 个 harmonic 的 phasor 是 $1\angle0^\circ$，第 3 个是 $0.5\angle{-90^\circ}$。
+
+\subsection{指数形式}
+
+Euler 公式 $\cos\alpha = \frac12(e^{j\alpha} + e^{-j\alpha})$ 把一个 sinusoid 拆成两个旋转的指数：
+\[
+A\cos(\omega t + \theta) = \frac{A}{2}e^{j\theta}\,e^{j\omega t} + \frac{A}{2}e^{-j\theta}\,e^{-j\omega t}.
+\]
+第一项是一个长度 $A/2$、逆时针转的箭头；第二项是它的镜像，顺时针转。两者的虚部互相抵消，和是实数。
+$e^{-j\omega t}$ 可以看成频率为 $-\omega$ 的指数，这就是 \term{negative frequency}（负频率）。它不是新的物理现象，只是记账方式：每个实的 sinusoid 在 $+\omega$ 和 $-\omega$ 各占一半。
+
+对每个 harmonic 都这样拆，就得到 \term{exponential Fourier series}（指数形式的 Fourier 级数）：
+\[
+x(t) = \sum_{n=-\infty}^{\infty} c_n\,e^{jn\omega_0 t},\qquad
+c_n = \frac{A_n}{2}\,e^{j\theta_n}\ (n \ge 1),\qquad
+c_{-n} = c_n^*,\qquad c_0 = \text{直流}.
+\]
+$c_n$ 叫 \term{Fourier coefficient}（Fourier 系数）。
+比如 $\omega_0 = 2$ 时，$4\cos(2t + 30^\circ)$ 给出 $c_1 = 2\angle30^\circ$，$c_{-1} = 2\angle{-30^\circ}$。
+
+\begin{idea}
+$n \ge 1$ 时，$c_n$ 就是第 $n$ 个 harmonic 的 phasor 的一半：phasor $= 2c_n$。
+$x(t)$ 是实数时 $c_{-n} = c_n^*$，所以负的 $n$ 不带新信息，只是把正的 $n$ 镜像一下。
+\end{idea}
+
+\begin{recipe}[从 sinusoid 之和直接读出 $c_n$]
+\begin{enumerate}
+\item 用上一节的步骤求 $\omega_0$，把每一项的频率写成 $n\omega_0$。
+\item 每一项改写成 $A\cos(n\omega_0 t + \theta)$，$A > 0$。用 $\sin\alpha = \cos(\alpha - 90^\circ)$、$-\cos\alpha = \cos(\alpha + 180^\circ)$。
+\item 读出 phasor $A\angle\theta$，于是 $c_n = \frac{A}{2}\angle\theta$，$c_{-n} = \frac{A}{2}\angle{-\theta}$。
+\item 常数项就是 $c_0$。没有出现的 $n$，$c_n = 0$。
+\item 检查：$c_{-n} = c_n^*$；在 $t = 0$ 代入，$\sum_n c_n$ 应该等于 $x(0)$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[读出系数并画频谱]\label{ex:fs-read-off}
+$x(t) = 2 + 4\cos 2t - 6\sin 4t$。求所有 $c_n$，并画出 $|c_n|$ 和 $\angle c_n$ 随 $\omega$ 的图。
+\begin{solution}
+第 1 步：频率是 2 和 4，$\omega_0 = 2$ rad/s。$4\cos 2t$ 是 $n = 1$，$-6\sin 4t$ 是 $n = 2$。
+
+第 2 步：$4\cos 2t = 4\cos(2t + 0^\circ)$。$-\sin\alpha = \cos(\alpha + 90^\circ)$，所以 $-6\sin 4t = 6\cos(4t + 90^\circ)$。
+
+第 3 步：$n = 1$ 的 phasor 是 $4\angle 0^\circ$，所以 $c_1 = 2$，$c_{-1} = 2$。
+$n = 2$ 的 phasor 是 $6\angle 90^\circ$，所以 $c_2 = 3\angle 90^\circ = 3j$，$c_{-2} = -3j$。
+
+第 4 步：$c_0 = 2$。其余 $c_n = 0$。
+
+第 5 步：$c_{-2} = -3j = (3j)^*$，对。$t = 0$：$\sum c_n = 2 + 2 + 2 + 3j - 3j = 6$；原式 $x(0) = 2 + 4 - 0 = 6$。一样。
+
+把每个 $c_n$ 画在 $\omega = n\omega_0$ 处：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=mag, width=6.4cm, height=4.2cm, axis lines=left, xmin=-5.4, xmax=5.6, ymin=0, ymax=3.8, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={-4,-2,0,2,4}, ytick={2,3}, every axis plot post/.style={}]
+\addplot[ycomb, nblue, mark=*, mark size=1.6pt] coordinates {(-4,3) (-2,2) (0,2) (2,2) (4,3)};
+\end{axis}
+\begin{axis}[at={(mag.east)}, anchor=west, xshift=1.4cm, width=6.4cm, height=4.2cm, axis x line=bottom, axis y line=left, xmin=-5.4, xmax=5.6, ymin=-120, ymax=120, xlabel={$\omega$}, ylabel={$\angle c_n$}, xtick={-4,-2,0,2,4}, ytick={-90,0,90}, yticklabels={$-90^\circ$,$0^\circ$,$90^\circ$}, every axis plot post/.style={}]
+\addplot[ngray, thin] coordinates {(-5.4,0) (5.6,0)};
+\addplot[ycomb, nred, mark=*, mark size=1.6pt] coordinates {(-4,-90) (4,90)};
+\addplot[only marks, nred, mark=*, mark size=1.6pt] coordinates {(-2,0) (0,0) (2,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+左边是 magnitude（幅度），右边是 phase（相位）。$|c_n|$ 左右对称，$\angle c_n$ 左右反号，这正是 $c_{-n} = c_n^*$。
+这种图叫 line spectrum（线谱），第 \ref{sec:fs-line-spectrum} 节专门讲。
+\end{solution}
+\end{example}
+
+反过来也一样容易。已知 $\omega_0 = 5$，$c_0 = 1$，$c_1 = -j$，$c_{-1} = j$，其余为 0：
+第 1 个 harmonic 的 phasor 是 $2c_1 = 2\angle{-90^\circ}$，所以 $x(t) = 1 + 2\cos(5t - 90^\circ) = 1 + 2\sin 5t$。
+
+\begin{warn}
+\begin{itemize}
+\item 从 $c_n$ 回到时间函数时，幅度要乘 2：$A_n = 2|c_n|$。只有 $c_0$ 不乘 2。
+\item $\sin$ 要先换成 $\cos$ 再读角度。$-6\sin 4t$ 的角度是 $+90^\circ$，不是 $-90^\circ$。
+\item 频谱的横轴是 $\omega$，线画在 $n\omega_0$ 处，不是画在 $n$ 处。上例 $c_2$ 画在 $\omega = 4$。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[求系数]{用积分求 Fourier 系数}\label{sec:fs-coefficients}
+
+方波、锯齿波这类波形不是用 sinusoid 写出来的，$c_n$ 不能直接读。这时用积分公式：
+\[
+\boxed{\;c_n = \frac{1}{T}\int_T x(t)\,e^{-jn\omega_0 t}\,\dd t\;}
+\]
+
+\textbf{为什么。}把 $x(t) = \sum_m c_m e^{jm\omega_0 t}$ 两边乘 $e^{-jn\omega_0 t}$，再在一个周期上求平均。
+右边的每一项都变成 $c_m e^{j(m - n)\omega_0 t}$ 的平均。
+\begin{itemize}
+\item $m \ne n$ 时，$e^{j(m-n)\omega_0 t}$ 是一个转了整整 $(m - n)$ 圈的箭头，一个周期的平均是 0。
+\item $m = n$ 时，它是常数 $1$，平均就是 $c_n$。
+\end{itemize}
+所以只剩下 $c_n$。乘 $e^{-jn\omega_0 t}$ 的作用是让第 $n$ 个 harmonic 停止转动，其他 harmonic 继续转，平均后消失。
+不同 harmonic 互相“平均为零”的这个性质叫 \term{orthogonality}（正交性）。
+
+$n = 0$ 时公式变成 $c_0 = \frac1T\int_T x\,\dd t$，就是\hot{平均值}（直流分量）。
+比如在 0 和 1 之间跳、两段各占一半时间的方波，$c_0 = \frac12$。
+
+\textbf{几个常用的化简。}因为 $\omega_0 T = 2\pi$：
+\[
+e^{-jn\omega_0 T} = e^{-j2\pi n} = 1,\qquad
+e^{-jn\omega_0 T/2} = e^{-jn\pi} = (-1)^n,\qquad
+e^{-jn\omega_0 T/4} = e^{-jn\pi/2} = (-j)^n.
+\]
+比如 $n = 3$：$e^{-j3\pi} = -1$，$(-j)^3 = j$。
+
+\textbf{两个积分。}$a$ 是任意非零常数（这里 $a = -jn\omega_0$）：
+\[
+\int e^{at}\,\dd t = \frac{e^{at}}{a},\qquad
+\int t\,e^{at}\,\dd t = e^{at}\left(\frac{t}{a} - \frac{1}{a^2}\right).
+\]
+第二个用 integration by parts（分部积分）得到：取 $u = t$，$\dd v = e^{at}\dd t$。
+
+\begin{recipe}[用积分求 $c_n$]
+\begin{enumerate}
+\item 定 $T$ 和 $\omega_0 = 2\pi/T$。选一个长度为 $T$ 的积分区间，让 $x(t)$ 在里面分的段最少（常用 $0$ 到 $T$，或 $-T/2$ 到 $T/2$）。
+\item 在这个区间里把 $x(t)$ 写成几段：常数段、直线段、sinusoid 段。
+\item 先单独算 $c_0$ = 一个周期的面积 $/T$。下面的公式要除以 $n$，不能用于 $n = 0$。
+\item $n \ne 0$：每一段算 $\int x(t)e^{-jn\omega_0 t}\dd t$。常数段直接积；直线段用上面的分部积分公式；sinusoid 段先用 Euler 公式拆成指数。
+\item 各段相加、乘 $\frac1T$，用 $e^{-jn\omega_0 T} = 1$、$e^{-jn\pi} = (-1)^n$ 化简，再按 $n$ 的奇偶分开写结果。
+\item 检查：$c_0$ 等于平均值；$c_{-n} = c_n^*$；$c_n$ 是实数还是纯虚数要符合对称性（第 \ref{sec:fs-symmetry} 节）；画几项相加的结果，看像不像原波形。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[方波]\label{ex:fs-square}
+方波 $x(t)$ 的周期为 $T$：$0 < t < T/2$ 时 $x = 1$，$T/2 < t < T$ 时 $x = -1$，然后重复。求 $c_n$ 和三角函数形式的展开。
+\begin{solution}
+第 1 步：积分区间取 $0$ 到 $T$，$\omega_0 = 2\pi/T$。
+
+第 2 步：两段常数：$(0, T/2)$ 上是 $+1$，$(T/2, T)$ 上是 $-1$。
+
+第 3 步：面积是 $T/2 - T/2 = 0$，所以 $c_0 = 0$。
+
+第 4 步：两段分别积分：
+\[
+\int_0^{T/2} e^{-jn\omega_0 t}\,\dd t = \frac{1 - e^{-jn\pi}}{jn\omega_0},\qquad
+\int_{T/2}^{T} e^{-jn\omega_0 t}\,\dd t = \frac{e^{-jn\pi} - e^{-j2n\pi}}{jn\omega_0}.
+\]
+
+第 5 步：用 $e^{-jn\pi} = (-1)^n$、$e^{-j2n\pi} = 1$，再乘 $\frac1T$，并用 $\omega_0 T = 2\pi$：
+\begin{equation*}
+c_n = \frac{1}{T}\cdot\frac{\bigl(1 - (-1)^n\bigr) - \bigl((-1)^n - 1\bigr)}{jn\omega_0}
+= \frac{2\bigl(1 - (-1)^n\bigr)}{jn\cdot 2\pi}
+= \begin{cases} \dfrac{2}{jn\pi} = -j\dfrac{2}{n\pi}, & n \text{ 奇数},\\ 0, & n \text{ 偶数}. \end{cases}
+\end{equation*}
+数值：$c_{\pm1} = \mp j0.6366$，$c_{\pm3} = \mp j0.2122$，$c_{\pm5} = \mp j0.1273$。
+
+第 6 步：$c_0 = 0$，和平均值一致。$c_{-n} = \frac{2}{-jn\pi} = c_n^*$，对。$c_n$ 是纯虚数，因为这个方波关于原点是 odd 的（第 \ref{sec:fs-symmetry} 节）。
+
+换成 sinusoid：第 $n$ 个 harmonic 的 phasor 是 $2c_n = \frac{4}{n\pi}\angle{-90^\circ}$，而 $\cos(\alpha - 90^\circ) = \sin\alpha$，所以
+\[
+x(t) = \frac{4}{\pi}\left(\sin\omega_0 t + \frac13\sin 3\omega_0 t + \frac15\sin 5\omega_0 t + \cdots\right).
+\]
+下图取 $T = 2\pi$（$\omega_0 = 1$），画出只加到第 1、3、9 个 harmonic 的结果。加的项越多越像方波。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=top, width=10cm, height=4.6cm, axis x line=bottom, axis y line=left, xmin=-3.6, xmax=7.2, ymin=-1.5, ymax=1.5, xlabel={$t$}, ylabel={$x(t)$}, xtick={-3.1416,0,3.1416,6.2832}, xticklabels={$-\pi$,$0$,$\pi$,$2\pi$}, ytick={-1,0,1}, legend style={font=\small, draw=none, fill=none, at={(1.03,0.5)}, anchor=west, legend columns=1}]
+\addplot[ngray, thin, forget plot] coordinates {(-3.6,0) (7.2,0)};
+\addplot[ngray, thin, const plot, forget plot] coordinates {(-3.1416,-1) (0,1) (3.1416,-1) (6.2832,-1)};
+\addplot[nred, dashed, domain=-3.1416:6.2832, samples=300] {4/pi*sin(deg(x))};
+\addlegendentry{up to $n=1$}
+\addplot[norange, domain=-3.1416:6.2832, samples=300] {4/pi*(sin(deg(x)) + sin(deg(3*x))/3)};
+\addlegendentry{up to $n=3$}
+\addplot[nblue, domain=-3.1416:6.2832, samples=500] {4/pi*(sin(deg(x)) + sin(deg(3*x))/3 + sin(deg(5*x))/5 + sin(deg(7*x))/7 + sin(deg(9*x))/9)};
+\addlegendentry{up to $n=9$}
+\end{axis}
+\begin{axis}[at={(top.south west)}, anchor=north west, yshift=-1.0cm, width=10cm, height=3.8cm, axis lines=left, xmin=-10, xmax=10.5, ymin=0, ymax=0.78, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={-9,-5,-1,1,5,9}, xticklabels={$-9\omega_0$,$-5\omega_0$,$-\omega_0$,$\omega_0$,$5\omega_0$,$9\omega_0$}, ytick={0.2122,0.6366}, yticklabels={$0.21$,$0.64$}, every axis plot post/.style={}]
+\addplot[ycomb, nblue, mark=*, mark size=1.5pt] coordinates {(-9,0.0707) (-7,0.0909) (-5,0.1273) (-3,0.2122) (-1,0.6366) (1,0.6366) (3,0.2122) (5,0.1273) (7,0.0909) (9,0.0707)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+下图是 $|c_n|$：只有奇数 harmonic，高度按 $1/n$ 减小。
+\end{solution}
+\end{example}
+
+\begin{example}[锯齿波：分部积分]\label{ex:fs-sawtooth}
+锯齿波（sawtooth）的周期为 $T$：在 $0 < t < T$ 上 $x(t) = At/T$，从 0 直线升到 $A$，然后跳回 0 重新开始。求 $c_n$。
+\begin{solution}
+第 1 步：积分区间取 $0$ 到 $T$，在这里面 $x$ 只有一段。
+
+第 2 步：一段直线 $x = \frac{A}{T}t$。
+
+第 3 步：面积是三角形 $\frac12 AT$，所以 $c_0 = \frac{A}{2}$。
+
+第 4 步：用分部积分公式，$a = -jn\omega_0$：
+\[
+\int_0^T t\,e^{at}\,\dd t = \left[e^{at}\left(\frac{t}{a} - \frac{1}{a^2}\right)\right]_0^T
+= e^{aT}\left(\frac{T}{a} - \frac{1}{a^2}\right) + \frac{1}{a^2}.
+\]
+
+第 5 步：$e^{aT} = e^{-jn\omega_0 T} = 1$，两个 $\frac{1}{a^2}$ 抵消，剩下 $\frac{T}{a} = \frac{T}{-jn\omega_0} = \frac{jT}{n\omega_0}$。乘上 $\frac{A}{T}\cdot\frac1T$：
+\[
+c_n = \frac{A}{T^2}\cdot\frac{jT}{n\omega_0} = \frac{jA}{n\omega_0 T} = \frac{jA}{2\pi n},\qquad n \ne 0.
+\]
+比如 $A = 1$：$c_1 = j0.1592$，$c_2 = j0.0796$，$c_3 = j0.0531$。
+
+第 6 步：$c_0 = A/2$ 是锯齿的平均（直线段的平均就是两端的中点）。$c_{-n} = \frac{jA}{-2\pi n} = c_n^*$，对。
+$n \ne 0$ 的 $c_n$ 都是纯虚数，因为 $x - A/2$ 关于原点是 odd 的。
+
+换成 sinusoid：phasor $2c_n = \frac{A}{\pi n}\angle 90^\circ$，$\cos(\alpha + 90^\circ) = -\sin\alpha$，所以
+\[
+x(t) = \frac{A}{2} - \frac{A}{\pi}\left(\sin\omega_0 t + \frac12\sin 2\omega_0 t + \frac13\sin 3\omega_0 t + \cdots\right).
+\]
+再检查一个点：$t = T/4$ 时 $x$ 应该是 $A/4$。代入：$\sin(n\pi/2)$ 依次是 $1, 0, -1, 0, 1, \ldots$，括号里是 $1 - \frac13 + \frac15 - \cdots = \frac{\pi}{4}$，
+所以 $x = \frac{A}{2} - \frac{A}{\pi}\cdot\frac{\pi}{4} = \frac{A}{4}$。对。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.2cm, axis x line=middle, axis y line=left, xmin=-1.2, xmax=2.4, ymin=-0.25, ymax=1.35, xlabel={$t$}, ylabel={$x(t)$}, xtick={-1,0,1,2}, xticklabels={$-T$,$0$,$T$,$2T$}, ytick={0.5,1}, yticklabels={$A/2$,$A$}]
+\addplot[nblue] coordinates {(-1,0) (0,1) (0,0) (1,1) (1,0) (2,1) (2,0)};
+\addplot[nred, dashed, domain=-1:2, samples=500] {0.5 - (sin(deg(2*pi*x)) + sin(deg(4*pi*x))/2 + sin(deg(6*pi*x))/3 + sin(deg(8*pi*x))/4 + sin(deg(10*pi*x))/5)/pi};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线是锯齿波，红色虚线是加到第 5 个 harmonic 的结果。
+锯齿波每个 $n$ 都有（不只是奇数），高度也按 $1/n$ 减小。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $c_0$ 一定要单独算。把 $n = 0$ 代进 $\frac{jA}{2\pi n}$ 会除以 0。
+\item 积分区间必须正好一个周期。哪一个周期都可以，选让分段最少的。
+\item 忘了 $e^{-jn\omega_0 T} = 1$ 会留下一大堆指数，看不出结果。每次积完先用它化简。
+\item 跳变点上 $x$ 取什么值不影响积分。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[三角形式]{三角形式和幅度相位形式}\label{sec:fs-trig}
+
+同一个展开有三种常见写法。
+
+\textbf{(1) 指数形式}：$x(t) = \sum_{n=-\infty}^{\infty} c_n e^{jn\omega_0 t}$。
+
+\textbf{(2) \term{trigonometric form}（三角形式）}：
+\[
+x(t) = a_0 + \sum_{n=1}^{\infty}\bigl(a_n\cos n\omega_0 t + b_n\sin n\omega_0 t\bigr),\qquad
+a_n = \frac{2}{T}\int_T x\cos n\omega_0 t\,\dd t,\quad
+b_n = \frac{2}{T}\int_T x\sin n\omega_0 t\,\dd t.
+\]
+
+\textbf{(3) \term{amplitude-phase form}（幅度相位形式）}：
+\[
+x(t) = c_0 + \sum_{n=1}^{\infty} A_n\cos(n\omega_0 t + \theta_n).
+\]
+$A_n\angle\theta_n$ 就是第 $n$ 个 harmonic 的 phasor。
+
+\textbf{怎么互换。}把 $n$ 和 $-n$ 两项合起来。因为 $c_{-n} = c_n^*$，两项互为共轭，和是实部的 2 倍：
+\[
+c_n e^{jn\omega_0 t} + c_n^* e^{-jn\omega_0 t} = 2\Re\{c_n e^{jn\omega_0 t}\} = 2\Re\{c_n\}\cos n\omega_0 t - 2\Im\{c_n\}\sin n\omega_0 t.
+\]
+和 (2) 对比就得到 $a_n$、$b_n$；把 $2c_n$ 写成极坐标 $A_n\angle\theta_n$ 就得到 (3)。
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+已知 & 求 & 公式 \\
+\midrule
+$c_n$ & $a_n,\ b_n$ & $a_n = 2\Re c_n$，$b_n = -2\Im c_n$ \\
+$a_n,\ b_n$ & $c_n$ & $c_n = \frac12(a_n - jb_n)$，$c_{-n} = \frac12(a_n + jb_n)$ \\
+$c_n$ & $A_n,\ \theta_n$ & $A_n = 2|c_n|$，$\theta_n = \angle c_n$ \\
+$a_n,\ b_n$ & $A_n,\ \theta_n$ & $A_n = \sqrt{a_n^2 + b_n^2}$，$\theta_n = \angle(a_n - jb_n)$ \\
+直流 & 三种形式 & $c_0 = a_0 = $ 平均值 \\
+\bottomrule
+\end{tabular}
+\caption{三种形式的换算（$n \ge 1$）。}\label{tab:fs-forms}
+\end{table}
+
+比如 $\sin\omega_0 t$：$c_1 = \frac{1}{2j} = -\frac{j}{2}$，所以 $b_1 = -2\Im c_1 = 1$，对。
+
+\begin{recipe}[在三种形式之间换算]
+\begin{enumerate}
+\item 从 $c_n$ 出发：$A_n = 2|c_n|$，$\theta_n = \angle c_n$。
+\item 从 $c_n$ 出发：$a_n = 2\Re c_n$，$b_n = -2\Im c_n$。
+\item 从 $a_n$、$b_n$ 出发：$c_n = \frac12(a_n - jb_n)$，再取共轭得 $c_{-n}$。
+\item 直流项三种形式都一样，等于平均值，不乘 2。
+\item 检查：$A_n^2 = a_n^2 + b_n^2 = 4|c_n|^2$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[锯齿波换成三种形式；反过来]\label{ex:fs-trig-convert}
+(a) 例题 \ref{ex:fs-sawtooth} 的锯齿波 $c_n = \frac{jA}{2\pi n}$，写出幅度相位形式和三角形式。
+(b) 某个信号的第 3 个 harmonic 是 $\cos 3\omega_0 t - \sqrt3\sin 3\omega_0 t$。求 $c_3$、$c_{-3}$ 和幅度相位形式。
+\begin{solution}
+(a) 第 1 步：$A_n = 2|c_n| = \frac{A}{\pi n}$，$\theta_n = \angle(j) = 90^\circ$。所以
+$x = \frac{A}{2} + \sum_{n \ge 1}\frac{A}{\pi n}\cos(n\omega_0 t + 90^\circ)$。
+
+第 2 步：$\Re c_n = 0$，$\Im c_n = \frac{A}{2\pi n}$，所以 $a_n = 0$，$b_n = -\frac{A}{\pi n}$：
+$x = \frac{A}{2} - \sum_{n \ge 1}\frac{A}{\pi n}\sin n\omega_0 t$，和例题 \ref{ex:fs-sawtooth} 一样。
+
+第 4 步：直流 $\frac{A}{2}$ 不变。
+
+第 5 步：$A_n^2 = \frac{A^2}{\pi^2n^2} = b_n^2$，对。
+
+(b) 第 3 步：$a_3 = 1$，$b_3 = -\sqrt3$，所以 $c_3 = \frac12(1 + j\sqrt3) = 1\angle 60^\circ$，$c_{-3} = 1\angle{-60^\circ}$。
+
+第 1 步：$A_3 = 2|c_3| = 2$，$\theta_3 = 60^\circ$：这个 harmonic 是 $2\cos(3\omega_0 t + 60^\circ)$。
+
+第 5 步：$a_3^2 + b_3^2 = 1 + 3 = 4 = A_3^2$，对。再展开检查：$2\cos(\alpha + 60^\circ) = 2(\tfrac12\cos\alpha - \tfrac{\sqrt3}{2}\sin\alpha) = \cos\alpha - \sqrt3\sin\alpha$。一样。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 很多书（包括课上的讲义）把直流项写成 $\frac{a_0}{2}$，其中 $a_0 = \frac2T\int_T x\,\dd t$。这样 $a_n$ 的公式对 $n = 0$ 也能用，但直流值是 $\frac{a_0}{2}$。本章（和 Davis）的 $a_0$ 直接就是平均值。用别人的公式前先看清是哪一种。
+\item $b_n = -2\Im c_n$ 有负号。用 $\sin\omega_0 t$（$b_1 = 1$，$c_1 = -j/2$）检查一下就不会记反。
+\item $c_n$ 是负实数时，$\theta_n = 180^\circ$，$A_n$ 仍然是正的。
+\item Davis 14.5 节把 $|c_n|$ 记作 $A_n$，写成 $x = a_0 + \sum 2A_n\cos(n\omega_0 t + \theta_n)$。本章的 $A_n$ 是 phasor 的幅度，等于 $2|c_n|$。两边的字母一样，意思差 2 倍。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[对称性]{用对称性少算一半}\label{sec:fs-symmetry}
+
+积分之前先看波形的形状，常常能提前知道一半的 $c_n$ 是 0，或者知道 $c_n$ 是实数还是纯虚数。
+
+\begin{itemize}
+\item \term{even}（偶函数）：$x(-t) = x(t)$，图形关于纵轴左右对称。比如 $\cos t$。这时 $c_n$ 是\emph{实数}，三角形式里只有 $\cos$（$b_n = 0$）。
+原因：$x(t)\sin n\omega_0 t$ 是奇函数，在对称区间上积分为 0，所以 $c_n$ 的虚部是 0。
+\item \term{odd}（奇函数）：$x(-t) = -x(t)$，图形绕原点转 $180^\circ$ 不变。比如 $\sin t$。这时 $c_n$ 是\emph{纯虚数}，只有 $\sin$（$a_n = 0$），而且 $c_0 = 0$。
+原因：$x(t)\cos n\omega_0 t$ 是奇函数，积分为 0。
+\item \term{half-wave symmetry}（半波对称）：$x(t + T/2) = -x(t)$，后半个周期是前半个周期上下翻过来。这时\emph{所有偶数} $n$ 的 $c_n = 0$（包括 $c_0$），只剩奇数 harmonic。
+原因：后半个周期的积分等于前半个周期的积分乘 $-(-1)^n$，$n$ 为偶数时两半正好抵消。
+\end{itemize}
+例题 \ref{ex:fs-square} 的方波既是 odd 又是 half-wave symmetric，所以 $c_n$ 是纯虚数，而且只有奇数 $n$。
+
+\textbf{先减去直流。}直流只影响 $c_0$。一个在 0 和 $A$ 之间跳的方波不是 odd，但减去 $A/2$ 以后就是了。所以看对称性之前，先把平均值拿掉。
+
+\textbf{平移只改相位。}设 $y(t) = x(t - t_0)$（把 $x$ 往右移 $t_0$）。在 $c_n$ 的积分里换元 $\tau = t - t_0$：
+\[
+d_n = \frac1T\int_T x(t - t_0)e^{-jn\omega_0 t}\,\dd t = e^{-jn\omega_0 t_0}\,c_n.
+\]
+$|d_n| = |c_n|$，只有相位多了 $-n\omega_0 t_0$。所以可以先把原点挪到让波形对称的位置，算完再乘回 $e^{-jn\omega_0 t_0}$。
+比如 $T = 4$（$\omega_0 = \pi/2$）、右移 $t_0 = 1$：$n = 1$ 的相位减 $90^\circ$，$n = 2$ 的减 $180^\circ$。
+
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+性质 & 条件 & 结果 & 只积半个周期 \\
+\midrule
+even & $x(-t) = x(t)$ & $c_n$ 是实数 & $c_n = \frac2T\int_0^{T/2}x\cos n\omega_0 t\,\dd t$ \\
+odd & $x(-t) = -x(t)$ & $c_n$ 纯虚，$c_0 = 0$ & $c_n = -j\frac2T\int_0^{T/2}x\sin n\omega_0 t\,\dd t$ \\
+half-wave & $x(t + \frac T2) = -x(t)$ & 偶数 $n$ 全为 0 & 奇数 $n$：$c_n = \frac2T\int_0^{T/2}x\,e^{-jn\omega_0 t}\dd t$ \\
+平移 & $x(t - t_0)$ & $|c_n|$ 不变 & $c_n\,e^{-jn\omega_0 t_0}$ \\
+\bottomrule
+\end{tabular}
+\caption{对称性和 $c_n$（$n \ne 0$）。}\label{tab:fs-symmetry}
+\end{table}
+
+\begin{recipe}[积分之前先看对称性]
+\begin{enumerate}
+\item 减去平均值：$c_0$ = 平均值，剩下的 $x - c_0$ 只影响 $n \ne 0$。
+\item 看 $x - c_0$ 是不是 even 或 odd。不是的话，看平移多少 $t_0$ 能变成 even 或 odd，记下 $t_0$。
+\item 看有没有 half-wave symmetry。有的话只算奇数 $n$。
+\item 用表 \ref{tab:fs-symmetry} 里只积半个周期的公式。
+\item 第 2 步平移过的话，最后乘回 $e^{-jn\omega_0 t_0}$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[三角波]\label{ex:fs-triangle}
+三角波的周期为 $T$，在 $+A$ 和 $-A$ 之间直线来回：$t = 0$ 时是 $+A$，$t = \pm T/2$ 时是 $-A$。求 $c_n$。
+\begin{solution}
+第 1 步：上下对称，平均值是 0，$c_0 = 0$。
+
+第 2 步：$t = 0$ 是峰，左右对称，所以是 even，$c_n$ 是实数，不需要平移。
+
+第 3 步：往后移半个周期，峰变成谷，$x(t + T/2) = -x(t)$。有 half-wave symmetry，只有奇数 $n$。
+
+第 4 步：在 $0 < t < T/2$ 上 $x = A(1 - 4t/T)$（从 $A$ 降到 $-A$）。用 even 的公式：
+\[
+c_n = \frac2T\int_0^{T/2} A\left(1 - \frac{4t}{T}\right)\cos n\omega_0 t\,\dd t.
+\]
+拆成两个积分。第一个：$\int_0^{T/2}\cos n\omega_0 t\,\dd t = \frac{\sin n\pi}{n\omega_0} = 0$。
+第二个用分部积分（$u = t$，$\dd v = \cos n\omega_0 t\,\dd t$）：
+\[
+\int_0^{T/2} t\cos n\omega_0 t\,\dd t = \left[\frac{t\sin n\omega_0 t}{n\omega_0} + \frac{\cos n\omega_0 t}{(n\omega_0)^2}\right]_0^{T/2} = \frac{(-1)^n - 1}{(n\omega_0)^2} = \frac{-2}{(n\omega_0)^2}\quad(n\text{ 奇数}).
+\]
+所以
+\[
+c_n = \frac2T\cdot\left(-\frac{4A}{T}\right)\cdot\frac{-2}{(n\omega_0)^2} = \frac{16A}{T^2n^2\omega_0^2} = \frac{16A}{4\pi^2n^2} = \frac{4A}{\pi^2n^2},\qquad n\text{ 奇数}.
+\]
+数值：$c_1 = 0.4053A$，$c_3 = 0.0450A$，$c_5 = 0.0162A$。
+
+第 5 步：没有平移，结果就是这个。
+
+和方波比：方波的 $c_n$ 按 $1/n$ 减小，三角波按 $1/n^2$ 减小，快得多。三角波没有跳变，只有拐角，比方波“光滑”。
+三角形式：$x = \frac{8A}{\pi^2}\left(\cos\omega_0 t + \frac19\cos 3\omega_0 t + \frac1{25}\cos 5\omega_0 t + \cdots\right)$。
+只取第一项就已经很像了（下图 $A = 1$，$T = 2\pi$）：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.2cm, xmin=-7, xmax=7.4, ymin=-1.35, ymax=1.45, xlabel={$t$}, ylabel={$x(t)$}, xtick={-6.2832,-3.1416,3.1416,6.2832}, xticklabels={$-2\pi$,$-\pi$,$\pi$,$2\pi$}, ytick={-1,1}]
+\addplot[nblue] coordinates {(-6.2832,1) (-3.1416,-1) (0,1) (3.1416,-1) (6.2832,1)};
+\addplot[nred, dashed, domain=-6.2832:6.2832] {8/pi^2*cos(deg(x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线是三角波，红色虚线是 $\frac{8}{\pi^2}\cos t$。在 $t = 0$，所有项加起来应该正好等于峰值 1：$\frac{8}{\pi^2}(1 + \frac19 + \frac1{25} + \cdots) = 1$。
+这说明 $1 + \frac19 + \frac1{25} + \cdots = \frac{\pi^2}{8}$（第 \ref{sec:fs-parseval} 节会用另一种方法再得到它）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item even 和 odd 跟原点选在哪里有关。同一个方波，原点放在跳变处是 odd，放在一段的正中间是 even。两种算法的 $|c_n|$ 一样，只差相位。
+\item 平均值不为 0 的信号不可能是 odd。先减去平均值再判断。
+\item half-wave symmetry 不是 even。它说的是“移半个周期后上下翻转”，和左右对称无关。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[常见波形表]{常见周期波形的 Fourier 系数}\label{sec:fs-table}
+
+下面这些波形经常出现，都取周期 $T$、$\omega_0 = 2\pi/T$、幅度 $A$。
+图 \ref{fig:fs-table} 画出了每个波形在表里的摆法（$t = 0$ 在哪里）。用表的时候，\hot{先对齐原点}。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{thumb/.style={scale only axis, width=3.1cm, height=1.15cm, axis x line=middle, axis y line=none, xmin=-1.7, xmax=2.9, xtick={0,2}, xticklabels={$0$,$T$}, tick label style={font=\scriptsize}, clip=false}}
+\begin{axis}[thumb, name=a, ymin=-1.4, ymax=1.5]
+\addplot[nblue, const plot] coordinates {(-1.7,1) (-1,-1) (0,1) (1,-1) (2,1) (2.9,1)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(a)};
+\end{axis}
+\begin{axis}[thumb, name=b, at={(a.east)}, anchor=west, xshift=0.7cm, ymin=-1.4, ymax=1.5]
+\addplot[nblue, const plot] coordinates {(-1.7,1) (-1.5,-1) (-0.5,1) (0.5,-1) (1.5,1) (2.5,-1) (2.9,-1)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(b)};
+\end{axis}
+\begin{axis}[thumb, name=c, at={(b.east)}, anchor=west, xshift=0.7cm, ymin=-0.4, ymax=1.5]
+\addplot[nblue, const plot] coordinates {(-1.7,0) (-0.25,1) (0.25,0) (1.75,1) (2.25,0) (2.9,0)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(c)};
+\end{axis}
+\begin{axis}[thumb, name=d, at={(c.east)}, anchor=west, xshift=0.7cm, ymin=-1.4, ymax=1.5]
+\addplot[nblue] coordinates {(-1.7,0.4) (-1,-1) (0,1) (1,-1) (2,1) (2.9,-0.8)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(d)};
+\end{axis}
+\begin{axis}[thumb, name=e, at={(a.south)}, anchor=north, yshift=-1.3cm, ymin=-0.4, ymax=1.5]
+\addplot[nblue] coordinates {(-1.7,0.15) (0,1) (0,0) (2,1) (2,0) (2.9,0.45)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(e)};
+\end{axis}
+\begin{axis}[thumb, name=f, at={(e.east)}, anchor=west, xshift=0.7cm, ymin=-0.4, ymax=1.5]
+\addplot[nblue, domain=-1.7:2.9, samples=300] {max(sin(deg(pi*x)),0)};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(f)};
+\end{axis}
+\begin{axis}[thumb, name=g, at={(f.east)}, anchor=west, xshift=0.7cm, ymin=-0.4, ymax=1.5]
+\addplot[nblue, domain=-1.7:2.9, samples=300] {abs(sin(deg(pi*x/2)))};
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(g)};
+\end{axis}
+\begin{axis}[thumb, name=h, at={(g.east)}, anchor=west, xshift=0.7cm, ymin=-0.4, ymax=1.5]
+\draw[nblue, -{Stealth[length=4pt]}] (axis cs:0,0) -- (axis cs:0,1.2);
+\draw[nblue, -{Stealth[length=4pt]}] (axis cs:2,0) -- (axis cs:2,1.2);
+\node[anchor=south west, font=\small] at (rel axis cs:0,1) {(h)};
+\end{axis}
+\end{tikzpicture}
+\caption{表 \ref{tab:fs-table} 里的波形，都画了两个周期左右（刻度 $T$ 是一个周期）。(a) odd 方波；(b) even 方波；(c) 占空比 $d$ 的脉冲串（pulse train）；(d) 三角波；(e) 锯齿波；(f) 半波整流；(g) 全波整流；(h) 冲激串。}\label{fig:fs-table}
+\end{figure}
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+波形（一个周期） & $c_0$ & $c_n$（$n \ne 0$） \\
+\midrule
+(a) odd 方波：$(0, \frac T2)$ 上为 $A$，$(\frac T2, T)$ 上为 $-A$ & $0$ & $\frac{2A}{jn\pi}$（奇数 $n$） \\
+(b) even 方波：$|t| < \frac T4$ 为 $A$，其余为 $-A$ & $0$ & $\frac{2A}{n\pi}\sin\frac{n\pi}{2}$（奇数 $n$） \\
+(c) 脉冲串：$|t| < \frac{\tau}{2}$ 为 $A$，其余为 0 & $Ad$ & $Ad\,\frac{\sin(n\pi d)}{n\pi d} = \frac{A}{n\pi}\sin(n\pi d)$ \\
+(d) 三角波：$t = 0$ 为 $A$，$t = \pm\frac T2$ 为 $-A$ & $0$ & $\frac{4A}{\pi^2n^2}$（奇数 $n$） \\
+(e) 锯齿波：$(0, T)$ 上为 $At/T$ & $\frac A2$ & $\frac{jA}{2\pi n}$ \\
+(f) 半波整流：$(0, \frac T2)$ 上为 $A\sin\omega_0 t$，其余为 0 & $\frac{A}{\pi}$ & $c_{\pm1} = \mp\frac{jA}{4}$；偶数 $n$：$\frac{-A}{\pi(n^2 - 1)}$ \\
+(g) 全波整流：$|A\sin\omega_1 t|$ & $\frac{2A}{\pi}$ & $\frac{-2A}{\pi(4n^2 - 1)}$ \\
+(h) 冲激串：$\sum_k\delta(t - kT)$ & $\frac1T$ & $\frac1T$（所有 $n$） \\
+\bottomrule
+\end{tabular}
+\caption{常见周期波形的 Fourier 系数。}\label{tab:fs-table}
+\end{table}
+
+几点说明：
+\begin{itemize}
+\item 表里没有列出的 $c_n$ 都是 0：(a)、(b)、(d) 的偶数 $n$，(f) 的奇数 $n \ge 3$。
+\item (c) 的 $d = \tau/T$ 是占空比。
+\item (b) 就是 (a) 往左移了 $T/4$，所以只差一个相位因子 $e^{jn\pi/2}$。比如 $n = 1$：$\frac{2A}{j\pi}\cdot j = \frac{2A}{\pi}$。
+\item (c) 取 $d = \frac12$、再减去 $\frac A2$、乘 2，就得到 (b)。
+\item (g) 的周期 $T = \pi/\omega_1$ 是 $\sin\omega_1 t$ 的周期的一半，所以基频是 $\omega_0 = 2\omega_1$。整流把频率“翻倍”了。
+\item (h) 的每根线一样高。它在第 13 章讲采样时用到。
+\end{itemize}
+
+\begin{recipe}[用表求 $c_n$]
+\begin{enumerate}
+\item 认出形状，读出 $A$、$T$（脉冲串还要 $d$），算 $\omega_0 = 2\pi/T$。
+\item 和图 \ref{fig:fs-table} 比原点位置：题目的波形等于表里的波形往右移 $t_0$（往左移时 $t_0 < 0$）。
+\item 从表里读出 $c_n$，乘 $e^{-jn\omega_0 t_0}$。
+\item 加一个常数只改 $c_0$；整个波形乘 $k$，所有 $c_n$ 乘 $k$；两个波形相加，系数相加。
+\item 检查：$c_0$ 是平均值；在一个容易算的 $t$ 代回去看看。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[0 到 2 之间跳的方波：两种查表方法]\label{ex:fs-table-use}
+$x(t)$ 的周期为 $T$：$0 < t < T/2$ 时 $x = 2$，$T/2 < t < T$ 时 $x = 0$。用表求 $c_n$，并用两种方法互相核对。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=3.6cm, axis x line=middle, axis y line=left, xmin=-1.2, xmax=2.5, ymin=-0.4, ymax=2.6, xlabel={$t$}, ylabel={$x(t)$}, xtick={-1,-0.5,0,0.5,1,2}, xticklabels={$-T$,$-\frac T2$,$0$,$\frac T2$,$T$,$2T$}, ytick={1,2}]
+\addplot[nblue, const plot] coordinates {(-1.2,0) (-1,2) (-0.5,0) (0,2) (0.5,0) (1,2) (1.5,0) (2,2) (2.5,2)};
+\addplot[ngray, dashed, thin, domain=-1.2:2.4] {1};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+\textbf{方法一：常数加 (a)。}
+
+第 1 步：$x$ 等于 1 加上一个在 $\pm1$ 之间跳的方波。这个方波的形状是 (a)，$A = 1$。
+
+第 2 步：(a) 在 $0 < t < T/2$ 上是正的，和题目对齐，$t_0 = 0$。
+
+第 3 步：(a) 给出 $\frac{2}{jn\pi}$（奇数 $n$）。
+
+第 4 步：加常数 1 只改 $c_0$：$c_0 = 1$，奇数 $n$ 时 $c_n = \frac{2}{jn\pi}$，偶数 $n \ne 0$ 时 $c_n = 0$。
+
+\textbf{方法二：平移 (c)。}
+
+第 1 步：$x$ 是脉冲串 (c)，$A = 2$，脉冲宽 $T/2$，所以 $d = \frac12$。
+
+第 2 步：(c) 的脉冲以 $t = 0$ 为中心，题目的脉冲以 $t = T/4$ 为中心，所以 $t_0 = T/4$。
+
+第 3 步：$e^{-jn\omega_0 T/4} = e^{-jn\pi/2} = (-j)^n$。所以
+\[
+c_n = \frac{2}{n\pi}\sin\frac{n\pi}{2}\cdot(-j)^n.
+\]
+$n = 1$：$\frac{2}{\pi}\cdot 1\cdot(-j) = \frac{2}{j\pi}$。
+$n = 2$：$\sin\pi = 0$。
+$n = 3$：$\frac{2}{3\pi}\cdot(-1)\cdot(-j)^3 = \frac{2}{3\pi}\cdot(-1)\cdot j = \frac{2}{j3\pi}$。
+和方法一完全一样。$c_0 = Ad = 1$，也一样。
+
+第 5 步：$c_0 = 1$ 正是平均值（一半时间是 2，一半时间是 0）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 往右移 $t_0$ 乘的是 $e^{-jn\omega_0 t_0}$（负号）。拿 $n = 1$ 检查：右移让波形“晚到”，相位应该减小。
+\item (f) 的 $n = \pm1$ 要单独记。把 $n = 1$ 代进偶数 $n$ 的公式会除以 0。
+\item (g) 的线在 $2\omega_1, 4\omega_1, \ldots$，不在 $\omega_1$。
+\item 表里的 (c) 是以 $t = 0$ 为中心的。从 $t = 0$ 开始的脉冲要先平移 $t_0 = \tau/2$。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[line spectrum]{line spectrum：在频域里看周期信号}\label{sec:fs-line-spectrum}
+
+求出 $c_n$ 以后，在每个 $\omega = n\omega_0$ 处画一根竖线，就是 \term{line spectrum}（线谱）。一般画两张图：
+\begin{itemize}
+\item \term{magnitude spectrum}（幅度谱）：$|c_n|$ 对 $\omega$。
+\item \term{phase spectrum}（相位谱）：$\angle c_n$ 对 $\omega$。
+\end{itemize}
+线只出现在 $\omega_0$ 的整数倍上，中间什么都没有，所以叫“线”谱（也叫 discrete spectrum，离散谱）。
+所有 $c_n$ 都是实数时（比如 even 的信号），可以只画一张带正负号的 $c_n$ 图。
+例题 \ref{ex:fs-read-off} 已经画过一个。
+
+$x(t)$ 是实数时，$|c_{-n}| = |c_n|$，$\angle c_{-n} = -\angle c_n$：幅度谱左右对称，相位谱左右反号。
+所以只画 $\omega \ge 0$ 也够了。这时常画 \term{one-sided amplitude spectrum}（单边幅度谱）：$\omega = 0$ 画 $c_0$，$\omega = n\omega_0$ 画 $A_n = 2|c_n|$。画的时候要写清楚是哪一种。
+
+\begin{idea}[从 line spectrum 读什么]
+\begin{itemize}
+\item 线的间距是 $\omega_0 = 2\pi/T$。周期越长，线越密。
+\item $\omega = 0$ 的线是平均值（直流）。
+\item 哪几根线最高：信号的能量主要在哪几个 harmonic。缺哪些线：比如只有奇数 $n$，说明有 half-wave symmetry。
+\item 线变矮的速度：有跳变（方波、锯齿波）按 $1/n$；连续但有拐角（三角波、整流波）按 $1/n^2$；越光滑衰减越快。边沿越陡，需要的高次 harmonic 越多。
+\item \term{bandwidth}（带宽）：大部分功率所在的频率范围。比如脉冲串的大部分功率在第一个零点 $2\pi/\tau$ 以内（下面例题）。
+\end{itemize}
+\end{idea}
+
+\subsection{脉冲串：占空比和包络}
+
+表 \ref{tab:fs-table} 的 (c) 是脉冲串：高 $A$、宽 $\tau$、周期 $T$，\term{duty cycle}（占空比）$d = \tau/T$ 是一个周期里“开”的比例。
+它的 $c_n = Ad\,\frac{\sin(n\pi d)}{n\pi d}$。把 $n\pi d$ 用频率写：$n\pi d = n\omega_0\tau/2 = \omega\tau/2$（在 $\omega = n\omega_0$ 处）。所以
+\[
+c_n = \frac{A\tau}{T}\cdot\left.\frac{\sin(\omega\tau/2)}{\omega\tau/2}\right|_{\omega = n\omega_0}.
+\]
+意思是：所有的线都落在同一条曲线 $\frac{A\tau}{T}\frac{\sin(\omega\tau/2)}{\omega\tau/2}$ 上。这条曲线叫 \term{envelope}（包络）。$\frac{\sin u}{u}$ 这个形状在第 13 章叫 sinc。
+\begin{itemize}
+\item 包络的形状只由脉冲宽度 $\tau$ 决定；线的位置只由周期 $T$ 决定。
+\item 包络的零点在 $\omega\tau/2 = k\pi$，即 $\omega = \frac{2\pi k}{\tau} = k\cdot\frac{2\pi}{dT}$（$k = \pm1, \pm2, \ldots$），也就是第 $n = k/d$ 个 harmonic。比如 $d = \frac14$ 时，$n = 4, 8, 12, \ldots$ 的线是 0。
+\item 第一个零点以内（$|\omega| < 2\pi/\tau$）叫 main lobe（主瓣）。对任何小的 $d$，main lobe 里的线大约占总功率的 90\%。所以脉冲越窄，需要的带宽越宽：带宽大约是 $2\pi/\tau$。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{wave/.style={scale only axis, width=3.3cm, height=1.0cm, axis x line=middle, axis y line=none, xmin=-6, xmax=6.6, ymin=-0.3, ymax=1.4, xtick={-4,0,4}, xticklabels={$-4$,$0$,$4$}, xlabel={$t$}, tick label style={font=\scriptsize}, label style={font=\scriptsize}}, spec/.style={scale only axis, width=7.4cm, height=1.5cm, axis x line=middle, axis y line=none, xmin=-20, xmax=20.5, ymin=-0.16, ymax=0.56, xtick={-12.566,-6.2832,6.2832,12.566}, xticklabels={$-4\pi$,$-2\pi$,$2\pi$,$4\pi$}, xlabel={$\omega$}, tick label style={font=\scriptsize}, label style={font=\scriptsize}, every axis plot post/.style={}, clip=false}}
+\begin{axis}[wave, name=w1]
+\addplot[nblue, const plot] coordinates {(-6,0) (-5,1) (-3,0) (-1,1) (1,0) (3,1) (5,0) (6.6,0)};
+\node[anchor=south, font=\small] at (axis cs:0,1.4) {$d = \frac12,\ \tau = 2$};
+\end{axis}
+\begin{axis}[spec, name=s1, at={(w1.east)}, anchor=west, xshift=1.0cm]
+\addplot[ngray, dashed, thin, domain=-20:20, samples=300] {0.5*sin(deg(x))/x};
+\addplot[nred, ycomb, mark=*, mark size=1.1pt, samples at={-12,-11,...,-1,1,2,...,12}] ({x*pi/2},{sin(deg(x*pi*0.5))/(x*pi)});
+\addplot[nred, ycomb, mark=*, mark size=1.1pt] coordinates {(0,0.5)};
+\node[anchor=south west, font=\scriptsize] at (axis cs:3.1416,0.02) {$\pi$};
+\end{axis}
+\begin{axis}[wave, name=w2, at={(w1.south)}, anchor=north, yshift=-1.1cm]
+\addplot[nblue, const plot] coordinates {(-6,0) (-4.5,1) (-3.5,0) (-0.5,1) (0.5,0) (3.5,1) (4.5,0) (6.6,0)};
+\node[anchor=south, font=\small] at (axis cs:0,1.4) {$d = \frac14,\ \tau = 1$};
+\end{axis}
+\begin{axis}[spec, name=s2, at={(w2.east)}, anchor=west, xshift=1.0cm]
+\addplot[ngray, dashed, thin, domain=-20:20, samples=300] {0.5*sin(deg(x/2))/x};
+\addplot[nred, ycomb, mark=*, mark size=1.1pt, samples at={-12,-11,...,-1,1,2,...,12}] ({x*pi/2},{sin(deg(x*pi*0.25))/(x*pi)});
+\addplot[nred, ycomb, mark=*, mark size=1.1pt] coordinates {(0,0.25)};
+\end{axis}
+\begin{axis}[wave, name=w3, at={(w2.south)}, anchor=north, yshift=-1.1cm]
+\addplot[nblue, const plot] coordinates {(-6,0) (-4.25,1) (-3.75,0) (-0.25,1) (0.25,0) (3.75,1) (4.25,0) (6.6,0)};
+\node[anchor=south, font=\small] at (axis cs:0,1.4) {$d = \frac18,\ \tau = \frac12$};
+\end{axis}
+\begin{axis}[spec, name=s3, at={(w3.east)}, anchor=west, xshift=1.0cm]
+\addplot[ngray, dashed, thin, domain=-20:20, samples=300] {0.5*sin(deg(x/4))/x};
+\addplot[nred, ycomb, mark=*, mark size=1.1pt, samples at={-12,-11,...,-1,1,2,...,12}] ({x*pi/2},{sin(deg(x*pi*0.125))/(x*pi)});
+\addplot[nred, ycomb, mark=*, mark size=1.1pt] coordinates {(0,0.125)};
+\end{axis}
+\end{tikzpicture}
+\caption{周期都是 $T = 4$（$\omega_0 = \pi/2$，线的间距不变），脉冲越来越窄。左：一个高 1 的脉冲串。右：带正负号的 $c_n$（红线）和包络（灰色虚线）。第一个零点从 $\pi$ 移到 $2\pi$ 再到 $4\pi$：脉冲窄一半，带宽宽一倍，每根线也矮一半。}\label{fig:fs-duty}
+\end{figure}
+
+\subsection{平移和时间缩放}
+
+\textbf{平移}（第 \ref{sec:fs-symmetry} 节）：$x(t - t_0)$ 的系数是 $c_n e^{-jn\omega_0 t_0}$。幅度谱完全不变，相位谱加上一条直线 $-\omega t_0$（斜率 $-t_0$）。
+所以\hot{平移只改相位谱}。
+
+\textbf{时间缩放}：$y(t) = x(at)$，$a > 1$ 表示播放快 $a$ 倍。$y$ 的周期是 $T/a$，基频是 $a\omega_0$。
+在系数积分里换元 $\tau = at$，可以得到 $y$ 的第 $n$ 个系数仍然是 $c_n$。
+所以 line spectrum 的线高度都不变，只是横向拉开 $a$ 倍：原来在 $n\omega_0$ 的线移到 $n a\omega_0$。
+比如时钟快一倍，所有 harmonic 的频率都翻倍。
+
+\textbf{只改周期，脉冲宽度不变}：这时包络形状不变，但线变密（间距 $2\pi/T$），而且每根线变矮（$c_n$ 前面有 $\frac1T$）。$T \to \infty$ 时线挤成一条连续曲线，这就是第 13 章的 Fourier transform。
+
+\begin{recipe}[画和读 line spectrum]
+\begin{enumerate}
+\item 求 $\omega_0$ 和 $c_n$（直接读、查表或积分）。
+\item 算 $c_0$ 和前面几个 $c_n$，算到 $c_n$ 已经很小，或者过了包络的第一个零点。
+\item $c_n$ 全是实数时，直接画带正负号的 $c_n$；否则分开画 $|c_n|$ 和 $\angle c_n$。线画在 $\omega = n\omega_0$。
+\item 有包络时把包络用虚线画上，标出零点 $2\pi k/\tau$。
+\item 读出：直流、最高的几根线、缺哪些线、衰减多快、大部分功率在多宽的频率范围内。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[脉冲串的 line spectrum]\label{ex:fs-pulse-spectrum}
+脉冲串高 $A = 1$，周期 $T = 4$ s，脉冲宽 $\tau = 1$ s，以 $t = 0$ 为中心。
+(a) 画出 line spectrum 并读出主要特征。
+(b) 把脉冲改成从 $t = 0$ 开始（$0 < t < 1$），line spectrum 怎么变？
+(c) 把信号播放快一倍（$T = 2$，$\tau = 0.5$），又怎么变？
+\begin{solution}
+(a) 第 1 步：$\omega_0 = 2\pi/4 = \pi/2$ rad/s，$d = \frac14$。查表 (c)：$c_n = \frac{\sin(n\pi/4)}{n\pi}$，$c_0 = \frac14$。
+
+第 2 步：
+\begin{center}
+\begin{tabular}{lllllllll}
+\toprule
+$n$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+\midrule
+$\omega$ & 0 & $\pi/2$ & $\pi$ & $3\pi/2$ & $2\pi$ & $5\pi/2$ & $3\pi$ & $7\pi/2$ \\
+$c_n$ & 0.25 & 0.2251 & 0.1592 & 0.0750 & 0 & $-0.0450$ & $-0.0531$ & $-0.0322$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+$c_{-n} = c_n$（实数，even）。
+
+第 3 步：$c_n$ 全是实数，画带正负号的 $c_n$。就是图 \ref{fig:fs-duty} 的中间一行。
+
+第 4 步：包络是 $\frac14\cdot\frac{\sin(\omega/2)}{\omega/2}$，零点在 $\omega = 2\pi, 4\pi, \ldots$，即 $n = 4, 8, \ldots$。
+
+第 5 步：直流 0.25（一个周期里 $\frac14$ 的时间是 1）。$n = 0, \pm1, \pm2$ 最高。$n = \pm4, \pm8$ 没有。有跳变，所以线按 $1/n$ 衰减。
+main lobe 是 $|n| \le 3$ 的 7 根线，它们占总功率的 90.3\%（下一节的 Parseval 算）。带宽大约是 $2\pi/\tau = 2\pi$ rad/s。
+
+(b) 新脉冲的中心在 $t = 0.5$，是原来的往右移 $t_0 = 0.5$。新系数是 $c_n e^{-jn\omega_0 t_0} = c_n e^{-jn\pi/4}$。
+幅度谱不变。相位多了 $-45^\circ n$：$n = 1, 2, 3$ 的相位是 $-45^\circ, -90^\circ, -135^\circ$。
+$n = 5, 6, 7$ 的 $c_n$ 是负的，本身带 $180^\circ$：$180^\circ - 225^\circ = -45^\circ$，$180^\circ - 270^\circ = -90^\circ$，$180^\circ - 315^\circ = -135^\circ$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=5.2cm, axis x line=bottom, axis y line=left, xmin=-12, xmax=12.5, ymin=-170, ymax=170, xlabel={$\omega$}, ylabel={$\angle c_n$}, xtick={-6.2832,-3.1416,3.1416,6.2832}, xticklabels={$-2\pi$,$-\pi$,$\pi$,$2\pi$}, ytick={-135,-90,-45,0,45,90,135}, yticklabels={$-135^\circ$,$-90^\circ$,$-45^\circ$,$0^\circ$,$45^\circ$,$90^\circ$,$135^\circ$}, every axis plot post/.style={}]
+\addplot[ngray, thin] coordinates {(-12,0) (12.5,0)};
+\addplot[ngray, dashed, thin, domain=-5.6:5.6] {-28.648*x};
+\addplot[ycomb, nred, mark=*, mark size=1.5pt] coordinates {(-10.996,135) (-9.4248,90) (-7.854,45) (-4.7124,135) (-3.1416,90) (-1.5708,45) (1.5708,-45) (3.1416,-90) (4.7124,-135) (7.854,-45) (9.4248,-90) (10.996,-135)};
+\addplot[only marks, nred, mark=*, mark size=1.5pt] coordinates {(0,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+灰色虚线是 $-\omega t_0$（换成度）。前三根线正好落在上面；后面的线多了 $180^\circ$（$c_n < 0$），再折回 $-180^\circ$ 到 $180^\circ$ 之间。$n = \pm4$ 的 $c_n = 0$，没有相位。
+
+(c) 快一倍：$\omega_0 = \pi$，$c_n$ 一样（$d$ 还是 $\frac14$）。所有线的高度不变，位置从 $n\pi/2$ 移到 $n\pi$。第一个零点从 $2\pi$ 移到 $4\pi$：信号变快，带宽变宽。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 横轴是 $\omega$。把 $c_n$ 画在 $n$ 处会看不出间距 $\omega_0$ 的意义。
+\item 幅度谱里不能画负的高度。$c_n$ 是负实数时，幅度是 $|c_n|$，相位是 $\pm180^\circ$。
+\item $c_n = 0$ 的地方相位没有定义，不要画。
+\item 两边谱的线高 $|c_n|$，单边谱的线高 $2|c_n|$（直流除外）。看别人的图先看是哪一种。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[Parseval]{功率和 Parseval's theorem}\label{sec:fs-parseval}
+
+第 11 章说过：电压 $x(t)$ 加在 $1\ohm$ 电阻上，平均功率是 $\langle x^2\rangle = X_{\rms}^2$；不同频率的功率可以直接相加。
+一个周期信号就是很多个不同频率的 sinusoid 之和，所以它的平均功率等于各个 harmonic 的功率之和。
+第 $n$ 个 harmonic 是 $A_n\cos(n\omega_0 t + \theta_n)$，功率 $\frac{A_n^2}{2} = 2|c_n|^2$；直流的功率是 $c_0^2$。合起来就是 \term{Parseval's theorem}（Parseval 定理）：
+\[
+\boxed{\;P = \frac1T\int_T x^2(t)\,\dd t = \sum_{n=-\infty}^{\infty}|c_n|^2 = c_0^2 + \sum_{n=1}^{\infty}2|c_n|^2\;}
+\]
+每根线 $|c_n|^2$ 是这根线上的功率；$+n$ 和 $-n$ 两根线平分第 $n$ 个 harmonic 的功率。
+比如 $x = 1 + 2\sin 5t$：时域 $\langle x^2\rangle = 1 + \frac{4}{2} = 3$；频域 $c_0^2 + 2|c_1|^2 = 1 + 2\cdot 1 = 3$。一样。
+
+\begin{recipe}[前几个 harmonic 占多少功率]
+\begin{enumerate}
+\item 在时域算总功率 $P = \frac1T\int_T x^2\,\dd t$。通常比在频域求无穷和容易。
+\item 算要看的每根线的 $|c_n|^2$。$+n$ 和 $-n$ 都要算（或者 $n \ge 1$ 的乘 2）。
+\item 加起来，除以 $P$，得到比例。
+\item 检查：比例不超过 1；线加得越多，比例越接近 1。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[方波的功率分布]\label{ex:fs-parseval-square}
+在 $\pm1$ 之间跳的方波（例题 \ref{ex:fs-square}）。fundamental 占总功率的百分之几？加到第 5、第 9 个 harmonic 呢？
+\begin{solution}
+第 1 步：$x^2 = 1$ 一直成立，所以 $P = 1$ W（$1\ohm$）。
+
+第 2 步：奇数 $n$ 的 $|c_n|^2 = \frac{4}{n^2\pi^2}$，每个 harmonic 的功率是 $2|c_n|^2 = \frac{8}{\pi^2n^2}$：
+$n = 1$：0.8106；$n = 3$：0.0901；$n = 5$：0.0324；$n = 7$：0.0165；$n = 9$：0.0100。
+
+第 3 步：fundamental 占 $81.1\%$。加到第 5 个：$0.8106 + 0.0901 + 0.0324 = 0.9331$，即 $93.3\%$。加到第 9 个：$96.0\%$。
+
+第 4 步：比例一直增加，趋于 1。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=4cm, axis lines=left, xmin=0, xmax=12, ymin=0, ymax=0.95, xlabel={$n$}, ylabel={$2|c_n|^2$}, xtick={1,3,5,7,9,11}, ytick={0.0901,0.8106}, yticklabels={$0.09$,$0.81$}, every axis plot post/.style={}]
+\addplot[ycomb, nblue, mark=*, mark size=1.5pt] coordinates {(1,0.8106) (3,0.0901) (5,0.0324) (7,0.0165) (9,0.0100) (11,0.0067)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+大部分功率在 fundamental 上。陡的边沿靠高次 harmonic，但它们只带很少的功率。
+
+顺便得到一个数学结果：所有线加起来必须等于 1，即 $\frac{8}{\pi^2}\left(1 + \frac19 + \frac1{25} + \cdots\right) = 1$，所以 $1 + \frac1{9} + \frac1{25} + \cdots = \frac{\pi^2}{8}$。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item Parseval 用的是 $|c_n|^2$，不是 $|c_n|$。别忘了负的 $n$（或者乘 2）。
+\item 相位不影响功率。平移一个信号，功率不变。
+\item 只有\emph{不同频率}的功率能直接相加（第 11 章）。同一个频率的两个分量要先按 phasor 相加。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[通过 LTI 电路]{周期信号通过 LTI 电路}\label{sec:fs-lti}
+
+第 10 章说：LTI（linear time-invariant，线性时不变）电路的输入是 $e^{j\omega t}$ 时，稳态输出是 $H(\jw)e^{j\omega t}$，其中 $H(\jw)$ 是 frequency response（频率响应）。
+周期输入是很多个这样的指数之和。电路是线性的，可以 superposition（叠加），每一项单独过电路：
+\[
+x(t) = \sum_n c_n e^{jn\omega_0 t}\quad\Longrightarrow\quad y(t) = \sum_n c_n H(jn\omega_0)\,e^{jn\omega_0 t}.
+\]
+输出还是周期为 $T$ 的信号，系数是
+\[
+\boxed{\;d_n = H(jn\omega_0)\,c_n\;}
+\]
+在 line spectrum 上看：每根线的高度乘 $|H|$，相位加 $\angle H$，都按\emph{这根线自己的频率} $n\omega_0$ 取值。
+时域里输出是卷积 $y = h * x$；频域里只是相乘。
+
+这里求的是 periodic steady state（周期稳态）：输入接上很久以后的输出。刚接上时的 transient（暂态）已经衰减掉了。
+
+\begin{recipe}[周期输入的稳态输出]
+\begin{enumerate}
+\item 求输入的 $\omega_0$ 和 $c_n$（查表、读出或积分）。
+\item 用 impedance 求电路的 $H(\jw)$ = 输出 phasor / 输入 phasor。
+\item 在每个要用的 harmonic 处算 $H(jn\omega_0)$。包括 $n = 0$：直流时电容开路、电感短路。
+\item 输出系数 $d_n = H(jn\omega_0)\,c_n$。只算 $n \ge 0$，$d_{-n} = d_n^*$。
+\item 回到时域：$y(t) = d_0 + \sum_{n\ge1}2|d_n|\cos(n\omega_0 t + \angle d_n)$。
+\item 要功率时用 Parseval：$P_{\text{out}} = \sum_n|d_n|^2$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[方波通过 RC lowpass]\label{ex:fs-rc}
+在 $\pm1$ V 之间跳的方波（例题 \ref{ex:fs-square}，$T = 2\pi$ s，$\omega_0 = 1$ rad/s）加在 $R = 1\ohm$ 串 $C = 1$ F 上，输出取电容电压 $y(t)$。求输出的前几个 harmonic，并和输入比较。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$x(t)$] (0,2.4) to[R, l=$1\,\Omega$] (2.8,2.4) to[C, l_=$1\,\mathrm{F}$] (2.8,0) -- (0,0);
+\draw (2.8,2.4) to[short, *-o] (4.2,2.4);
+\draw (2.8,0) to[short, *-o] (4.2,0);
+\node at (4.2,1.85) {$+$};
+\node at (4.2,1.2) {$y(t)$};
+\node at (4.2,0.55) {$-$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$c_n = \frac{2}{jn\pi}$（奇数 $n$），$c_0 = 0$。输入第 $n$ 个 harmonic 的幅度是 $2|c_n| = \frac{4}{n\pi}$。
+
+第 2 步：分压：
+\[
+H(\jw) = \frac{1/(\jw C)}{R + 1/(\jw C)} = \frac{1}{1 + \jw RC} = \frac{1}{1 + \jw}.
+\]
+
+第 3 步：$H(j1) = 0.7071\angle{-45^\circ}$，$H(j3) = 0.3162\angle{-71.57^\circ}$，$H(j5) = 0.1961\angle{-78.69^\circ}$，$H(j7) = 0.1414\angle{-81.87^\circ}$。$H(0) = 1$，但 $c_0 = 0$。
+
+第 4、5 步：$d_n = H(jn)c_n$。$c_n$ 的相位是 $-90^\circ$，再加上 $\angle H$：
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+$n$ & 输入幅度 $\frac{4}{n\pi}$ & $|H(jn)|$ & 输出幅度 $2|d_n|$ & $\angle d_n$ \\
+\midrule
+1 & 1.2732 & 0.7071 & 0.9003 & $-135^\circ$ \\
+3 & 0.4244 & 0.3162 & 0.1342 & $-161.57^\circ$ \\
+5 & 0.2546 & 0.1961 & 0.0499 & $-168.69^\circ$ \\
+7 & 0.1819 & 0.1414 & 0.0257 & $-171.87^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+所以 $y(t) = 0.9003\cos(t - 135^\circ) + 0.1342\cos(3t - 161.57^\circ) + 0.0499\cos(5t - 168.69^\circ) + \cdots$ V。
+
+输入里第 3 个 harmonic 是 fundamental 的 $\frac13 = 33\%$；输出里只剩 $0.1342/0.9003 = 15\%$。lowpass 对高次 harmonic 压得更多，所以输出更接近一个 sinusoid。
+
+\begin{circuitsteps}[方波通过 RC 低通的频域变换]
+\stepframe[输入谐波]{输入方波的双边线谱 $|c_n| = \frac{2}{|n|\pi}$（$\omega_0 = 1$），只含 $n = \pm 1, \pm 3, \pm 5, \pm 7, \ldots$ 奇数谐波。}
+\begin{tikzpicture}
+\useasboundingbox (-0.8,-0.7) rectangle (11.1,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.8cm, height=3.6cm, axis x line=bottom, axis y line=left, xmin=-8.6, xmax=8.8, ymin=0, ymax=1.18, xlabel={$\omega$}, ylabel={}, xtick={-7,-5,-3,-1,0,1,3,5,7}, ytick={0.5,1}, clip=false, every axis plot post/.style={}]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.12);
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-7,0.0909) (-5,0.1273) (-3,0.2122) (-1,0.6366) (1,0.6366) (3,0.2122) (5,0.1273) (7,0.0909)};
+\node[above, font=\scriptsize, nblue] at (axis cs:1,0.65) {$0.637$};
+\node[above, font=\scriptsize, nblue] at (axis cs:3,0.23) {$0.212$};
+\node[above, font=\scriptsize, nblue] at (axis cs:5,0.145) {$0.127$};
+\node[above, font=\scriptsize, nblue] at (axis cs:7,0.11) {$0.091$};
+\node[anchor=east, font=\small, nblue] at (axis cs:8.6,1.08) {input $|c_n|$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[叠加滤波器 $|H(\jw)|$]{在同一频率轴上叠加 RC 低通的幅度响应 $|H(\jw)| = 1/\sqrt{1+\omega^2}$，高频谐波落入衰减区。}
+\begin{tikzpicture}
+\useasboundingbox (-0.8,-0.7) rectangle (11.1,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.8cm, height=3.6cm, axis x line=bottom, axis y line=left, xmin=-8.6, xmax=8.8, ymin=0, ymax=1.18, xlabel={$\omega$}, ylabel={}, xtick={-7,-5,-3,-1,0,1,3,5,7}, ytick={0.5,1}, clip=false, every axis plot post/.style={}]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.12);
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-7,0.0909) (-5,0.1273) (-3,0.2122) (-1,0.6366) (1,0.6366) (3,0.2122) (5,0.1273) (7,0.0909)};
+\addplot[norange, dashed, very thick, domain=-8.3:8.3, samples=250] {1/sqrt(1 + x^2)};
+\addplot[only marks, norange, mark=*, mark size=1.6pt] coordinates {(-7,0.1414) (-5,0.1961) (-3,0.3162) (-1,0.7071) (1,0.7071) (3,0.3162) (5,0.1961) (7,0.1414)};
+\node[anchor=west, font=\scriptsize, norange] at (axis cs:1.2,0.77) {$\times 0.707$};
+\node[anchor=south west, font=\scriptsize, norange] at (axis cs:2.95,0.34) {$\times 0.316$};
+\node[above, font=\scriptsize, norange] at (axis cs:5,0.22) {$\times 0.196$};
+\node[above, font=\scriptsize, norange] at (axis cs:7,0.165) {$\times 0.141$};
+\node[anchor=east, font=\small, nblue] at (axis cs:8.6,1.08) {input $|c_n|$};
+\node[anchor=east, font=\small, norange] at (axis cs:8.6,0.92) {$|H(\jw)| = 1/\sqrt{1+\omega^2}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[输出谐波]{每根谐波按对应频率的 $|H(jn\omega_0)|$ 缩放得到 $|d_n|$（$n=1$ 乘 $0.707$，$n=3$ 乘 $0.316$，$n=5$ 乘 $0.196$，$n=7$ 乘 $0.141$），灰线保留原输入作对照。}
+\begin{tikzpicture}
+\useasboundingbox (-0.8,-0.7) rectangle (11.1,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.8cm, height=3.6cm, axis x line=bottom, axis y line=left, xmin=-8.6, xmax=8.8, ymin=0, ymax=1.18, xlabel={$\omega$}, ylabel={}, xtick={-7,-5,-3,-1,0,1,3,5,7}, ytick={0.5,1}, clip=false, every axis plot post/.style={}]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.12);
+\addplot[ycomb, ngray!35, very thick, mark=*, mark size=1.6pt] coordinates {(-7,0.0909) (-5,0.1273) (-3,0.2122) (-1,0.6366) (1,0.6366) (3,0.2122) (5,0.1273) (7,0.0909)};
+\addplot[norange!40, dashed, thick, domain=-8.3:8.3, samples=250] {1/sqrt(1 + x^2)};
+\addplot[ycomb, ngreen, very thick, mark=*, mark size=1.8pt] coordinates {(-7,0.0129) (-5,0.0250) (-3,0.0671) (-1,0.4502) (1,0.4502) (3,0.0671) (5,0.0250) (7,0.0129)};
+\node[anchor=west, font=\scriptsize, ngreen] at (axis cs:1.2,0.45) {$0.450$};
+\node[anchor=west, font=\scriptsize, ngreen] at (axis cs:3.2,0.11) {$0.067$};
+\node[anchor=west, font=\scriptsize, ngreen] at (axis cs:5.2,0.09) {$0.025$};
+\node[anchor=west, font=\scriptsize, ngreen] at (axis cs:7.2,0.08) {$0.013$};
+\node[anchor=east, font=\small, ngreen] at (axis cs:8.6,1.08) {output $|d_n| = |H(jn\omega_0)|\,|c_n|$};
+\node[anchor=east, font=\small, ngray] at (axis cs:8.6,0.92) {original $|c_n|$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+
+第 6 步：$P_{\text{out}} = \sum|d_n|^2 = 0.4161$ W，其中 fundamental 占 $0.9003^2/2 = 0.4053$，即 $97.4\%$（输入里只占 $81\%$）。
+
+检查：用一阶电路的方法也能直接求周期稳态。$0 < t < \pi$ 时输入是 $+1$，电容电压从最低点 $y_0$ 按 $e^{-t}$ 趋向 $+1$：$y = 1 + (y_0 - 1)e^{-t}$。
+按对称，$t = \pi$ 时 $y = -y_0$，解得 $y_0 = -\tanh(\pi/2) = -0.9172$ V。叠加足够多的高次 harmonic，结果在每个时刻都与这个解析解一致。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=top, width=11cm, height=4.4cm, axis x line=bottom, axis y line=left, xmin=0, xmax=13.5, ymin=-1.4, ymax=1.4, xlabel={$t$}, xtick={0,3.1416,6.2832,9.4248,12.566}, xticklabels={$0$,$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-1,0,1}, legend style={font=\small, draw=none, fill=none, at={(0.5,1.03)}, anchor=south, legend columns=3}]
+\addplot[ngray, thin, forget plot] coordinates {(0,0) (13.5,0)};
+\addplot[ngray, const plot] coordinates {(0,1) (3.1416,-1) (6.2832,1) (9.4248,-1) (12.566,-1)};
+\addlegendentry{input $x$}
+\addplot[nblue, domain=0:3.1416] {1 - 1.9172*exp(-x)};
+\addlegendentry{exact $y$}
+\addplot[nred, dashed, domain=0:12.566, samples=300] {0.9003*cos(deg(x) - 135)};
+\addlegendentry{fundamental only}
+\addplot[nblue, domain=3.1416:6.2832, forget plot] {-1 + 1.9172*exp(-(x - 3.1416))};
+\addplot[nblue, domain=6.2832:9.4248, forget plot] {1 - 1.9172*exp(-(x - 6.2832))};
+\addplot[nblue, domain=9.4248:12.566, forget plot] {-1 + 1.9172*exp(-(x - 9.4248))};
+\end{axis}
+\begin{axis}[at={(top.south)}, anchor=north, yshift=-1.4cm, width=11cm, height=4cm, axis lines=left, xmin=0, xmax=8.2, ymin=0, ymax=1.45, xlabel={$\omega$}, ylabel={amplitude}, xtick={1,3,5,7}, ytick={0.4244,0.9003,1.2732}, yticklabels={$0.42$,$0.90$,$1.27$}, every axis plot post/.style={}, legend style={font=\small, draw=none, fill=none, at={(1,1)}, anchor=north east}]
+\addplot[ycomb, ngray, mark=*, mark size=1.4pt] coordinates {(0.88,1.2732) (2.88,0.4244) (4.88,0.2546) (6.88,0.1819)};
+\addlegendentry{input $4/(n\pi)$}
+\addplot[ycomb, nblue, mark=*, mark size=1.4pt] coordinates {(1.12,0.9003) (3.12,0.1342) (5.12,0.0499) (7.12,0.0257)};
+\addlegendentry{output $2|d_n|$}
+\addplot[nred, dashed, domain=0:8.2, samples=200] {1/sqrt(1 + x^2)};
+\addlegendentry{$|H(j\omega)|$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+上图：输入方波（灰），精确的输出（蓝，一段段指数曲线），只取 fundamental 的近似（红虚线）。
+下图：每个 harmonic 的输入幅度（灰）和输出幅度（蓝），红虚线是 $|H(\jw)|$。输出 = 输入 $\times\,|H|$，在各自的频率上取值。
+\end{solution}
+\end{example}
+
+\begin{example}[RLC bandpass 挑出第 5 个 harmonic]\label{ex:fs-rlc}
+同样的 $\pm1$ V 方波，但 $\omega_0 = 200$ rad/s，加在串联的 $L = 0.1$ H、$C = 10\,\mu$F、$R = 20\ohm$ 上，输出取电阻电压 $y(t)$。哪个 harmonic 在输出里最大？它占输出功率的多少？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$x(t)$] (0,2.4) to[L, l=$0.1\,\mathrm{H}$] (2.6,2.4) to[C, l=$10\,\mu\mathrm{F}$] (5.2,2.4) to[R, l_=$20\,\Omega$] (5.2,0) -- (0,0);
+\draw (5.2,2.4) to[short, *-o] (6.6,2.4);
+\draw (5.2,0) to[short, *-o] (6.6,0);
+\node at (6.6,1.85) {$+$};
+\node at (6.6,1.2) {$y(t)$};
+\node at (6.6,0.55) {$-$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$c_n = \frac{2}{jn\pi}$（奇数 $n$），输入幅度 $\frac{4}{n\pi}$：1.2732，0.4244，0.2546，0.1819，0.1415，0.1157（$n = 1, 3, \ldots, 11$）。
+
+第 2 步：分压 $H = \frac{R}{R + \jw L + 1/(\jw C)}$。写成第 10 章 resonance 的标准形式：
+\[
+H(\jw) = \frac{1}{1 + jQ\left(\dfrac{\omega}{\omega_r} - \dfrac{\omega_r}{\omega}\right)},\qquad
+\omega_r = \frac{1}{\sqrt{LC}} = 1000\ \mathrm{rad/s},\qquad
+Q = \frac{\omega_r L}{R} = \frac{100}{20} = 5.
+\]
+第 10 章把谐振频率记作 $\omega_0$；本章的 $\omega_0$ 已经是基频，所以谐振频率记作 $\omega_r$。
+$\omega_r = 1000 = 5\omega_0$，正好是第 5 个 harmonic。
+
+第 3 步：$n = 5$ 时括号是 0，$H = 1$。其他的，比如 $n = 1$：$\frac{\omega}{\omega_r} - \frac{\omega_r}{\omega} = 0.2 - 5 = -4.8$，$|H| = 1/\sqrt{1 + 24^2} = 0.0416$。
+$n = 3$：$0.6 - 1.667 = -1.067$，$|H| = 0.184$。$n = 7$：$1.4 - 0.714 = 0.686$，$|H| = 0.280$。
+
+第 4、5 步：输出幅度 $2|d_n| = \frac{4}{n\pi}|H|$：
+\begin{center}
+\begin{tabular}{lllllll}
+\toprule
+$n$ & 1 & 3 & 5 & 7 & 9 & 11 \\
+\midrule
+$\omega$ (rad/s) & 200 & 600 & 1000 & 1400 & 1800 & 2200 \\
+输出幅度 & 0.0530 & 0.0782 & 0.2546 & 0.0509 & 0.0224 & 0.0132 \\
+\bottomrule
+\end{tabular}
+\end{center}
+第 5 个 harmonic 原封不动地通过：$y \approx 0.2546\cos(1000t - 90^\circ)$ V，再加上一些小的其他项。
+
+第 6 步：$P_{\text{out}} = 0.0386$ W，第 5 个 harmonic 是 $0.2546^2/2 = 0.0324$ W，占 $84\%$。而在输入里它只占 $0.0324/1 = 3.2\%$。
+这个电路把一个 200 rad/s 的方波变成了一个大致 1000 rad/s 的 sinusoid：用滤波器挑 harmonic，可以做 frequency multiplier（倍频器）。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=sp, width=11cm, height=4cm, axis lines=left, xmin=0, xmax=2450, ymin=0, ymax=1.45, xlabel={$\omega$}, ylabel={amplitude}, xtick={200,600,1000,1400,1800,2200}, xticklabel style={/pgf/number format/1000 sep={}}, ytick={0.2546,1.2732}, yticklabels={$0.25$,$1.27$}, every axis plot post/.style={}, legend style={font=\small, draw=none, fill=none, at={(1,1)}, anchor=north east}]
+\addplot[ycomb, ngray, mark=*, mark size=1.4pt] coordinates {(180,1.2732) (580,0.4244) (980,0.2546) (1380,0.1819) (1780,0.1415) (2180,0.1157)};
+\addlegendentry{input}
+\addplot[ycomb, nblue, mark=*, mark size=1.4pt] coordinates {(220,0.0530) (620,0.0782) (1020,0.2546) (1420,0.0509) (1820,0.0224) (2220,0.0132)};
+\addlegendentry{output}
+\addplot[nred, dashed, domain=60:2450, samples=300] {1/sqrt(1 + 25*(x/1000 - 1000/x)^2)};
+\addlegendentry{$|H(j\omega)|$}
+\end{axis}
+\begin{axis}[at={(sp.south)}, anchor=north, yshift=-1.3cm, width=11cm, height=3.8cm, axis x line=bottom, axis y line=left, xmin=0, xmax=13.4, ymin=-0.5, ymax=0.5, xlabel={$\omega_0 t$}, ylabel={$y$}, xtick={0,3.1416,6.2832,9.4248,12.566}, xticklabels={$0$,$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-0.25,0,0.25}]
+\addplot[ngray, thin] coordinates {(0,0) (13.4,0)};
+\addplot[ngray, dashed, domain=0:12.566, samples=500] {0.2546*cos(5*deg(x) - 90)};
+\addplot[nblue, domain=0:12.566, samples=800] {0.0530*cos(deg(x) - 2.39) + 0.0782*cos(3*deg(x) - 10.62) + 0.2546*cos(5*deg(x) - 90) + 0.0509*cos(7*deg(x) - 163.74) + 0.0224*cos(9*deg(x) - 170.87) + 0.0132*cos(11*deg(x) - 173.46)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+上图：输入（灰）和输出（蓝）的 harmonic 幅度，红虚线是 $|H|$，峰在 $\omega_r = 1000$。
+下图：输出在输入的两个周期里的波形（蓝，加到第 11 个 harmonic），灰色虚线只有第 5 个 harmonic。每个输入周期里大约有 5 个起伏。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $H$ 要在\emph{每个} harmonic 自己的频率 $n\omega_0$ 上算，不是都用 $\omega_0$。
+\item 直流用 $H(0)$：串联电容挡住直流（$H(0) = 0$），RC lowpass 让直流全过（$H(0) = 1$）。
+\item 不同 harmonic 的输出 phasor 不能加成一个 phasor。它们只能在时域里相加。
+\item 这样求出的是周期稳态。问“接上以后的完整响应”时，还要加上暂态。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[Fourier transform]{周期信号的 Fourier transform：一排冲激}\label{sec:fs-ft}
+
+第 13 章会定义 Fourier transform（Fourier 变换）$X(\omega) = \int_{-\infty}^{\infty}x(t)e^{-j\omega t}\dd t$，它对不是周期的信号也能用。
+周期信号的这个积分在普通意义下不收敛，但允许冲激时可以写出来。只需要一个变换对（第 13 章证明）：
+\[
+e^{j\omega_1 t}\ \longleftrightarrow\ 2\pi\,\delta(\omega - \omega_1).
+\]
+它说：一个频率为 $\omega_1$ 的旋转指数，在频域里是 $\omega_1$ 处一个面积为 $2\pi$ 的冲激。
+把 Fourier series 每一项变换过去：
+\[
+x(t) = \sum_n c_n e^{jn\omega_0 t}\quad\Longleftrightarrow\quad
+\boxed{\;X(\omega) = \sum_n 2\pi c_n\,\delta(\omega - n\omega_0)\;}
+\]
+所以\hot{周期信号的 Fourier transform 是一排冲激}：位置就是 line spectrum 的线的位置 $n\omega_0$，面积是 $2\pi c_n$。
+它和 line spectrum 是同一张图，只是乘了 $2\pi$，并且用箭头（冲激）画。
+比如 $\cos\omega_1 t$：$c_{\pm1} = \frac12$，所以 $X = \pi\delta(\omega - \omega_1) + \pi\delta(\omega + \omega_1)$。
+
+\textbf{和单个周期的关系。}设 $p(t)$ 是 $x(t)$ 的一个周期（其余为 0），它的 Fourier transform 是 $P(\omega)$。比较 $c_n$ 的积分和 $P(\omega)$ 的定义：
+\[
+c_n = \frac{1}{T}P(n\omega_0).
+\]
+line spectrum 就是 $P(\omega)$ 在 $n\omega_0$ 处的取样，再除以 $T$。脉冲串的包络就是这么来的。第 13 章从这里出发，让 $T \to \infty$。
+
+\begin{recipe}[写出周期信号的 Fourier transform]
+\begin{enumerate}
+\item 求 $\omega_0$ 和 $c_n$。
+\item 在每个 $\omega = n\omega_0$ 放一个面积为 $2\pi c_n$ 的冲激：$X(\omega) = \sum_n 2\pi c_n\,\delta(\omega - n\omega_0)$。
+\item 画图时用箭头，旁边标\emph{面积}（不是高度）。面积是复数时分开画幅度和相位。
+\item 检查：$\omega = 0$ 的冲激面积是 $2\pi \times$ 平均值。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[脉冲串的 Fourier transform]\label{ex:fs-ft-pulse}
+求例题 \ref{ex:fs-pulse-spectrum}(a) 的脉冲串（$A = 1$，$T = 4$，$\tau = 1$）的 Fourier transform $X(\omega)$，并用一个周期的变换 $P(\omega)$ 核对 $c_1$。
+\begin{solution}
+第 1 步：$\omega_0 = \pi/2$，$c_n = \frac{\sin(n\pi/4)}{n\pi}$，$c_0 = \frac14$。
+
+第 2 步：$X(\omega) = \sum_n 2\pi c_n\,\delta(\omega - n\pi/2)$。各个面积：
+$n = 0$：$2\pi\cdot\frac14 = \frac{\pi}{2} = 1.571$；
+$n = \pm1$：$2\pi(0.2251) = \sqrt2 = 1.414$；
+$n = \pm2$：$2\pi\cdot\frac{1}{2\pi} = 1$；
+$n = \pm3$：$0.471$；$n = \pm4$：0；$n = \pm5$：$-0.283$；$n = \pm6$：$-\frac13$。
+
+第 3 步：
+\begin{center}
+\begin{tikzpicture}[x=0.5cm, y=1.5cm, >={Stealth[length=5pt]}]
+\draw[->, thin] (-11.5,0) -- (12,0) node[right, font=\small] {$\omega$};
+\draw[ngray, dashed, thin, domain=-11:-0.05, samples=150] plot (\x, {(pi/2)*sin(deg(\x/2))/(\x/2)});
+\draw[ngray, dashed, thin, domain=0.05:11, samples=150] plot (\x, {(pi/2)*sin(deg(\x/2))/(\x/2)});
+\foreach \w/\a in {0/1.5708, 1.5708/1.4142, -1.5708/1.4142, 3.1416/1, -3.1416/1, 4.7124/0.4714, -4.7124/0.4714, 7.854/-0.2828, -7.854/-0.2828, 9.4248/-0.3333, -9.4248/-0.3333, 10.996/-0.2020, -10.996/-0.2020} {
+  \draw[->, nblue, thick] (\w,0) -- (\w,\a);
+}
+\node[above, font=\scriptsize] at (0,1.5708) {$\frac{\pi}{2}$};
+\node[above, font=\scriptsize] at (1.5708,1.4142) {$\sqrt2$};
+\node[above, font=\scriptsize] at (3.1416,1) {$1$};
+\node[above, font=\scriptsize] at (4.7124,0.4714) {$0.47$};
+\node[below, font=\scriptsize] at (9.4248,-0.3333) {$-\frac13$};
+\foreach \w/\l in {3.1416/\pi, 6.2832/2\pi, 9.4248/3\pi} {
+  \draw[thin] (\w,0.04) -- (\w,-0.04);
+}
+\node[below, font=\scriptsize] at (3.1416,-0.04) {$\pi$};
+\node[below, font=\scriptsize] at (6.2832,-0.04) {$2\pi$};
+\node[above, font=\scriptsize] at (-6.2832,0.04) {$-2\pi$};
+\end{tikzpicture}
+\end{center}
+箭头旁边的数是面积。灰色虚线是包络 $\frac{2\pi}{T}P(\omega)$。
+
+第 4 步：$\omega = 0$ 的面积 $\frac{\pi}{2} = 2\pi\times\frac14$，平均值是 $\frac14$，对。
+
+核对：一个周期 $p(t)$ 就是一个宽 1、高 1 的矩形，$P(\omega) = \int_{-1/2}^{1/2}e^{-j\omega t}\dd t = \frac{\sin(\omega/2)}{\omega/2}$。
+$c_1 = \frac{1}{T}P(\omega_0) = \frac14\cdot\frac{\sin(\pi/4)}{\pi/4} = \frac14(0.9003) = 0.2251$。和表里一样。
+把 $T$ 改成 8 或 16（$\tau$ 不变），$\omega = \pi/2$ 处那根线的 $Tc_n$ 仍然是 $P(\pi/2) = 0.9003$：周期变长，线变密变矮，但都落在同一个 $P(\omega)$ 上。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 冲激的面积是 $2\pi c_n$，不是 $c_n$。最常见的错是漏掉 $2\pi$。
+\item 冲激的“高度”是无穷大，图上的箭头长度只是表示面积的大小。要在旁边写上面积。
+\item 周期信号的 $X(\omega)$（一排冲激）和一个周期的 $P(\omega)$（一条光滑曲线）不是一回事：前者是后者在 $n\omega_0$ 处取样再乘 $\frac{2\pi}{T}$。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[Gibbs 现象]{收敛和 Gibbs phenomenon}\label{sec:fs-gibbs}
+\optionalsection
+
+\textbf{什么时候收敛。}只要一个周期里 $x(t)$ 的跳变和极值是有限个，并且 $\int_T|x|\,\dd t$ 有限（Dirichlet conditions，Dirichlet 条件），Fourier series 就收敛：
+在 $x$ 连续的点收敛到 $x(t)$；在跳变点收敛到跳变前后两个值的\emph{中点}。比如 $\pm1$ 方波在 $t = 0$ 处，每个 $\sin$ 都是 0，级数给出 0，正好是 $-1$ 和 $+1$ 的中点。
+实际电路里的信号都满足这些条件。
+
+\textbf{Gibbs phenomenon（Gibbs 现象）。}在跳变旁边，partial sum（只加到第 $N$ 个 harmonic 的和）会冲过头。
+$N$ 越大，冲过头的部分越窄，越靠近跳变；但它的高度不变，大约是跳变大小的 9\%。
+$\pm1$ 方波（跳变大小为 2）的 partial sum 的最大值：$N = 5$ 时 1.188，$N = 21$ 时 1.180，$N = 101$ 时 1.179，极限是 1.179。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.6cm, axis x line=middle, axis y line=left, xmin=-0.45, xmax=1.65, ymin=-1.3, ymax=1.45, xlabel={$t$}, ytick={-1,1}, xtick=\empty, clip=false, legend style={font=\small, draw=none, fill=none, at={(0.98,0.08)}, anchor=south east}]
+\addplot[ngray, const plot, forget plot] coordinates {(-0.45,-1) (0,1) (1.65,1)};
+\addplot[ngray, dashed, thin, domain=-0.45:1.65, forget plot] {1.179};
+\node[anchor=west, font=\small, ngray] at (axis cs:1.65,1.179) {$1.179$};
+\addplot[norange, domain=-0.45:1.65, samples=400] {4/pi*(sin(deg(x)) + sin(deg(3*x))/3 + sin(deg(5*x))/5)};
+\addlegendentry{$N = 5$}
+\addplot[nblue, domain=-0.45:1.65, samples=800] {4/pi*(sin(deg(x)) + sin(deg(3*x))/3 + sin(deg(5*x))/5 + sin(deg(7*x))/7 + sin(deg(9*x))/9 + sin(deg(11*x))/11 + sin(deg(13*x))/13 + sin(deg(15*x))/15 + sin(deg(17*x))/17 + sin(deg(19*x))/19 + sin(deg(21*x))/21)};
+\addlegendentry{$N = 21$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+这和“收敛”不矛盾：对任何固定的 $t \ne 0$，$N$ 足够大以后那个尖峰已经移到 $t$ 的左边去了。
+
+实际意义：把一个有陡边沿的信号送进一个把高次 harmonic 全部切掉的理想 lowpass filter，输出在边沿旁边会出现振铃（ringing）和过冲。
+
+% =====================================================================
+\section[练习]{本章练习}\label{sec:fs-practice}
+
+\begin{problem}[Davis 14.5-1：只开半个周期的正弦]\label{prob:fs-davis-14-5-1}
+周期波形 $x(t)$：$0 < t < 2\pi$ 时 $x = \sin t$，$2\pi < t < 4\pi$ 时 $x = 0$，然后重复。求所有 Fourier 系数 $c_n$，并用 Parseval 核对。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=3.6cm, axis x line=bottom, axis y line=left, xmin=-1.2, xmax=17.2, ymin=-1.35, ymax=1.35, xlabel={$t$}, ylabel={$x(t)$}, xtick={0,3.1416,6.2832,12.566}, xticklabels={$0$,$\pi$,$2\pi$,$4\pi$}, ytick={-1,0,1}]
+\addplot[ngray, thin] coordinates {(-1.2,0) (17.2,0)};
+\addplot[nblue] coordinates {(-1.2,0) (0,0)};
+\addplot[nblue, domain=0:6.2832, samples=200] {sin(deg(x))};
+\addplot[nblue] coordinates {(6.2832,0) (12.566,0)};
+\addplot[nblue, domain=12.566:16.8, samples=150] {sin(deg(x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+周期是 $4\pi$，所以 $\omega_0 = \frac12$。$\sin t$ 的频率 1 是第 2 个 harmonic。用 Euler 公式把 $\sin t$ 拆开，$n = \pm2$ 要单独算。
+\end{hint}
+\begin{solution}
+按第 \ref{sec:fs-coefficients} 节的步骤。
+
+第 1 步：$T = 4\pi$，$\omega_0 = \frac{2\pi}{4\pi} = \frac12$。积分区间取 $0$ 到 $4\pi$。
+
+第 2 步：只有一段 sinusoid：$(0, 2\pi)$ 上是 $\sin t$，其余是 0。
+
+第 3 步：$c_0 = \frac{1}{4\pi}\int_0^{2\pi}\sin t\,\dd t = 0$。
+
+第 4 步：$\sin t = \frac{1}{2j}(e^{jt} - e^{-jt})$，$e^{-jn\omega_0 t} = e^{-jnt/2}$：
+\[
+c_n = \frac{1}{4\pi}\cdot\frac{1}{2j}\left[\int_0^{2\pi}e^{j(1 - n/2)t}\,\dd t - \int_0^{2\pi}e^{-j(1 + n/2)t}\,\dd t\right].
+\]
+$n \ne \pm2$ 时，两个积分分别是（用 $e^{\pm j2\pi} = 1$、$e^{-jn\pi} = (-1)^n$）：
+\[
+\frac{(-1)^n - 1}{j(1 - n/2)},\qquad \frac{(-1)^n - 1}{-j(1 + n/2)}.
+\]
+
+第 5 步：偶数 $n$（$\ne \pm2$）：$(-1)^n - 1 = 0$，$c_n = 0$。
+奇数 $n$：$(-1)^n - 1 = -2$，两个积分是 $\frac{4j}{2 - n}$ 和 $\frac{-4j}{2 + n}$，相减后
+\[
+c_n = \frac{1}{8\pi j}\left(\frac{4j}{2 - n} + \frac{4j}{2 + n}\right) = \frac{1}{2\pi}\cdot\frac{4}{4 - n^2} = \frac{2}{\pi(4 - n^2)}.
+\]
+$n = 2$：第一个积分的被积函数是 $e^0 = 1$，积分是 $2\pi$；第二个是 $\int_0^{2\pi}e^{-j2t}\dd t = 0$。所以 $c_2 = \frac{2\pi}{8\pi j} = \frac{1}{4j} = -\frac{j}{4}$，$c_{-2} = \frac{j}{4}$。
+
+数值：$c_{\pm1} = 0.2122$，$c_{\pm2} = \mp j0.25$，$c_{\pm3} = -0.1273$，$c_{\pm5} = -0.0303$。
+
+第 6 步：$c_0 = 0$ 是平均值（一个完整的正弦周期加一段 0）。$c_{-n} = c_n^*$，对。
+Parseval：时域 $P = \frac{1}{4\pi}\int_0^{2\pi}\sin^2t\,\dd t = \frac{\pi}{4\pi} = 0.25$。
+频域：$n = \pm2$ 两根线 $2\times\frac{1}{16} = 0.125$；$n = \pm1$：$2(0.2122)^2 = 0.0901$；$n = \pm3$：$0.0324$；$n = \pm5$：$0.0018$。已经加到 $0.2493$，剩下的高次项补足 0.25。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=3.6cm, axis lines=left, xmin=-3.9, xmax=3.9, ymin=0, ymax=0.3, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={0,0.5,1,2.5}, xticklabels={$0$,$\omega_0$,$2\omega_0$,$5\omega_0$}, ytick={0.1273,0.25}, yticklabels={$0.13$,$0.25$}, every axis plot post/.style={}, clip=false]
+\addplot[ycomb, nblue, mark=*, mark size=1.5pt] coordinates {(-3.5,0.0141) (-2.5,0.0303) (-1.5,0.1273) (-1,0.25) (-0.5,0.2122) (0.5,0.2122) (1,0.25) (1.5,0.1273) (2.5,0.0303) (3.5,0.0141)};
+\node[anchor=south, font=\scriptsize] at (axis cs:0.5,0.2122) {$0.212$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+最高的线在 $\omega = \pm1$，也就是 $\sin t$ 自己的频率。它的幅度 $2|c_2| = 0.5$ 只有原来的一半，因为正弦只开了一半的时间。
+开、关的切换又在旁边的奇数 harmonic 上产生了线。
+
+\begin{circuitsteps}[半周期正弦波的傅里叶系数分解与 Parseval 验证]
+\stepframe[周期识别与分段]{波形周期为 $T = 4\pi$（$\omega_0 = \frac12$）：前半周期 $(0, 2\pi)$ 为 $\sin t$（蓝阴影），后半周期 $(2\pi, 4\pi)$ 为 $0$（灰阴影），故 $\sin t$ 是 $n = 2$ 次谐波。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.8, xmax=15.0, ymin=-1.28, ymax=1.42, xlabel={$t$}, ylabel={}, xtick={0,3.1416,6.2832,12.566}, xticklabels={$0$,$\pi$,$2\pi$,$4\pi$}, ytick={-1,0,1}, clip=false]
+\fill[nblue!10] (axis cs:0,-1.1) rectangle (axis cs:6.2832,1.1);
+\fill[ngray!10] (axis cs:6.2832,-1.1) rectangle (axis cs:12.566,1.1);
+\addplot[ngray!50, thin] coordinates {(-2.8,0) (15.0,0)};
+\addplot[ngray!45, dashed, thick] coordinates {(-2.8,0) (0,0)};
+\addplot[ngray!45, dashed, thick, domain=12.566:14.8, samples=80] {sin(deg(x))};
+\addplot[nblue, very thick, domain=0:6.2832, samples=160] {sin(deg(x))};
+\addplot[nblue, very thick] coordinates {(6.2832,0) (12.566,0)};
+\draw[<->, norange, thick] (axis cs:0,1.22) -- (axis cs:12.566,1.22) node[midway, above, font=\scriptsize] {$T = 4\pi\;(\omega_0 = 1/2)$};
+\node[nblue, font=\scriptsize] at (axis cs:3.14,0.88) {$\sin t\;(n=2)$};
+\node[ngray, font=\scriptsize] at (axis cs:9.42,0.5) {$x(t) = 0$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[共振项 $n = \pm 2$]{Euler 展开后仅 $n = \pm 2$（$\omega = \pm 1$）与 $\sin t$ 同频，积分为 $2\pi$；因为只开了一半时间，系数减半为 $c_{\pm 2} = \mp j/4$（橙线，幅值 $0.25$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.0, xmax=4.0, ymin=0, ymax=0.33, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={-3,-2,-1,0,1,2,3}, ytick={0.125,0.25}, yticklabels={$0.125$,$0.25$}, clip=false, every axis plot post/.style={}]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,0.31);
+\addplot[ycomb, norange, very thick, mark=*, mark size=2pt] coordinates {(-1,0.25) (1,0.25)};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:1,0.255) {$|c_2| = \frac{1}{4}$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:-1,0.255) {$|c_{-2}| = \frac{1}{4}$};
+\node[norange, font=\small, anchor=east] at (axis cs:3.9,0.295) {resonant pair ($n = \pm 2$, pure imag)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[奇数边带与偶数抵消]{开关切换在奇数谐波 $n = \pm 1, \pm 3, \pm 5, \ldots$ 产生实数边带 $c_n = \frac{2}{\pi(4-n^2)}$（蓝线），其余偶数谐波因 $(-1)^n - 1 = 0$ 全部抵消（灰空心圈）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.0, xmax=4.0, ymin=0, ymax=0.33, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={-3,-2,-1,0,1,2,3}, ytick={0.125,0.25}, yticklabels={$0.125$,$0.25$}, clip=false, every axis plot post/.style={}]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,0.31);
+\addplot[ycomb, norange, very thick, mark=*, mark size=2pt] coordinates {(-1,0.25) (1,0.25)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-3.5,0.0141) (-2.5,0.0303) (-1.5,0.1273) (-0.5,0.2122) (0.5,0.2122) (1.5,0.1273) (2.5,0.0303) (3.5,0.0141)};
+\addplot[only marks, ngray, mark=o, mark size=2pt] coordinates {(-3,0) (-2,0) (0,0) (2,0) (3,0)};
+\node[nblue, font=\scriptsize, anchor=south east] at (axis cs:0.48,0.215) {$0.212$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:1,0.255) {$0.25$};
+\node[nblue, font=\scriptsize, anchor=south west] at (axis cs:1.52,0.13) {$0.127$};
+\node[nblue, font=\small, anchor=east] at (axis cs:3.9,0.295) {odd sidebands; even $n \ne \pm 2$ vanish};
+\end{axis}
+\end{tikzpicture}
+\stepframe[Parseval 功率占比验证]{时域总功率 $P = 0.25$：$n = 2$ 占一半（$0.125$），$n = 1, 3, 5$ 依次贡献 $0.090, 0.032, 0.002$，前四项已累计 $0.2493$（$99.7\%$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=7.8, ymin=0, ymax=0.165, xlabel={$n$}, ylabel={$2|c_n|^2$}, xtick={1,2,3,4,5,6,7}, ytick={0.05,0.10,0.125}, yticklabels={$0.05$,$0.10$,$0.125$}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, ngreen, very thick, mark=*, mark size=2pt] coordinates {(1,0.0901) (2,0.125) (3,0.0324) (5,0.0018) (7,0.0004)};
+\addplot[only marks, ngray, mark=o, mark size=2pt] coordinates {(4,0) (6,0)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:1,0.092) {$0.090\,(36\%)$};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:2,0.127) {$0.125\,(50\%)$};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:3,0.035) {$0.032\,(13\%)$};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:5,0.006) {$0.002$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:7.6,0.145) {sum $= 0.2493 \to P = 0.25$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+$c_0 = 0$；$c_{\pm2} = \mp\frac{j}{4}$；其他偶数 $n$：0；奇数 $n$：$c_n = \frac{2}{\pi(4 - n^2)}$（$c_{\pm1} = 0.212$，$c_{\pm3} = -0.127$）。平均功率 0.25。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 14.5-7（改编）：全波整流使频率翻倍]\label{prob:fs-davis-14-5-7}
+$x(t) = \cos\omega_0 t$ 经过一个取绝对值的系统，得到 $y(t) = |x(t)|$。
+(a) $y$ 的周期和基频是多少？
+(b) 求 $y$ 的 Fourier 系数，画 line spectrum。
+(c) $y$ 的平均功率（$1\ohm$）有多少在直流上？多少在 $y$ 的 fundamental 上？
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=5pt]}]
+\node[draw, thick, minimum width=1.4cm, minimum height=0.9cm] (B) at (0,0) {$|\cdot|$};
+\draw[->] (-2.2,0) node[left] {$x(t) = \cos\omega_0 t$} -- (B.west);
+\draw[->] (B.east) -- (2.2,0) node[right] {$y(t) = |x(t)|$};
+\begin{axis}[at={(-3.2cm,-1.0cm)}, anchor=north west, width=10cm, height=3.4cm, xmin=-0.3, xmax=13.6, ymin=-1.3, ymax=1.45, xlabel={$\omega_0 t$}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-1,1}]
+\addplot[ngray, dashed, domain=0:12.566, samples=300] {cos(deg(x))};
+\addplot[nblue, domain=0:12.566, samples=400] {abs(cos(deg(x)))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+图：$x$（灰色虚线）和 $y$（蓝）。
+\begin{solution}
+(a) $|\cos\omega_0 t|$ 每隔半个 $x$ 的周期就重复：$T_y = \frac{\pi}{\omega_0}$，基频 $\omega_y = \frac{2\pi}{T_y} = 2\omega_0$。
+
+(b) 按第 \ref{sec:fs-table} 节查表的步骤。
+
+第 1 步：形状是全波整流 (g)，$A = 1$，$\omega_1 = \omega_0$，基频 $2\omega_0$。
+
+第 2 步：(g) 是 $|\sin\omega_0 t|$，在 $t = 0$ 是 0；$y$ 在 $t = 0$ 是峰。$|\cos\omega_0 t| = |\sin\omega_0(t + \frac{T_y}{2})|$，所以 $y$ 是 (g) 往\emph{左}移半个周期：$t_0 = -T_y/2$。
+
+第 3 步：$e^{-jn\omega_y t_0} = e^{jn\cdot 2\omega_0\cdot\pi/(2\omega_0)} = e^{jn\pi} = (-1)^n$。所以
+\[
+c_n = \frac{-2}{\pi(4n^2 - 1)}\cdot(-1)^n = \frac{2(-1)^{n+1}}{\pi(4n^2 - 1)}.
+\]
+$c_0 = \frac{2}{\pi} = 0.6366$，$c_{\pm1} = \frac{2}{3\pi} = 0.2122$，$c_{\pm2} = -\frac{2}{15\pi} = -0.0424$，$c_{\pm3} = \frac{2}{35\pi} = 0.0182$。
+
+第 5 步：$c_0 = \frac2\pi$ 是 $|\cos|$ 的平均值，对。$y$ 是 even，$c_n$ 都是实数，对。$t = 0$：$\sum c_n = 0.6366 + 2(0.2122 - 0.0424 + 0.0182 - \cdots) = 1.000 = y(0)$。
+
+第 $n$ 根线在 $\omega = 2n\omega_0$：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=3.8cm, axis x line=bottom, axis y line=none, xmin=-7.4, xmax=7.8, ymin=-0.1, ymax=0.75, xlabel={$\omega$}, xtick={-6,-4,-2,2,4,6}, xticklabels={$-6\omega_0$,$-4\omega_0$,$-2\omega_0$,$2\omega_0$,$4\omega_0$,$6\omega_0$}, every axis plot post/.style={}, clip=false]
+\addplot[ngray, thin] coordinates {(-7.4,0) (7.8,0)};
+\addplot[ycomb, nblue, mark=*, mark size=1.5pt] coordinates {(-6,0.0182) (-4,-0.0424) (-2,0.2122) (0,0.6366) (2,0.2122) (4,-0.0424) (6,0.0182)};
+\node[anchor=south, font=\scriptsize] at (axis cs:0,0.6366) {$0.637$};
+\node[anchor=south, font=\scriptsize] at (axis cs:2,0.2122) {$0.212$};
+\node[anchor=west, font=\scriptsize] at (axis cs:4.1,-0.042) {$-0.042$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(c) 总功率 $\langle\cos^2\rangle = \frac12$（$y^2 = x^2$）。直流：$c_0^2 = \frac{4}{\pi^2} = 0.405$，占 $81.1\%$。$2\omega_0$ 的 harmonic：$2c_1^2 = 0.0901$，占 $18.0\%$。两者合计 $99.1\%$。
+
+注意：输入只有 $\omega_0$ 一个频率，输出却有 $0, 2\omega_0, 4\omega_0, \ldots$，而且\emph{没有} $\omega_0$。取绝对值不是 LTI 系统，它能产生新的频率。
+LTI 电路做不到这一点：第 \ref{sec:fs-lti} 节说过，它只能把已有的线放大、缩小、转相位。整流器的大部分功率变成了直流，这正是整流的目的。
+
+\begin{circuitsteps}[全波整流的波形翻折、频谱搬移与直流功率集中]
+\stepframe[输入单频信号]{输入 $x(t) = \cos\omega_0 t$ 周期为 $T = 2\pi/\omega_0$，双边频谱仅在 $\omega = \pm\omega_0$ 有两根高度 $0.5$ 的谱线。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=4.6cm, height=3.35cm, axis x line=bottom, axis y line=left, xmin=0, xmax=12.8, ymin=-1.28, ymax=1.38, xlabel={$\omega_0 t$}, ylabel={$x(t)$}, xtick={3.1416,6.2832,12.566}, xticklabels={$\pi$,$2\pi$,$4\pi$}, ytick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(0,0) (12.8,0)};
+\addplot[nblue, very thick, domain=0:12.566, samples=200] {cos(deg(x))};
+\end{axis}
+\begin{axis}[at={(5.7cm,0)}, anchor=south west, scale only axis, width=4.1cm, height=3.35cm, axis x line=bottom, axis y line=left, xmin=-3.4, xmax=3.4, ymin=0, ymax=0.72, xlabel={$\omega$}, ylabel={$|c_n|$}, xtick={-2,-1,0,1,2}, xticklabels={$-2\omega_0$,$-\omega_0$,$0$,$\omega_0$,$2\omega_0$}, ytick={0.5}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-1,0.5) (1,0.5)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:1,0.52) {$0.5$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:-1,0.52) {$0.5$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[负半周翻折使周期减半]{取绝对值将负半周向上翻折（橙箭头），周期减半为 $T_y = \pi/\omega_0$，基频翻倍为 $\omega_y = 2\omega_0$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=12.8, ymin=-1.28, ymax=1.42, xlabel={$\omega_0 t$}, ylabel={}, xtick={0,3.1416,6.2832,9.4248,12.566}, xticklabels={$0$,$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(0,0) (12.8,0)};
+\addplot[ngray!50, dashed, thick, domain=0:12.566, samples=200] {cos(deg(x))};
+\addplot[nblue, very thick, domain=0:12.566, samples=300] {abs(cos(deg(x)))};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (axis cs:3.1416,-0.88) -- (axis cs:3.1416,0.88);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (axis cs:9.4248,-0.88) -- (axis cs:9.4248,0.88);
+\draw[<->, ngreen, thick] (axis cs:0,1.22) -- (axis cs:3.1416,1.22) node[midway, above, font=\scriptsize] {$T_y = \pi/\omega_0$};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:3.35,-0.55) {flip up};
+\node[ngreen, font=\small, anchor=east] at (axis cs:12.7,1.28) {fundamental doubles: $\omega_y = 2\omega_0$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[查表左移半周期得线谱]{$|\cos\omega_0 t|$ 是表 (g) 左移半周期，系数乘 $(-1)^n$ 得 $c_n = \frac{2(-1)^{n+1}}{\pi(4n^2-1)}$；原 $\pm\omega_0$ 消失（灰圈），新谱线出现在 $0, \pm 2\omega_0, \pm 4\omega_0, \ldots$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-7.2, xmax=7.4, ymin=-0.12, ymax=0.78, xlabel={$\omega$}, ylabel={$c_n$}, xtick={-6,-4,-2,0,2,4,6}, xticklabels={$-6\omega_0$,$-4\omega_0$,$-2\omega_0$,$0$,$2\omega_0$,$4\omega_0$,$6\omega_0$}, ytick={0,0.212,0.637}, yticklabels={$0$,$0.212$,$0.637$}, clip=false, every axis plot post/.style={}]
+\addplot[ngray!45, thin] coordinates {(-7.2,0) (7.4,0)};
+\addplot[only marks, ngray, mark=o, mark size=2.1pt] coordinates {(-1,0) (1,0)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-6,0.0182) (-4,-0.0424) (-2,0.2122) (0,0.6366) (2,0.2122) (4,-0.0424) (6,0.0182)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,0.65) {$c_0 = \frac{2}{\pi}$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:2,0.225) {$+0.212$};
+\node[nblue, font=\scriptsize, anchor=north] at (axis cs:4,-0.045) {$-0.042$};
+\node[ngray, font=\scriptsize, anchor=north] at (axis cs:1,-0.015) {$\omega_0$ gone};
+\end{axis}
+\end{tikzpicture}
+\stepframe[功率集中于直流与 $2\omega_0$]{总功率 $P = 0.50$：直流独自占 $c_0^2 = 0.405$（$81.1\%$，绿线），二次谐波 $2\omega_0$ 占 $0.090$（$18.0\%$，橙线），两者合计 $99.1\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.7, xmax=7.2, ymin=0, ymax=0.52, xlabel={$\omega$}, ylabel={power}, xtick={0,2,4,6}, xticklabels={$0\;\text{(DC)}$,$2\omega_0$,$4\omega_0$,$6\omega_0$}, ytick={0.1,0.405}, yticklabels={$0.10$,$0.405$}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, ngreen, line width=2.2pt, mark=*, mark size=2pt] coordinates {(0,0.4053)};
+\addplot[ycomb, norange, line width=2.2pt, mark=*, mark size=2pt] coordinates {(2,0.0901)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.6pt] coordinates {(4,0.0036) (6,0.0007)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0,0.415) {$0.405\;(81.1\%)$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:2,0.10) {$0.090\;(18.0\%)$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:4,0.015) {$0.7\%$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:7.1,0.46) {DC $+ 2\omega_0 = 99.1\%$ of $P = 0.50$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $T_y = \pi/\omega_0$，基频 $2\omega_0$。(b) $c_n = \frac{2(-1)^{n+1}}{\pi(4n^2 - 1)}$，线在 $2n\omega_0$；$c_0 = 2/\pi$。(c) 直流 $81.1\%$，fundamental（$2\omega_0$）$18.0\%$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 9（Davis 14.3-9）：几个奇数 harmonic 加直流]\label{prob:fs-pset9-14-3-9}
+$x(t) = 1 + \frac13\cos 3t + \frac15\cos 5t + \frac17\cos 7t + \frac19\cos 9t$。
+(a) 求周期，画两个周期的 $x(t)$。
+(b) 求 $X(\omega)$，画频谱。
+(c) 求平均功率（$1\ohm$），直流占多少？
+\begin{hint}
+没有 $\omega = 1$ 的项，周期仍然由 3、5、7、9 的最大公约数决定。(b) 用第 \ref{sec:fs-ft} 节：面积是 $2\pi c_n$。
+\end{hint}
+\begin{solution}
+(a) 按第 \ref{sec:fs-periodic} 节的步骤。第 1 步：频率 3、5、7、9。第 2 步：都是整数。第 3 步：最大公约数是 1，$\omega_0 = 1$ rad/s。第 4 步：$T = 2\pi$ s。第 5 步：它们分别是第 3、5、7、9 个 harmonic。
+
+画图用几个好算的点：$t = 0, 2\pi$ 时所有 $\cos$ 都是 1，$x = 1 + \frac13 + \frac15 + \frac17 + \frac19 = 1.787$（最高点）。
+$t = \pi$ 时奇数倍的 $\cos$ 都是 $-1$，$x = 1 - 0.787 = 0.213$（最低点）。$t = \pi/2$ 时都是 0，$x = 1$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=4.2cm, xmin=-0.3, xmax=13.6, ymin=0, ymax=2.1, axis lines=left, xlabel={$t$}, ylabel={$x(t)$}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={0.213,1,1.787}, yticklabels={$0.213$,$1$,$1.787$}]
+\addplot[nblue, domain=0:12.566, samples=900] {1 + cos(deg(3*x))/3 + cos(deg(5*x))/5 + cos(deg(7*x))/7 + cos(deg(9*x))/9};
+\addplot[ngray, dashed, thin, domain=0:12.566] {1};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(b) 先按第 \ref{sec:fs-phasors} 节读出 $c_n$：第 3 步，每一项 $\frac1n\cos nt$ 的 phasor 是 $\frac1n\angle0^\circ$，所以 $c_{\pm n} = \frac{1}{2n}$（$n = 3, 5, 7, 9$）；第 4 步，$c_0 = 1$。
+
+再按第 \ref{sec:fs-ft} 节：第 2 步，面积 $2\pi c_n$：
+\[
+X(\omega) = 2\pi\delta(\omega) + \sum_{n = 3, 5, 7, 9}\frac{\pi}{n}\bigl[\delta(\omega - n) + \delta(\omega + n)\bigr].
+\]
+第 4 步：$\omega = 0$ 的面积 $2\pi = 2\pi\times 1$，平均值是 1，对。所有面积都是正实数，相位全是 0。
+\begin{center}
+\begin{tikzpicture}[x=0.5cm, y=0.55cm, >={Stealth[length=5pt]}]
+\draw[->, thin] (-10.5,0) -- (11,0) node[right, font=\small] {$\omega$};
+\foreach \w/\a in {0/6.2832, 3/1.0472, -3/1.0472, 5/0.6283, -5/0.6283, 7/0.4488, -7/0.4488, 9/0.3491, -9/0.3491} {
+  \draw[->, nblue, thick] (\w,0) -- (\w,\a);
+}
+\node[above, font=\scriptsize] at (0,6.2832) {$2\pi$};
+\foreach \w/\l in {3/3, 5/5, 7/7, 9/9} {
+  \node[above, font=\scriptsize] at (\w,{3.1416/\w}) {$\frac{\pi}{\l}$};
+  \node[above, font=\scriptsize] at (-\w,{3.1416/\w}) {$\frac{\pi}{\l}$};
+  \node[below, font=\scriptsize] at (\w,0) {$\l$};
+  \node[below, font=\scriptsize] at (-\w,0) {$-\l$};
+}
+\end{tikzpicture}
+\end{center}
+
+(c) 按第 \ref{sec:fs-parseval} 节：$P = c_0^2 + \sum 2c_n^2 = 1 + \frac12\left(\frac19 + \frac1{25} + \frac1{49} + \frac1{81}\right) = 1.0919$ W。直流占 $1/1.0919 = 91.6\%$。
+
+\begin{circuitsteps}[多谐波合成、频谱转换与 Parseval 功率分解]
+\stepframe[逐项叠加与共同周期]{频率 $3, 5, 7, 9$ 的最大公约数为 $\omega_0 = 1$（$T = 2\pi$）；叠加 $n = 3, 5, 7, 9$ 奇数谐波在 $t = 0$ 同相达到峰 $1.787$、在 $t = \pi$ 达谷 $0.213$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=6.5, ymin=0, ymax=2.12, xlabel={$t$}, ylabel={$x(t)$}, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\frac\pi2$,$\pi$,$\frac{3\pi}{2}$,$2\pi$}, ytick={0.213,1,1.787}, yticklabels={$0.213$,$1$,$1.787$}, clip=false]
+\addplot[ngray!55, dashed, thick, domain=0:6.2832] {1};
+\addplot[norange, dashed, thick, domain=0:6.2832, samples=160] {1 + cos(deg(3*x))/3};
+\addplot[nblue, very thick, domain=0:6.2832, samples=400] {1 + cos(deg(3*x))/3 + cos(deg(5*x))/5 + cos(deg(7*x))/7 + cos(deg(9*x))/9};
+\node[nblue, font=\scriptsize, anchor=west] at (axis cs:0.15,1.88) {max $= 1.787$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3.1416,0.28) {min $= 0.213$};
+\node[norange, font=\scriptsize, anchor=east] at (axis cs:6.45,1.98) {orange: $1 + \frac13\cos 3t$; blue: all 5 terms};
+\end{axis}
+\end{tikzpicture}
+\stepframe[由相量读出双边线谱 $c_n$]{常数项 $c_0 = 1$，每项 $\frac1n\cos nt$ 拆成 $c_{\pm n} = \frac{1}{2n}$；注意基波 $n = \pm 1$ 缺席（灰圈），但基频仍为 $\omega_0 = 1$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-10.4, xmax=10.4, ymin=0, ymax=1.22, xlabel={$\omega$}, ylabel={$c_n$}, xtick={-9,-7,-5,-3,-1,0,1,3,5,7,9}, ytick={0.167,1}, yticklabels={$\frac16$,$1$}, clip=false, every axis plot post/.style={}]
+\addplot[only marks, ngray, mark=o, mark size=2pt] coordinates {(-1,0) (1,0)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(-9,0.0556) (-7,0.0714) (-5,0.1) (-3,0.1667) (0,1) (3,0.1667) (5,0.1) (7,0.0714) (9,0.0556)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,1.02) {$c_0 = 1$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3,0.18) {$\frac16$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:5,0.115) {$\frac{1}{10}$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:7,0.085) {$\frac{1}{14}$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:9,0.07) {$\frac{1}{18}$};
+\node[ngray, font=\scriptsize, anchor=south] at (axis cs:1.2,0.04) {$n=1$ absent};
+\end{axis}
+\end{tikzpicture}
+\stepframe[乘 $2\pi$ 得冲激谱 $X(\omega)$]{每根线乘 $2\pi$ 变成冲激箭头：$\omega = 0$ 面积为 $2\pi$，$\omega = \pm n$ 面积为 $\pi/n$（$n = 3, 5, 7, 9$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-10.4, xmax=10.4, ymin=0, ymax=2.7, xlabel={$\omega$}, xtick={-9,-7,-5,-3,0,3,5,7,9}, clip=false]
+\draw[nred, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,2.35) node[above, font=\scriptsize] {$2\pi$};
+\pgfplotsinvokeforeach{3,5,7,9}{
+  \draw[nred, very thick, -{Stealth[length=5pt]}] (axis cs:#1,0) -- (axis cs:#1,{3.1416/#1});
+  \draw[nred, very thick, -{Stealth[length=5pt]}] (axis cs:-#1,0) -- (axis cs:-#1,{3.1416/#1});
+}
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:3,1.08) {$\frac\pi3$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:5,0.66) {$\frac\pi5$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:7,0.48) {$\frac\pi7$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:9,0.38) {$\frac\pi9$};
+\node[nred, font=\small, anchor=east] at (axis cs:10.3,2.45) {area $= 2\pi c_n$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[Parseval 功率分解]{直流功率 $c_0^2 = 1$ W（绿色）占 $91.6\%$，四个交流谐波合计仅 $0.092$ W（蓝色，占 $8.4\%$），总功率 $P = 1.092$ W。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.7, xmax=10.2, ymin=0, ymax=1.22, xlabel={$n$}, ylabel={power (W)}, xtick={0,3,5,7,9}, ytick={0.1,1}, yticklabels={$0.1$,$1.0$}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, ngreen, line width=2.2pt, mark=*, mark size=2pt] coordinates {(0,1.0)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.8pt] coordinates {(3,0.0556) (5,0.0200) (7,0.0102) (9,0.0062)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0.4,1.03) {$1.000\,\mathrm{W}\;(91.6\%)$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3,0.075) {$0.056$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:5,0.04) {$0.020$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:7,0.03) {$0.010$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:9,0.025) {$0.006$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:10.0,1.05) {total $P = 1.092\,\mathrm{W}$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $T = 2\pi$ s，在 0.213 和 1.787 之间起伏。(b) $X(\omega) = 2\pi\delta(\omega) + \sum_{n=3,5,7,9}\frac{\pi}{n}[\delta(\omega - n) + \delta(\omega + n)]$。(c) 1.092 W，直流占 $91.6\%$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 9 P1(e)--(g)：行星的昼夜温度]\label{prob:fs-pset9-p1}
+一个行星表面温度对加热的 impulse response 是 $h(t) = 10e^{-t/60}u(t)$（时间单位是地球日 ED），所以
+$H(\jw) = \int_0^\infty 10e^{-t/60}e^{-j\omega t}\dd t = \dfrac{600}{1 + j60\omega}$（$\omega$ 的单位是 rad/ED）。
+加热输入 $x(t)$ 是下图的 raised cosine（升余弦）：周期 $2\pi$ ED，$t = 0$ 时最小为 0，$t = \pi$ 时最大为 1。
+(a) 写出 $x(t)$ 和它的 Fourier 系数。
+(b) 求稳态温度 $y(t)$ 的 Fourier 系数。
+(c) 写出 $y(t)$，求平均、最高、最低温度。
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=5pt]}]
+\begin{axis}[name=ax, width=8cm, height=3.4cm, xmin=-0.3, xmax=13.6, ymin=0, ymax=1.3, axis lines=left, xlabel={$t$ (ED)}, ylabel={$x(t)$}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={0.5,1}]
+\addplot[nblue, domain=0:12.566, samples=300] {(1 - cos(deg(x)))/2};
+\addplot[ngray, dashed, thin, domain=0:12.566] {0.5};
+\end{axis}
+\node[draw, thick, minimum width=2.4cm, minimum height=0.9cm, right=1.4cm of ax.east] (H) {$\dfrac{600}{1 + j60\omega}$};
+\draw[->] (ax.east) ++(0.2,0) -- (H.west) node[midway, above] {$x$};
+\draw[->] (H.east) -- ++(1.0,0) node[right] {$y$};
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+(a) 按第 \ref{sec:fs-phasors} 节读系数。图形在 0 和 1 之间，平均 $\frac12$，振幅 $\frac12$，$t = 0$ 是最低点，所以 $x(t) = \frac12 - \frac12\cos t$。
+
+第 1 步：只有一个频率 1，$\omega_0 = 1$ rad/ED。
+
+第 2 步：$-\frac12\cos t = \frac12\cos(t + 180^\circ)$。
+
+第 3 步：phasor $\frac12\angle180^\circ$，所以 $c_1 = \frac14\angle180^\circ = -\frac14$，$c_{-1} = -\frac14$。
+
+第 4 步：$c_0 = \frac12$。其余为 0。
+
+第 5 步：$t = 0$：$\frac12 - \frac14 - \frac14 = 0 = x(0)$，对。
+
+(b) 按第 \ref{sec:fs-lti} 节的步骤。第 2 步已经给出 $H$。
+
+第 3 步：$H(0) = 600$。$H(j1) = \dfrac{600}{1 + j60} = \dfrac{600}{60.008\angle 89.05^\circ} = 9.9986\angle{-89.05^\circ}$。
+
+第 4 步：$d_0 = 600\times\frac12 = 300$ K。$d_1 = H(j1)c_1 = (9.9986\angle{-89.05^\circ})(\frac14\angle180^\circ) = 2.4997\angle 90.95^\circ$ K。
+
+(c) 第 5 步：$y(t) = 300 + 2(2.4997)\cos(t + 90.95^\circ) = 300 + 5.00\cos(t + 90.95^\circ)$ K。
+
+平均 300 K（$27^\circ\mathrm{C}$），最高 $305.0$ K（$32^\circ\mathrm{C}$），最低 $295.0$ K（$22^\circ\mathrm{C}$）。
+最高温出现在 $t + 90.95^\circ = 360^\circ$，即 $t = 4.70$ ED（约 $1.5\pi$），比加热最强的 $t = \pi$ 晚了大约四分之一天。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=3.6cm, axis lines=left, xmin=0, xmax=13.2, ymin=293, ymax=307, xlabel={$t$ (ED)}, ylabel={$y$ (K)}, xtick={3.1416,4.6957,6.2832,9.4248,12.566}, xticklabels={$\pi$,$4.70$,$2\pi$,$3\pi$,$4\pi$}, ytick={295,300,305}]
+\addplot[nblue, domain=0:12.8, samples=200] {300 + 4.9993*cos(deg(x) + 90.95)};
+\addplot[ngray, dashed, thin] coordinates {(4.6957,293) (4.6957,305)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+输入的交流部分和直流部分一样大（$\pm\frac12$ 绕着 $\frac12$），输出的交流部分却只有直流的 $5/300 = 1.7\%$。
+因为 $H$ 是 lowpass，corner 在 $1/60$ rad/ED，直流增益 600，而 $\omega = 1$ 处只有约 10。行星的热惯性把昼夜的变化抹平了。
+
+\begin{circuitsteps}[行星热惯性低通滤波：从直流与基波到昼夜温差]
+\stepframe[输入分解：直流与基波]{升余弦加热 $x(t) = \frac12 - \frac12\cos t$ 的直流与交流振幅相等：$c_0 = \frac12$（绿虚线），$c_{\pm 1} = -\frac14$（$\omega_0 = 1$ rad/ED）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=6.5, ymin=-0.05, ymax=1.25, xlabel={$t$ (ED)}, ylabel={$x(t)$}, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\frac\pi2$,$\pi$,$\frac{3\pi}{2}$,$2\pi$}, ytick={0,0.5,1}, clip=false]
+\addplot[ngreen, dashed, very thick, domain=0:6.2832] {0.5};
+\addplot[nblue, very thick, domain=0:6.2832, samples=180] {(1 - cos(deg(x)))/2};
+\draw[<->, norange, thick] (axis cs:3.1416,0.5) -- (axis cs:3.1416,1.0) node[midway, right, font=\scriptsize] {AC $= 0.5$};
+\node[ngreen, font=\scriptsize, anchor=south west] at (axis cs:0.15,0.52) {DC $c_0 = 0.5$};
+\node[nblue, font=\small, anchor=east] at (axis cs:6.45,1.15) {$c_0 = 0.5,\quad c_{\pm 1} = -0.25\;(\omega_0 = 1)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[热惯性低通 $|H(\jw)|$]{一阶低通 $H(\jw) = \frac{600}{1 + j60\omega}$ 的转折频率仅 $1/60$ rad/ED：直流增益 $H(0) = 600$（绿点），而 $\omega = \pm 1$ 处骤降至 $|H(j1)| = 10.0$（红点，$\angle = -89.05^\circ$）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, ymode=log, xmin=-1.4, xmax=1.4, ymin=4, ymax=1400, xlabel={$\omega$ (rad/ED)}, ylabel={$|H(\jw)|$}, xtick={-1,0,1}, ytick={10,100,600}, yticklabels={$10$,$100$,$600$}, clip=false]
+\addplot[norange, very thick, domain=-1.38:-0.05, samples=80] {600/sqrt(1 + (60*x)^2)};
+\addplot[norange, very thick, domain=-0.05:0.05, samples=80] {600/sqrt(1 + (60*x)^2)};
+\addplot[norange, very thick, domain=0.05:1.38, samples=80] {600/sqrt(1 + (60*x)^2)};
+\fill[ngreen] (axis cs:0,600) circle (2.4pt);
+\fill[nred] (axis cs:1,10) circle (2.4pt);
+\fill[nred] (axis cs:-1,10) circle (2.4pt);
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:0.06,650) {$H(0) = 600$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:1,13) {$|H(j1)| = 10.0,\;\angle = -89.05^\circ$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[输出谱线 $d_n = H(jn\omega_0)c_n$]{频域逐项相乘：直流放大 $600\times$ 至 $d_0 = 300$ K（绿线），基波仅放大 $10\times$ 至 $|d_{\pm 1}| = 2.50$ K（橙线，单边振幅 $5.0$ K），交流/直流比压缩至 $1.7\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, ymode=log, xmin=-1.4, xmax=1.4, ymin=1, ymax=850, xlabel={$\omega$ (rad/ED)}, ylabel={$|d_n|$ (K)}, xtick={-1,0,1}, ytick={2.5,10,300}, yticklabels={$2.5$,$10$,$300$}, clip=false]
+\draw[ngreen, line width=2.4pt] (axis cs:0,1) -- (axis cs:0,300);
+\fill[ngreen] (axis cs:0,300) circle (2.4pt);
+\draw[norange, line width=2.4pt] (axis cs:1,1) -- (axis cs:1,2.5);
+\fill[norange] (axis cs:1,2.5) circle (2.4pt);
+\draw[norange, line width=2.4pt] (axis cs:-1,1) -- (axis cs:-1,2.5);
+\fill[norange] (axis cs:-1,2.5) circle (2.4pt);
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:0.06,320) {$d_0 = 300\,\mathrm{K}$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:1,3.3) {$|d_1| = 2.50\,\mathrm{K}\;(\angle +90.95^\circ)$};
+\node[norange, font=\small, anchor=east] at (axis cs:1.35,500) {AC/DC $= 5/300 = 1.7\%$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[稳态温度波形与相位滞后]{还原时域得 $y(t) = 300 + 5.00\cos(t + 90.95^\circ)$ K（绿线）：温度只在 $295$--$305$ K 波动，且最高温 $t = 4.70$ ED 比正午 $\pi$ 晚约 $1.55$ ED（$89^\circ$）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=6.5, ymin=293, ymax=307.5, xlabel={$t$ (ED)}, ylabel={$y(t)$ (K)}, xtick={0,1.554,3.1416,4.696,6.2832}, xticklabels={$0$,$1.55$,$\pi$,$4.70$,$2\pi$}, ytick={295,300,305}, clip=false]
+\addplot[ngray!50, dashed, thin, domain=0:6.2832] {300};
+\draw[nblue, dashed, thick] (axis cs:3.1416,293) -- (axis cs:3.1416,306.5);
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3.1416,306.6) {noon ($\pi$)};
+\addplot[ngreen, very thick, domain=0:6.2832, samples=180] {300 + 4.9993*cos(deg(x) + 90.95)};
+\fill[ngreen] (axis cs:4.696,305) circle (2.2pt);
+\draw[<->, norange, thick] (axis cs:3.1416,305) -- (axis cs:4.696,305) node[midway, below, font=\scriptsize] {lag $89^\circ$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:4.82,305.2) {max $305\,\mathrm{K}$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $x = \frac12 - \frac12\cos t$，$c_0 = \frac12$，$c_{\pm1} = -\frac14$。(b) $d_0 = 300$ K，$d_{\pm1} = 2.50\angle{\pm90.95^\circ}$ K。(c) $y = 300 + 5.00\cos(t + 90.95^\circ)$ K：平均 300 K，最高 305 K，最低 295 K。
+\end{answer}
+\end{problem}
+
+\begin{problem}[从 line spectrum 反推脉冲串]\label{prob:fs-pulse-reverse}
+一个脉冲电压加在 $1\ohm$ 上，测得它的 line spectrum 如下：线的间距是 1000 rad/s；所有 $c_n$ 都是实数；$c_0 = 1$ V，$c_1 = 0.9355$ V；第一个为 0 的线在 $\omega = 5000$ rad/s。
+(a) 求脉冲的高度 $A$、周期 $T$、宽度 $\tau$，以及脉冲中心在哪里。
+(b) 总平均功率是多少？直流占多少？
+(c) 把它送进一个理想 lowpass filter，只让 $|\omega| < 4500$ rad/s 的分量通过。输出功率是多少？
+(d) 脉冲宽度不变，周期加倍。线的间距、$c_0$、$c_1$ 和第一个零点的频率各变成多少？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=4cm, axis x line=bottom, axis y line=none, xmin=-7.6, xmax=8, ymin=-0.3, ymax=1.25, xlabel={$\omega$ (krad/s)}, xtick={-7,-5,-3,-1,1,3,5,7}, every axis plot post/.style={}, clip=false]
+\addplot[ngray, thin] coordinates {(-7.6,0) (8,0)};
+\addplot[ngray, dashed, thin, domain=-7.5:7.5, samples=300] {sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[ycomb, nred, mark=*, mark size=1.4pt] coordinates {(-7,-0.2162) (-6,-0.1559) (-4,0.2339) (-3,0.5046) (-2,0.7568) (-1,0.9355) (0,1) (1,0.9355) (2,0.7568) (3,0.5046) (4,0.2339) (6,-0.1559) (7,-0.2162)};
+\addplot[only marks, nred, mark=o, mark size=1.4pt] coordinates {(-5,0) (5,0)};
+\node[anchor=south, font=\scriptsize] at (axis cs:0,1) {$1$};
+\node[anchor=south west, font=\scriptsize] at (axis cs:1,0.9355) {$0.9355$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+(a) 用表 \ref{tab:fs-table} 的 (c) 和第 \ref{sec:fs-line-spectrum} 节反过来读。
+
+间距就是 $\omega_0 = 1000$ rad/s，所以 $T = 2\pi/1000 = 6.283$ ms。
+
+第一个零点在第 $n = 5000/1000 = 5$ 个 harmonic。零点在 $n = 1/d$，所以 $d = \frac15$，$\tau = dT = 1.257$ ms。
+
+$c_0 = Ad = 1$，所以 $A = 5$ V。核对 $c_1 = \frac{A}{\pi}\sin(\pi d) = \frac{5}{\pi}\sin 36^\circ = 0.9355$，和测量一致。
+
+所有 $c_n$ 都是实数，说明信号是 even：脉冲以 $t = 0$ 为中心（第 \ref{sec:fs-symmetry} 节）。
+
+(b) 时域：一个周期里 $\frac15$ 的时间是 $5^2 = 25$，所以 $P = 25\times\frac15 = 5$ W。直流 $c_0^2 = 1$ W，占 $20\%$。
+
+(c) 通过的是 $|n| \le 4$ 的 9 根线，正好是 main lobe。按 Parseval：
+$1 + 2(0.9355^2 + 0.7568^2 + 0.5046^2 + 0.2339^2) = 4.514$ W，是总功率的 $90.3\%$。
+（输出不再是方波，边沿变圆，还会有第 \ref{sec:fs-gibbs} 节说的振铃。）
+
+(d) $\tau$ 不变、$T$ 加倍：$\omega_0 = 500$ rad/s，$d = \frac1{10}$。$c_0 = Ad = 0.5$ V，$c_1 = \frac{5}{\pi}\sin 18^\circ = 0.4918$ V，$c_2 = \frac{5}{2\pi}\sin 36^\circ = 0.4677$ V。
+第一个零点在 $n = 1/d = 10$，即 $\omega = 10\times 500 = 5000$ rad/s，\emph{没有变}：零点由脉冲宽度决定（$2\pi/\tau$），线的间距由周期决定。线变密了，也变矮了。
+
+\begin{circuitsteps}[由线谱反推脉冲串、低通截断与周期加倍对比]
+\stepframe[从实线谱读参数]{谱线间距 $\omega_0 = 1$ krad/s（$T = 6.28$ ms），第 $5$ 根线为零（$d = 1/5$），$c_0 = Ad = 1$ 得 $A = 5$ V，全实数说明信号偶对称。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-7.6, xmax=7.8, ymin=-0.34, ymax=1.28, xlabel={$\omega$ (krad/s)}, xtick={-7,-5,-3,-1,0,1,3,5,7}, clip=false, every axis plot post/.style={}]
+\addplot[ngray!45, thin] coordinates {(-7.6,0) (7.8,0)};
+\addplot[ngray, dashed, thin, domain=-7.5:-0.05, samples=120] {sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[ngray, dashed, thin, domain=0.05:7.5, samples=120] {sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.6pt] coordinates {(-7,-0.2162) (-6,-0.1559) (-4,0.2339) (-3,0.5046) (-2,0.7568) (-1,0.9355) (0,1) (1,0.9355) (2,0.7568) (3,0.5046) (4,0.2339) (6,-0.1559) (7,-0.2162)};
+\addplot[only marks, nred, mark=o, mark size=2.2pt] coordinates {(-5,0) (5,0)};
+\draw[<->, norange, thick] (axis cs:0,1.12) -- (axis cs:1,1.12) node[midway, above, font=\scriptsize] {$\omega_0 = 1$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:5,0.12) {$n=5 \Rightarrow d=\frac15$};
+\node[nblue, font=\scriptsize, anchor=east] at (axis cs:-0.25,1.02) {$c_0 = 1$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[反推时域脉冲串]{还原出以 $t = 0$ 为中心的偶对称脉冲串：高度 $A = 5$ V，脉宽 $\tau = 1.257$ ms，周期 $T = 6.283$ ms，总功率 $P = 5^2 \times \frac15 = 5$ W。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.5, xmax=10.5, ymin=0, ymax=6.2, xlabel={$t$ (ms)}, ylabel={$x(t)$ (V)}, xtick={0,6.283}, xticklabels={$0$,$T=6.28$}, ytick={1,5}, clip=false]
+\fill[nblue!14] (axis cs:-0.628,0) rectangle (axis cs:0.628,5);
+\fill[nblue!14] (axis cs:5.655,0) rectangle (axis cs:6.912,5);
+\addplot[nblue, very thick] coordinates {(-4.2,0) (-0.628,0) (-0.628,5) (0.628,5) (0.628,0) (5.655,0) (5.655,5) (6.912,5) (6.912,0) (10.2,0)};
+\draw[<->, norange, thick] (axis cs:-0.628,5.45) -- (axis cs:0.628,5.45) node[midway, above, font=\scriptsize] {$\tau = 1.26\,\mathrm{ms}$};
+\draw[<->, ngreen, thick] (axis cs:0,2.5) -- (axis cs:6.283,2.5) node[midway, above, font=\scriptsize] {$T = 6.28\,\mathrm{ms}$};
+\node[nblue, font=\small, anchor=east] at (axis cs:10.3,5.4) {even: $A = 5\,\mathrm{V},\;P = 5\,\mathrm{W}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[理想低通 $|\omega| < 4.5$ krad/s]{低通窗口恰好保留主瓣 $|n| \le 4$ 的 $9$ 根谱线（绿色，占 $90.3\%$ 功率 $= 4.51$ W），旁瓣 $|n| \ge 6$ 被滤除（灰化）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-7.6, xmax=7.8, ymin=-0.34, ymax=1.28, xlabel={$\omega$ (krad/s)}, xtick={-7,-5,-3,-1,0,1,3,5,7}, clip=false, every axis plot post/.style={}]
+\fill[ngreen!10] (axis cs:-4.5,-0.32) rectangle (axis cs:4.5,1.18);
+\draw[ngreen, dashed, very thick] (axis cs:-4.5,-0.32) -- (axis cs:-4.5,1.18) -- (axis cs:4.5,1.18) -- (axis cs:4.5,-0.32);
+\addplot[ngray!45, thin] coordinates {(-7.6,0) (7.8,0)};
+\addplot[ycomb, ngray!40, very thick, mark=*, mark size=1.5pt] coordinates {(-7,-0.2162) (-6,-0.1559) (6,-0.1559) (7,-0.2162)};
+\addplot[ycomb, ngreen, very thick, mark=*, mark size=1.7pt] coordinates {(-4,0.2339) (-3,0.5046) (-2,0.7568) (-1,0.9355) (0,1) (1,0.9355) (2,0.7568) (3,0.5046) (4,0.2339)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0,1.20) {LPF $|\omega| < 4.5$: $P_{\mathrm{out}} = 4.51\,\mathrm{W}\;(90.3\%)$};
+\node[ngray, font=\scriptsize, anchor=south] at (axis cs:6.5,0.08) {filtered};
+\end{axis}
+\end{tikzpicture}
+\stepframe[周期加倍、脉宽不变]{$T$ 加倍后间距减半为 $\omega_0' = 0.5$ krad/s、高度减半（$c_0' = 0.5$，橙线），但第一个零点仍锁定在 $\pm 5$ krad/s（由 $\tau$ 决定）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-7.6, xmax=7.8, ymin=-0.34, ymax=1.28, xlabel={$\omega$ (krad/s)}, xtick={-7,-5,-3,-1,0,1,3,5,7}, clip=false, every axis plot post/.style={}]
+\addplot[ngray!45, thin] coordinates {(-7.6,0) (7.8,0)};
+\addplot[ngray!45, dashed, thick, domain=-7.5:-0.05, samples=120] {sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[ngray!45, dashed, thick, domain=0.05:7.5, samples=120] {sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[norange, dashed, thick, domain=-7.5:-0.05, samples=120] {0.5*sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[norange, dashed, thick, domain=0.05:7.5, samples=120] {0.5*sin(deg(pi*x/5))/(pi*x/5)};
+\addplot[ycomb, norange, very thick, mark=*, mark size=1.3pt] coordinates {(-7,-0.1081) (-6.5,-0.1003) (-6,-0.0780) (-5.5,-0.0447) (-4.5,0.0546) (-4,0.1169) (-3.5,0.1842) (-3,0.2523) (-2.5,0.3183) (-2,0.3784) (-1.5,0.4293) (-1,0.4677) (-0.5,0.4918) (0,0.5) (0.5,0.4918) (1,0.4677) (1.5,0.4293) (2,0.3784) (2.5,0.3183) (3,0.2523) (3.5,0.1842) (4,0.1169) (4.5,0.0546) (5.5,-0.0447) (6,-0.0780) (6.5,-0.1003) (7,-0.1081)};
+\addplot[only marks, nred, mark=o, mark size=2.2pt] coordinates {(-5,0) (5,0)};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:5,0.12) {zero still at $5$};
+\node[norange, font=\small, anchor=east] at (axis cs:7.7,1.08) {$2\times$ denser, $\frac12\times$ height ($c_0' = 0.5$)};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $A = 5$ V，$T = 6.283$ ms，$\tau = 1.257$ ms（$d = \frac15$），脉冲以 $t = 0$ 为中心。(b) 5 W，直流 1 W（$20\%$）。(c) 4.51 W（$90.3\%$）。(d) 间距 500 rad/s，$c_0 = 0.5$，$c_1 = 0.492$，第一个零点仍在 5000 rad/s。
+\end{answer}
+\end{problem}
+
+\begin{problem}[半波整流加 RLC：做一个倍频器]\label{prob:fs-doubler}
+半波整流的电压（表 \ref{tab:fs-table} 的 (f)，$A = 10$ V，$\omega_0 = 1000$ rad/s）加在串联的 $L = 0.25$ H、$C = 1\,\mu$F、$R = 50\ohm$ 上，输出取电阻电压。
+(a) 这个 RLC 让哪个 harmonic 无衰减地通过？输出的直流是多少？
+(b) 求输出中 $n = 1, 2, 4$ 的幅度。最大的“不想要”的分量是想要的分量的百分之几？
+(c) 保持谐振频率不变，$Q$ 至少要多大，才能让每个不想要的分量都不超过想要的分量的 $1\%$？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=3.2cm, xmin=-0.3, xmax=13.6, ymin=-1.5, ymax=12.5, axis lines=left, xlabel={$\omega_0 t$}, ylabel={$x$ (V)}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={10}]
+\addplot[nblue, domain=0:12.566, samples=300] {10*max(sin(deg(x)),0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$x(t)$] (0,2.4) to[L, l=$0.25\,\mathrm{H}$] (2.6,2.4) to[C, l=$1\,\mu\mathrm{F}$] (5.2,2.4) to[R, l_=$50\,\Omega$] (5.2,0) -- (0,0);
+\draw (5.2,2.4) to[short, *-o] (6.6,2.4);
+\draw (5.2,0) to[short, *-o] (6.6,0);
+\node at (6.6,1.85) {$+$};
+\node at (6.6,1.2) {$y(t)$};
+\node at (6.6,0.55) {$-$};
+\end{circuitikz}
+\end{center}
+\begin{hint}
+写成 $H = 1/[1 + jQ(\omega/\omega_r - \omega_r/\omega)]$。$\omega_r$ 是谐振频率（不要和本章的基频 $\omega_0$ 混）。半波整流的奇数 harmonic 从 $n = 3$ 起都是 0。
+\end{hint}
+\begin{solution}
+按第 \ref{sec:fs-lti} 节的步骤。
+
+第 1 步：查表 (f)，$A = 10$：$c_0 = \frac{10}{\pi} = 3.183$，$c_1 = -j2.5$（幅度 5），偶数 $n$：$c_n = \frac{-10}{\pi(n^2 - 1)}$，奇数 $n \ge 3$：0。
+各 harmonic 的输入幅度 $2|c_n|$：$n = 1$：5；$n = 2$：$2.122$；$n = 4$：$0.424$；$n = 6$：$0.182$。
+
+第 2 步：$\omega_r = \frac{1}{\sqrt{LC}} = \frac{1}{\sqrt{0.25\times10^{-6}}} = 2000$ rad/s，$Q = \frac{\omega_r L}{R} = \frac{500}{50} = 10$。$H = \dfrac{1}{1 + jQ(\omega/\omega_r - \omega_r/\omega)}$。
+
+(a) $\omega_r = 2000 = 2\omega_0$：第 2 个 harmonic 无衰减通过。第 3 步：直流时电容开路，$H(0) = 0$，输出没有直流。
+
+(b) 第 3 步：$n = 1$：$\frac{\omega}{\omega_r} - \frac{\omega_r}{\omega} = 0.5 - 2 = -1.5$，$|H| = \frac{1}{\sqrt{1 + 15^2}} = 0.0665$。
+$n = 4$：$2 - 0.5 = 1.5$，$|H|$ 也是 0.0665。$n = 2$：$|H| = 1$。
+
+第 4、5 步：输出幅度 $n = 1$：$5\times0.0665 = 0.333$ V；$n = 2$：$2.122$ V；$n = 4$：$0.424\times0.0665 = 0.0282$ V（$n = 6$ 只有 0.0068 V）。
+最大的不想要的分量是 $n = 1$：$0.333/2.122 = 15.7\%$。输出是一个 2000 rad/s 的 sinusoid 加上不小的 1000 rad/s 成分。
+
+(c) $n = 1$ 和 $n = 4$ 的 $|H|$ 一样，而 $n = 1$ 的输入大得多，所以只要管住 $n = 1$：
+\[
+5\cdot\frac{1}{\sqrt{1 + (1.5Q)^2}} \le 0.01\times 2.122
+\;\Rightarrow\;
+\sqrt{1 + 2.25Q^2} \ge 235.6
+\;\Rightarrow\;
+Q \ge 157.
+\]
+带宽 $B = \omega_r/Q = 12.7$ rad/s。$L$ 不变的话，$R = \omega_r L/Q = 3.18\ohm$。代回去检查：$n = 1$ 的输出正好是 $0.0212$ V，是 $2.122$ V 的 $1\%$。
+
+\begin{circuitsteps}[半波整流 + RLC 倍频器：分谐波等效电路与 $Q$ 值设计]
+\stepframe[输入谐波与 RLC 电路]{半波整流输入含直流 $3.18$ V、基波 $5.00$ V、二次谐波 $2.12$ V 及更高偶次谐波（蓝线）；RLC 串联电路谐振于 $\omega_r = 2000$ rad/s。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-0.9,-0.85) rectangle (11.2,4.35);
+\draw (0,0.4) to[V, invert, l={$x(t)$}] (0,2.8) to[L, l={$L$}] (1.6,2.8) to[C, l={$C$}] (3.2,2.8) -- (4.2,2.8) to[R, l_={$R$}] (4.2,0.4) -- (0,0.4);
+\node[nblue, font=\scriptsize, anchor=north] at (2.1,0.2) {$\omega_r = 1/\sqrt{LC} = 2000\,\mathrm{rad/s}$};
+\begin{axis}[at={(5.3cm,0.15cm)}, anchor=south west, scale only axis, width=5.2cm, height=3.2cm, axis x line=bottom, axis y line=left, xmin=-0.4, xmax=6.5, ymin=0, ymax=5.6, xlabel={$\omega$ (krad/s)}, ylabel={input (V)}, xtick={0,1,2,4,6}, ytick={2.12,5}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, nblue, very thick, mark=*, mark size=1.7pt] coordinates {(0,3.183) (1,5.0) (2,2.122) (4,0.424) (6,0.182)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:1,5.05) {$5.0$};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:2,2.2) {$2.12$};
+\end{axis}
+\end{circuitikz}
+\stepframe[逐谐波阻抗等效电路]{按频率拆看：直流时电容开路（$H(0) = 0$，灰）；$n = 2$ 时 $\pm j500\ohm$ 谐振短路（$H = 1$，绿）；$n = 1$ 时净电抗 $-j750\ohm$ 强分压（$|H| = 0.0665$，橙）。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-0.9,-0.85) rectangle (11.2,4.35);
+\begin{scope}[xshift=-0.2cm]
+\draw[ngray!45, rounded corners=5pt, fill=ngray!6] (-0.4,-0.25) rectangle (3.1,3.75);
+\node[ngray, font=\scriptsize] at (1.35,3.45) {$\omega = 0$ (DC)};
+\draw[ngray] (0.2,0.6) to[V, invert] (0.2,2.4) -- (1.0,2.4) node[ocirc]{} (1.6,2.4) node[ocirc]{} -- (2.5,2.4) to[R, l_={$50\,\Omega$}] (2.5,0.6) -- (0.2,0.6);
+\node[ngray, font=\scriptsize] at (1.3,2.75) {$C$ open};
+\node[ngray, font=\scriptsize] at (1.35,0.15) {$H(0) = 0$};
+\end{scope}
+\begin{scope}[xshift=3.75cm]
+\draw[ngreen, dashed, thick, rounded corners=5pt, fill=ngreen!6] (-0.4,-0.25) rectangle (3.1,3.75);
+\node[ngreen, font=\scriptsize] at (1.35,3.45) {$n = 2\;(\omega_r = 2000)$};
+\draw[ngreen, thick] (0.2,0.6) to[V, invert] (0.2,2.4) -- (2.5,2.4) to[R, l_={$50\,\Omega$}] (2.5,0.6) -- (0.2,0.6);
+\node[ngreen, font=\scriptsize] at (1.35,2.75) {$j500 - j500 = 0$};
+\node[ngreen, font=\scriptsize] at (1.35,0.15) {$H(j2000) = 1$};
+\end{scope}
+\begin{scope}[xshift=7.7cm]
+\draw[norange, dashed, thick, rounded corners=5pt, fill=norange!6] (-0.4,-0.25) rectangle (3.1,3.75);
+\node[norange, font=\scriptsize] at (1.35,3.45) {$n = 1\;(\omega = 1000)$};
+\draw[norange] (0.2,0.6) to[V, invert] (0.2,2.4) to[C, l={$-j750\,\Omega$}] (2.5,2.4) to[R, l_={$50\,\Omega$}] (2.5,0.6) -- (0.2,0.6);
+\node[norange, font=\scriptsize] at (1.35,0.15) {$|H| = 0.0665$};
+\end{scope}
+\end{circuitikz}
+\stepframe[带通滤波输出（$Q = 10$）]{原谐波（灰线）乘带通 $|H(\jw)|$（橙虚线）：$n = 2$ 原样保留为 $2.12$ V（绿线），$n = 1$ 压低至 $0.333$ V（红线，仍占 $15.7\%$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.85) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.3, xmax=6.5, ymin=0, ymax=5.5, xlabel={$\omega$ (krad/s)}, ylabel={amplitude (V)}, xtick={0,1,2,3,4,5,6}, ytick={2.12,5}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, ngray!40, very thick, mark=*, mark size=1.5pt] coordinates {(0,3.183) (1,5.0) (2,2.122) (4,0.424) (6,0.182)};
+\addplot[norange, dashed, very thick, domain=0.2:6.3, samples=260] {4.4/sqrt(1 + 100*(x/2 - 2/x)^2)};
+\addplot[ycomb, ngreen, line width=2.2pt, mark=*, mark size=2pt] coordinates {(2,2.122)};
+\addplot[ycomb, nred, line width=2.2pt, mark=*, mark size=1.8pt] coordinates {(1,0.333) (4,0.028)};
+\addplot[only marks, ngray, mark=o, mark size=2pt] coordinates {(0,0)};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.15,2.25) {$n=2:\;2.12\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:1.08,0.62) {$0.333\,\mathrm{V}\;(15.7\%)$};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:2.25,4.35) {$|H(\jw)|,\;Q = 10$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[提高至 $Q = 157$ 满足 $< 1\%$]{减小 $R$ 至 $3.18\ohm$ 使 $Q = 157$（带宽窄至 $12.7$ rad/s，绿虚线）：$n = 2$ 仍为 $2.12$ V，$n = 1$ 被压至 $0.021$ V（$\le 1\%$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.85) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.3, xmax=6.5, ymin=0, ymax=5.5, xlabel={$\omega$ (krad/s)}, ylabel={amplitude (V)}, xtick={0,1,2,3,4,5,6}, ytick={2.12,5}, clip=false, every axis plot post/.style={}]
+\addplot[ycomb, ngray!30, very thick, mark=*, mark size=1.4pt] coordinates {(0,3.183) (1,5.0) (2,2.122) (4,0.424) (6,0.182)};
+\addplot[ngray!45, dashed, thick, domain=0.2:6.3, samples=200] {4.4/sqrt(1 + 100*(x/2 - 2/x)^2)};
+\addplot[ngreen, dashed, very thick, domain=0.2:1.8, samples=60] {4.4/sqrt(1 + (157*(x/2 - 2/x))^2)};
+\addplot[ngreen, dashed, very thick, domain=1.8:2.2, samples=161] {4.4/sqrt(1 + (157*(x/2 - 2/x))^2)};
+\addplot[ngreen, dashed, very thick, domain=2.2:6.3, samples=80] {4.4/sqrt(1 + (157*(x/2 - 2/x))^2)};
+\addplot[ycomb, ngreen, line width=2.2pt, mark=*, mark size=2pt] coordinates {(2,2.122)};
+\addplot[ycomb, nred, line width=2pt, mark=*, mark size=1.5pt] coordinates {(1,0.021)};
+\addplot[only marks, ngray, mark=o, mark size=2pt] coordinates {(0,0) (4,0)};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.15,2.25) {$n=2:\;2.12\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.22,4.35) {$Q = 157\;(B = 12.7\,\mathrm{rad/s})$};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:1.08,0.45) {$n=1:\;0.021\,\mathrm{V}\;(1.0\%)$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) 第 2 个 harmonic（2000 rad/s）；输出没有直流。(b) 0.333 V、2.122 V、0.028 V；最大的不想要的分量是 $15.7\%$。(c) $Q \ge 157$（$B = 12.7$ rad/s）。
+\end{answer}
+\end{problem}

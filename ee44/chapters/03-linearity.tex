@@ -1,0 +1,1909 @@
+\chapter[线性与等效电路]{线性、叠加和等效电路}
+\chapterlede{电阻电路是线性的：任何响应都是各个独立源的加权和。由这一性质出发，叠加定理、Thévenin 与 Norton 等效、源变换和最大功率传输自然相连，都是同一条端口直线的不同写法。}
+\chapterwhen{第 2–3 周 · 10/8、10/13 · Davis 第 3 章（受控源的等效电路见 Davis §5.2）}
+
+节点法能解任何电阻电路，但每次都要从头列方程组。利用电路的\term{线性} (linearity)，可以先看清响应与电源之间的函数结构，往往只需算一两个数就能直接得出答案。
+
+\section[线性是什么]{线性：放大和相加}\label{sec:lin-linearity}
+
+\term{线性电路} (linear circuit) 由电阻、独立源和线性受控源组成。任选一个关心的节点电压或支路电流作为\term{响应} (response) $y$，记电路中所有独立源的值为 $x_1, x_2, \ldots, x_n$，则
+\[
+y = a_1 x_1 + a_2 x_2 + \cdots + a_n x_n ,
+\]
+其中系数 $a_1, \ldots, a_n$ 只由电阻（和受控源增益）决定，与独立源数值无关。原因是每个电阻满足线性关系 $v = Ri$，KCL 与 KVL 也是线性方程，节点方程组的解必然是右端独立源的线性组合。
+
+由此立即得到两个性质：
+\begin{description}
+\item[放大 (scaling)] 所有独立源同时乘以 $k$，每个响应也乘以 $k$。
+\item[相加 (adding)] 两组源同时作用的响应，等于它们分别作用的响应之和（即下一节的叠加定理）。
+\end{description}
+
+\begin{example}[两个源的线性组合]\label{ex:lin-two-sources}
+图 \ref{fig:lin-two-sources} 里电压源 $v_s$ 经过 $4\ohm$ 接到节点 a，a 经过另一个 $4\ohm$ 接地，电流源 $i_s$ 从地流进 a。求节点电压 $v$ 作为 $v_s$、$i_s$ 的函数，再代入 $v_s = 12$ V、$i_s = 3$ A。然后回答：只把 $v_s$ 加倍，$v$ 是否加倍？两个源都加倍呢？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.5) to[R, l=$4\ohm$] (3,2.5) to[R, l_=$4\ohm$, v^=$v$] (3,0) -- (0,0);
+\draw (3,2.5) -- (5,2.5);
+\draw (5,0) to[I, l_=$i_s$] (5,2.5);
+\draw (5,0) -- (3,0);
+\draw (3,2.5) node[circ]{} node[above]{a};
+\draw (3,0) node[ground]{};
+\end{circuitikz}
+\caption{两个独立源共同决定节点电压 $v$。电流源的箭头向上：电流从地流进节点 a。}\label{fig:lin-two-sources}
+\end{figure}
+\begin{solution}
+在节点 a 写 KCL（流出为正）：
+\[
+\frac{v - v_s}{4} + \frac{v}{4} - i_s = 0 .
+\]
+两边乘 4 得 $2v = v_s + 4 i_s$，即
+\[
+v = \tfrac12\, v_s + 2\, i_s .
+\]
+系数 $a_1 = \tfrac12$、$a_2 = 2\ohm$ 只与电阻有关。代入 $v_s = 12$ V、$i_s = 3$ A 得 $v = 6 + 6 = 12$ V。
+
+只把 $v_s$ 加倍（24 V，3 A）：$v = 12 + 6 = 18$ V，没有加倍。两个源同时加倍（24 V，6 A）：$v = 12 + 12 = 24$ V，正好加倍。
+\end{solution}
+\end{example}
+
+\begin{warn}
+“放大”要求\hot{所有}独立源一起乘以 $k$。只改一个源时，只有它对应的那一项成比例变化。
+\end{warn}
+
+在源在一端、输出在另一端的梯形电路里，可以反过来利用放大性质：先假设输出为好算的数，倒推出所需源值，再按比例缩放。
+
+\begin{recipe}[倒着算：先假设输出]
+\begin{enumerate}
+\item 假设要求的输出为一个简单数值（如 1 V）。
+\item 从输出端向电源端逐步用 Ohm 定律与 KCL、KVL 算出所需源值 $v_s'$。
+\item 计算缩放比例 $k = v_s / v_s'$（$v_s$ 为真实源值）。
+\item 所有电压电流乘以 $k$ 即为真实解。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[梯形电路倒着算]\label{ex:lin-ladder}
+图 \ref{fig:lin-ladder} 中 $v_s = 22$ V。求 $v_b$ 和 $v_a$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.5) to[R, l=$1\ohm$] (2.5,2.5) to[R, l=$1\ohm$] (5,2.5);
+\draw (2.5,2.5) to[R, l_=$2\ohm$] (2.5,0);
+\draw (5,2.5) to[R, l_=$2\ohm$, v^=$v_b$] (5,0);
+\draw (0,0) -- (5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\end{circuitikz}
+\caption{两节梯形电路。源在左端，要求的 $v_b$ 在右端。}\label{fig:lin-ladder}
+\end{figure}
+\begin{solution}
+假设 $v_b' = 1$ V，从右往左倒推：右边 $2\ohm$ 电流为 $1/2 = 0.5$ A，流过中间 $1\ohm$ 产生 0.5 V 压降，故 $v_a' = 1 + 0.5 = 1.5$ V；中间 $2\ohm$ 电流为 $1.5/2 = 0.75$ A；由节点 a 的 KCL，左边 $1\ohm$ 电流为 $0.75 + 0.5 = 1.25$ A，压降 1.25 V，故需 $v_s' = 1.5 + 1.25 = 2.75$ V。
+
+真实电源为 22 V，缩放系数 $k = 22 / 2.75 = 8$，因此 $v_b = 8 \times 1 = 8$ V，$v_a = 8 \times 1.5 = 12$ V。
+
+检查：左边 $1\ohm$ 电流 $(22 - 12)/1 = 10$ A $= 8 \times 1.25$ A ✓。
+\end{solution}
+\end{example}
+
+\section[叠加]{叠加定理 superposition}\label{sec:lin-superposition}
+
+在 $y = a_1 x_1 + \cdots + a_n x_n$ 中，每一项 $a_k x_k$ 是仅保留第 $k$ 个独立源、将其余独立源置零时得到的\term{部分响应} (partial response)。分别算出各部分响应再相加，称为\term{叠加定理} (superposition)。
+
+将独立源设为 0 称为\term{置零} (deactivate)：
+\begin{itemize}
+\item 电压源置零：端电压为 0，换成导线（短路）。
+\item 电流源置零：电流为 0，换成断开（开路）。
+\end{itemize}
+
+\begin{recipe}[叠加]
+\begin{enumerate}
+\item 只保留一个独立源，其余独立源全部置零（电压源短路、电流源开路）。
+\item 受控源保持不动。
+\item 按原参考方向求出该源单独作用的部分响应。
+\item 对每个独立源重复上述步骤，最后将所有部分响应带符号相加。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一个电压源加一个电流源]\label{ex:lin-sup-basic}
+图 \ref{fig:lin-sup-basic} 中求 $6\ohm$ 电阻向下的电流 $i$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$20\,\mathrm{V}$, invert] (0,2.5) to[R, l=$4\ohm$] (2.5,2.5) to[R, l=$2\ohm$] (5,2.5);
+\draw (2.5,2.5) to[R, l_=$6\ohm$, i>^=$i$] (2.5,0);
+\draw (5,0) to[I, l_=$5\,\mathrm{A}$] (5,2.5);
+\draw (0,0) -- (5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\end{circuitikz}
+\caption{求 $6\ohm$ 上的电流 $i$。5 A 电流源把电流从地送进节点 b。}\label{fig:lin-sup-basic}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[叠加定理分步演示]
+\stepframe[原电路]{原电路同时含 $20\text{ V}$ 电压源与 $5\text{ A}$ 电流源，求 $6\ohm$ 向下电流 $i$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (6.5,3.5);
+\draw (0,0) to[V, l={$20\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5);
+\draw (2.5,2.5) to[R, l_={$6\,\Omega$}, i>^=$i$] (2.5,0);
+\draw (5,0) to[I, l_={$5\,\mathrm{A}$}] (5,2.5);
+\draw (0,0) -- (5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\end{circuitikz}
+
+\stepframe[只留 20 V]{断开 $5\text{ A}$ 电流源（橙框），悬空的 $2\ohm$ 无电流（灰）；单回路得 $i' = 2\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (6.5,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.35,0.4) rectangle (5.65,2.1);
+\end{scope}
+\draw[ngray!45] (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5);
+\draw[ngray!45] (2.5,0) -- (5,0);
+\draw[norange] (5,0) to[short, -o] (5,0.7);
+\draw[norange] (5,1.8) to[short, o-] (5,2.5);
+\node[norange, font=\small] at (5.0,1.25) {open};
+\draw (0,0) to[V, l={$20\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5);
+\draw[nblue] (2.5,2.5) to[R, l_={$6\,\Omega$}, i>^={$i'$}] (2.5,0);
+\draw (0,0) -- (2.5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw[ngray!45] (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\node[nblue, right, font=\small] at (2.8,1.0) {$i' = 2\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[只留 5 A]{恢复 $5\text{ A}$ 并短路 $20\text{ V}$（橙框）；$4\ohm \parallel 6\ohm$ 分流（蓝）得 $i'' = 2\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (6.5,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-1.05,0.35) rectangle (0.45,2.15);
+\end{scope}
+\draw[norange, very thick] (0,0) -- (0,2.5);
+\node[norange, left, font=\small] at (-0.05,1.25) {short};
+\draw[nblue] (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5);
+\draw[nblue] (2.5,2.5) to[R, l_={$6\,\Omega$}, i>^={$i''$}] (2.5,0);
+\draw[nblue] (0,0) -- (2.5,0);
+\draw (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5);
+\draw (5,0) to[I, l_={$5\,\mathrm{A}$}] (5,2.5);
+\draw (2.5,0) -- (5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\node[nblue, right, font=\small] at (2.8,1.0) {$i'' = 2\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[叠加结果]{恢复原电路，合并两项部分响应：$i = i' + i'' = 2 + 2 = 4\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (6.5,3.5);
+\draw (0,0) to[V, l={$20\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5);
+\draw[nblue, thick] (2.5,2.5) to[R, l_={$6\,\Omega$}, i>^=$i$] (2.5,0);
+\draw (5,0) to[I, l_={$5\,\mathrm{A}$}] (5,2.5);
+\draw (0,0) -- (5,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\draw (2.5,0) node[ground]{};
+\node[nblue, right, font=\small] at (2.75,1.0) {$i = 4\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{只留 20 V}：断开 5 A 电流源，$2\ohm$ 悬空无电流，剩下单回路：
+\[
+i' = \frac{20}{4 + 6} = 2\ \mathrm{A}.
+\]
+\textbf{只留 5 A}：短路 20 V 电压源，$4\ohm$ 左端接地。5 A 经 $2\ohm$ 进节点 a 后在 $4\ohm \parallel 6\ohm$ 之间分流：
+\[
+i'' = 5 \times \frac{4}{4 + 6} = 2\ \mathrm{A}.
+\]
+\textbf{相加}：$i = i' + i'' = 2 + 2 = 4$ A。
+
+检查：$v_a = 6 \times 4 = 24$ V，$4\ohm$ 向左电流 $(24 - 20)/4 = 1$ A，加 $6\ohm$ 向下 4 A 共 5 A 流出节点 a，与 5 A 源平衡 ✓。
+\end{solution}
+\end{example}
+
+与 5 A 串联的 $2\ohm$ 无论取何值，流过它的电流恒为 5 A，不影响 $i$，只改变节点 b 的电压。
+
+\begin{warn}[功率不能叠加]
+功率与电流的平方成正比，不是线性量。上例中 $6\ohm$ 的真实功率是 $4^2 \times 6 = 96$ W，而两个部分功率之和 $2^2 \times 6 + 2^2 \times 6 = 48$ W 是错的。\hot{先叠加电压电流，再算功率。}
+\end{warn}
+
+\subsection{有受控源时}
+
+受控源不是独立输入，它的数值由电路自身决定。叠加时\hot{只关独立源，受控源始终保留}。
+
+\begin{example}[叠加时保留受控源]\label{ex:lin-sup-dep}
+图 \ref{fig:lin-sup-dep} 中受控源是 CCVS，电压 $3 i_x$，+ 端在上。求 $i_x$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,3) to[R, l=$2\ohm$, i>^=$i_x$] (3,3) to[R, l_=$1\ohm$] (3,1.5) to[cV, l_=$3i_x$] (3,0);
+\draw (3,3) -- (5,3);
+\draw (5,0) to[I, l_=$6\,\mathrm{A}$] (5,3);
+\draw (0,0) -- (5,0);
+\draw (3,3) node[circ]{} node[above]{a};
+\draw (3,0) node[ground]{};
+\end{circuitikz}
+\caption{两个独立源和一个受控源。$1\ohm$ 和 CCVS 串联在 a 和地之间。}\label{fig:lin-sup-dep}
+\end{figure}
+\begin{solution}
+\textbf{只留 12 V}：断开 6 A，保留 CCVS。沿单回路写 KVL（CCVS 上正，沿 $i_x$ 为降压 $3i_x'$）：
+\[
+12 = 2 i_x' + 1\cdot i_x' + 3 i_x' = 6 i_x' \quad\Longrightarrow\quad i_x' = 2\ \mathrm{A}.
+\]
+\textbf{只留 6 A}：短路 12 V，故 $i_x'' = (0 - v_a)/2$，即 $v_a = -2 i_x''$。节点 a 的 KCL：
+\[
+i_x'' + 6 = v_a - 3 i_x'' = -2 i_x'' - 3 i_x'' \quad\Longrightarrow\quad 6 i_x'' = -6, \quad i_x'' = -1\ \mathrm{A}.
+\]
+\textbf{相加}：$i_x = 2 + (-1) = 1$ A。
+
+检查：$v_a = 12 - 2 \times 1 = 10$ V，CCVS 为 3 V，$1\ohm$ 向下电流 $(10 - 3)/1 = 7$ A $= 1 + 6$ A ✓。
+\end{solution}
+\end{example}
+
+\begin{warn}
+如果在“只留 12 V”时误把 CCVS 短路，会得到 $i_x' = 12/3 = 4$ A。受控源随每个部分电路里的 $i_x$ 变化，不可置零。
+\end{warn}
+
+\section[端口直线]{一端口就是一条直线：Thévenin 和 Norton}\label{sec:lin-port-line}
+
+把电路的一部分装进盒子，只露出端子 a、b，即为一个\term{一端口} (one-port)。按无源符号约定，取端口电流 $i$ 从端子 a 流进盒子，端口电压 $v$ 以 a 为 $+$、b 为 $-$。
+
+\begin{idea}[端口直线]
+任何线性一端口的端电压与端电流满足一条直线关系：
+\[
+v = \Rth\, i + v_{oc} .
+\]
+它在 $i$–$v$ 平面上由纵截距 $v_{oc}$ 和斜率 $\Rth$ 唯一确定。
+\end{idea}
+
+\paragraph{为什么一定是直线}
+外部电路对盒子的作用完全由端口电流 $i$ 决定，可等效为一个数值为 $i$ 的电流源（见第 \ref{sec:lin-transport} 节替代定理）。由叠加定理：
+\begin{itemize}
+\item 保留内部独立源、令 $i = 0$（端口开路），端电压为\term{开路电压} (open-circuit voltage) $v_{oc}$。
+\item 内部独立源全置零、只留 $i$，盒内仅剩电阻与受控源，端电压与 $i$ 成正比，记作 $\Rth\, i$。
+\end{itemize}
+两者相加即得 $v = \Rth\, i + v_{oc}$。
+
+\paragraph{两种写法}
+\begin{description}
+\item[Thévenin 形式] 解出 $v = \Rth\, i + v_{oc}$（KVL 形式），对应电压源 $v_{oc}$ 串联电阻 $\Rth$，即\term{Thévenin 等效} (Thévenin equivalent)。
+\item[Norton 形式] 解出 $i = v/\Rth - i_{sc}$（KCL 形式），其中 $i_{sc} = v_{oc}/\Rth$，对应电流源 $i_{sc}$（箭头指向 a）并联电阻 $\Rth$，即\term{Norton 等效} (Norton equivalent)。
+\end{description}
+\hot{Thévenin 和 Norton 是同一条直线的两种写法}。用导线短接 a、b（$v = 0$）得 $i = -i_{sc}$，即从 a 流出经短路线回到 b 的\term{短路电流} (short-circuit current) $i_{sc}$。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=6.5cm, clip=false, xmin=-9.5, xmax=4.5, ymin=-8, ymax=19, xlabel={$i$}, ylabel={$v$}, xtick={-6,2}, ytick={4,12}]
+\addplot[ngray, dashed, domain=-3.8:4.2] {2*x};
+\addplot[nblue, very thick, domain=-9:3.2] {12+2*x};
+\draw[-{Stealth[length=6pt]}, nred, thick] (axis cs:2,4) -- (axis cs:2,15.6);
+\draw[-{Stealth[length=6pt]}, ngreen, thick] (axis cs:-2,-4) -- (axis cs:-7.6,-4);
+\node[nred, anchor=west, font=\small] at (axis cs:2.1,9.5) {up $v_{oc}$};
+\node[ngreen, anchor=north, font=\small] at (axis cs:-4.8,-4.3) {left $i_{sc}$};
+\fill[nblue] (axis cs:0,12) circle (2.2pt);
+\fill[nblue] (axis cs:-6,0) circle (2.2pt);
+\node[nblue, anchor=south east, font=\small] at (axis cs:-0.2,12.3) {$(0,\,v_{oc})$};
+\node[nblue, anchor=south east, font=\small] at (axis cs:-6.2,0.3) {$(-i_{sc},\,0)$};
+\node[ngray, anchor=north west, font=\small] at (axis cs:2.4,3.6) {$v=R_{\mathrm{th}}\,i$};
+\node[nblue, anchor=east, font=\small] at (axis cs:-3.6,7.5) {$v=R_{\mathrm{th}}\,i+v_{oc}$};
+\end{axis}
+\end{tikzpicture}
+\caption{端口直线（例题 \ref{ex:lin-port-line}：$v_{oc} = 12$ V，$\Rth = 2\ohm$，$i_{sc} = 6$ A）。灰色虚线为内部独立源置零后的 $v = \Rth\, i$，向上平移 $v_{oc}$（Thévenin）或向左平移 $i_{sc}$（Norton）得到同一条蓝线。}\label{fig:lin-port-line}
+\end{figure}
+
+串联时电流相同、电压相加，串电压源使直线\textbf{上下}平移；并联时电压相同、电流相加，并电流源使直线\textbf{左右}平移。对斜率为 $\Rth$ 的直线，上移 $v_{oc}$ 与左移 $v_{oc}/\Rth$ 落到同一条线，这正是 $i_{sc} = v_{oc}/\Rth$。
+
+\begin{recipe}[Thévenin / Norton 标准流程（SOP）]
+\begin{enumerate}
+\item \textbf{先置零求 $\Rth$}：若盒内只有电阻和独立源（无受控源），把所有独立源置零（电压源短路、电流源开路），从端口直接合并得 $\Rth = R_{\mathrm{eq}}$。
+\item \textbf{再求 $v_{oc}$ 或 $i_{sc}$}：令端口开路求 $v_{oc}$，或短接端口求 $i_{sc}$（哪个顺手求哪个，常用分压与叠加），另一量由 $i_{sc} = v_{oc}/\Rth$ 立即得出；端口直线即 $v = \Rth\, i + v_{oc}$。
+\item \textbf{含受控源或拓扑复杂时}：无法直接置零合并，就在端口引入电流 $i$（或外加测试源 $v_t / i_t$）列 KCL/KVL 直接解出 $v = \Rth\, i + v_{oc}$ 或 $\Rth = v_t / i_t$（详第 \ref{sec:lin-find-rth} 节）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[求端口直线与 Thévenin / Norton 等效]\label{ex:lin-port-line}
+把例题 \ref{ex:lin-two-sources} 的节点 a 接出来当端口 a，地当端口 b（$v_s = 12$ V，$i_s = 3$ A）。求 Thévenin 等效、Norton 等效与端口直线，再求端口接 $6\ohm$ 负载时的电压。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,2.5) to[R, l=$4\ohm$] (2.5,2.5) to[R, l_=$4\ohm$] (2.5,0) -- (0,0);
+\draw (2.5,2.5) -- (4.5,2.5);
+\draw (4.5,0) to[I, l_=$3\,\mathrm{A}$] (4.5,2.5);
+\draw (4.5,0) -- (2.5,0);
+\draw (4.5,2.5) to[short, i>^=$i$, -o] (6.5,2.5) node[right]{a};
+\draw (4.5,0) to[short, -o] (6.5,0) node[right]{b};
+\draw (6.5,2.2) node[right]{$+$} (6.5,1.25) node[right]{$v$} (6.5,0.3) node[right]{$-$};
+\end{circuitikz}
+\caption{例题 \ref{ex:lin-two-sources} 的电路，在节点 a 接出端口。$i$ 从外面流进 a。}\label{fig:lin-port-line-ckt}
+\end{figure}
+\begin{solution}
+盒内没有受控源，按标准流程两步直出：
+
+\begin{circuitsteps}[Thévenin 标准流程：先置零看 $\Rth$，再分压/叠加求 $v_{oc}$]
+\stepframe[1. 置零求 $\Rth$]{$12\text{ V}$ 电压源短路、$3\text{ A}$ 电流源开路（灰），端口往里看就是两个 $4\ohm$ 并联：$\Rth = 4\parallel 4 = 2\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (7.5,3.5);
+\begin{scope}[on background layer]
+  \draw[nblue!25, line width=6pt, line cap=round] (2.5,2.5) -- (6.3,2.5);
+  \draw[ngreen!25, line width=6pt, line cap=round] (0,0) -- (6.3,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.5,-0.35) rectangle (3.3,3.05);
+  \node[norange, font=\small\bfseries, above] at (1.4,3.05) {$\Rth = 4\ohm \parallel 4\ohm = 2\ohm$};
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.5);
+\node[nblue, left, font=\scriptsize\bfseries] at (-0.08,1.25) {short};
+\draw (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5) to[R, l_={$4\,\Omega$}] (2.5,0) -- (0,0);
+\draw (2.5,2.5) -- (6.3,2.5) node[ocirc]{} node[right, nblue, font=\small\bfseries]{a};
+\draw (2.5,0) -- (6.3,0) node[ocirc]{} node[right, ngreen, font=\small\bfseries]{b};
+\begin{scope}[opacity=0.25]
+  \draw (4.5,0) to[I, l_={$3\,\mathrm{A}$}] (4.5,2.5);
+\end{scope}
+\draw[nred, thick, dashed, rounded corners=4pt] (3.95,0.45) rectangle (5.65,2.05);
+\node[nred, font=\scriptsize\bfseries, right] at (4.8,1.25) {open};
+\end{circuitikz}
+
+\stepframe[2a. 只留 $12\text{ V}$ 分压]{$3\text{ A}$ 断开，端口开路时仅剩两个 $4\ohm$ 分压：$v_{oc}' = 12 \times \dfrac{4}{4+4} = 6\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (7.5,3.5);
+\begin{scope}[on background layer]
+  \draw[nblue!25, line width=6pt, line cap=round] (2.5,2.5) -- (6.3,2.5);
+  \draw[ngreen!25, line width=6pt, line cap=round] (0,0) -- (6.3,0);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5) to[R, l_={$4\,\Omega$}] (2.5,0) -- (0,0);
+\draw (2.5,2.5) -- (6.3,2.5) node[ocirc]{} node[right, nblue, font=\small\bfseries]{a};
+\draw (2.5,0) -- (6.3,0) node[ocirc]{} node[right, ngreen, font=\small\bfseries]{b};
+\begin{scope}[opacity=0.22]
+  \draw (4.5,0) to[I, l_={$3\,\mathrm{A}$}] (4.5,2.5);
+\end{scope}
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (5.6,1.25) {$v_{oc}' = 6\text{ V}$};
+\end{circuitikz}
+
+\stepframe[2b. 只留 $3\text{ A}$ 汇入并联]{$12\text{ V}$ 短路，两个 $4\ohm$ 并联成 $2\ohm$，$3\text{ A}$ 直接推入得 $v_{oc}'' = 3 \times 2 = 6\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (7.5,3.5);
+\begin{scope}[on background layer]
+  \draw[nblue!25, line width=6pt, line cap=round] (2.5,2.5) -- (6.3,2.5);
+  \draw[ngreen!25, line width=6pt, line cap=round] (0,0) -- (6.3,0);
+\end{scope}
+\begin{scope}[opacity=0.22]
+  \draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.5);
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.5);
+\draw (0,2.5) to[R, l={$4\,\Omega$}] (2.5,2.5) to[R, l_={$4\,\Omega$}] (2.5,0) -- (0,0);
+\draw (4.5,0) to[I, l_={$3\,\mathrm{A}$}, color=norange] (4.5,2.5);
+\draw (2.5,2.5) -- (6.3,2.5) node[ocirc]{} node[right, nblue, font=\small\bfseries]{a};
+\draw (2.5,0) -- (6.3,0) node[ocirc]{} node[right, ngreen, font=\small\bfseries]{b};
+\node[norange, font=\small\bfseries, fill=norange!8, draw=norange, rounded corners=4pt, inner sep=4pt] at (6.0,1.25) {$v_{oc}'' = 6\text{ V}$};
+\end{circuitikz}
+
+\stepframe[3. 合成 Thévenin / Norton]{叠加得 $v_{oc} = 6 + 6 = 12\text{ V}$，$\Rth = 2\ohm$，故 $i_{sc} = 12/2 = 6\text{ A}$，端口直线 $v = 2i + 12$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (7.5,3.5);
+\draw (0,0.3) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$2\,\Omega$}] (2.4,2.6) to[short, -o] (2.8,2.6) node[right, nblue, font=\small\bfseries]{a};
+\draw (0,0.3) to[short, -o] (2.8,0.3) node[right, ngreen, font=\small\bfseries]{b};
+\node[nblue, font=\scriptsize\bfseries] at (1.3,-0.35) {Th\'evenin: $12\text{ V}$ + $2\,\Omega$};
+\draw (4.2,0.3) to[I, l={$6\,\mathrm{A}$}] (4.2,2.6) -- (5.8,2.6) to[R, l_={$2\,\Omega$}] (5.8,0.3) -- (4.2,0.3);
+\draw (5.8,2.6) to[short, -o] (6.8,2.6) node[right, nblue, font=\small\bfseries]{a};
+\draw (5.8,0.3) to[short, -o] (6.8,0.3) node[right, ngreen, font=\small\bfseries]{b};
+\node[ngreen, font=\scriptsize\bfseries] at (5.4,-0.35) {Norton: $6\text{ A} \parallel 2\,\Omega$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\begin{enumerate}
+\item \textbf{置零求 $\Rth$}：$12$ V 电压源短路、$3$ A 电流源开路，两个 $4\ohm$ 直接并联，一眼看出 $\Rth = 4\parallel 4 = 2\ohm$。
+\item \textbf{求开路电压 $v_{oc}$}：用叠加定理，只留 $12$ V 时是两个 $4\ohm$ 分压，得 $v_{oc}' = 12 \times \frac{4}{4+4} = 6$ V；只留 $3$ A 时电流推入 $4\parallel 4 = 2\ohm$，得 $v_{oc}'' = 3 \times 2 = 6$ V。合起来 $v_{oc} = 6 + 6 = 12$ V，于是 $i_{sc} = v_{oc}/\Rth = 6$ A，端口直线为 $v = 2\, i + 12$（图 \ref{fig:lin-port-line} 蓝线）。
+\end{enumerate}
+
+\textbf{接 $6\ohm$ 负载}：直接对 Thévenin 等效做分压，$v = 12 \times \frac{6}{2 + 6} = 9$ V。
+
+\textbf{通用方法对照（含受控源或复杂拓扑时使用）}：本题纯电阻加独立源，置零加分压最快；若盒内含受控源或不能直接串并联，则回到通用端口 KCL（在节点 a 列流出电流和为 0）：$\frac{v - 12}{4} + \frac{v}{4} - 3 - i = 0 \implies v = 2i + 12$，同样一次读出 $\Rth = 2\ohm$ 与 $v_{oc} = 12$ V ✓。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 若把 $i$ 定义为从 a \emph{流出}盒子，直线写为 $v = v_{oc} - \Rth\, i$，物理相同。先确认 $i$ 方向再读斜率符号。
+\item 理想电流源的直线竖直（$\Rth = \infty$），无 Thévenin 形式；理想电压源的直线水平（$\Rth = 0$），无 Norton 形式。
+\item 等效只对端口外部成立：盒内功率不能用等效电路计算（例如开路时 12 V 串 $2\ohm$ 内部零功耗，而 6 A 并 $2\ohm$ 内部持续耗散 72 W）。
+\end{itemize}
+\end{warn}
+
+\section[求 Thévenin 电阻]{求 Thévenin 电阻的三种方法}\label{sec:lin-find-rth}
+
+$v_{oc}$ 总是令端口开路直接求；$\Rth$ 有三种求法，按是否含受控源选用（表 \ref{tab:lin-rth-methods}）。
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+方法 & 适用情形 & 直线几何含义 \\
+\midrule
+(a) 独立源置零，合并电阻 & 无受控源 & 直接得灰色虚线斜率 \\
+(b) $\Rth = v_{oc}/i_{sc}$ & 通用（$v_{oc}$、$i_{sc}$ 不全为 0） & 由两截距算斜率 \\
+(c) 外加测试源 & 含受控源最稳妥 & 在灰色虚线上取一点读斜率 \\
+\bottomrule
+\end{tabular}
+\caption{求 $\Rth$ 的三种方法。“灰色虚线”指图 \ref{fig:lin-port-line} 中内部独立源全部置零后的直线。}\label{tab:lin-rth-methods}
+\end{table}
+
+\subsection{方法 (a)：置零后合并电阻}
+
+\begin{recipe}[方法 (a)]
+\begin{enumerate}
+\item 确认盒内无受控源。
+\item 所有独立源置零（电压源短路、电流源开路）。
+\item 从端口 a、b 往里看，用串并联化简得 $\Rth$。
+\item 另求开路电压 $v_{oc}$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[置零合并]\label{ex:lin-rth-kill}
+求图 \ref{fig:lin-rth-kill} 中 a、b 端口的 Thévenin 等效。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$18\,\mathrm{V}$, invert] (0,2.5) to[R, l=$6\ohm$] (2.5,2.5) to[R, l=$4\ohm$] (5,2.5);
+\draw (2.5,2.5) to[R, l_=$3\ohm$] (2.5,0);
+\draw (5,0) to[I, l_=$3\,\mathrm{A}$] (5,2.5);
+\draw (0,0) -- (5,0);
+\draw (5,2.5) to[short, -o] (6.5,2.5) node[right]{a};
+\draw (5,0) to[short, -o] (6.5,0) node[right]{b};
+\draw (2.5,2.5) node[circ]{} node[above]{m};
+\end{circuitikz}
+\caption{只有独立源和电阻。3 A 电流源从 b 一侧把电流送进 a。}\label{fig:lin-rth-kill}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[置零合并求 Thévenin 等效]
+\stepframe[原电路]{盒内无受控源，可对端口 $a, b$ 左侧网络用置零法求 $\Rth$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (7.4,3.5);
+\draw (0,0) to[V, l={$18\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$6\,\Omega$}] (2.5,2.5) to[R, l={$4\,\Omega$}] (5,2.5);
+\draw (2.5,2.5) to[R, l_={$3\,\Omega$}] (2.5,0);
+\draw (5,0) to[I, l_={$3\,\mathrm{A}$}] (5,2.5);
+\draw (0,0) -- (5,0);
+\draw (5,2.5) to[short, -o] (6.5,2.5) node[right]{a};
+\draw (5,0) to[short, -o] (6.5,0) node[right]{b};
+\draw (2.5,2.5) node[circ]{} node[above]{m};
+\end{circuitikz}
+
+\stepframe[独立源置零]{圈出左侧网络，将 $18\text{ V}$ 电压源短路、$3\text{ A}$ 电流源断开。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (7.4,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (-1.1,-0.35) rectangle (5.75,3.1);
+\end{scope}
+\draw[norange, very thick] (0,0) -- (0,2.5);
+\node[norange, left, font=\small] at (-0.05,1.25) {short};
+\draw (0,2.5) to[R, l={$6\,\Omega$}] (2.5,2.5) to[R, l={$4\,\Omega$}] (5,2.5);
+\draw (2.5,2.5) to[R, l_={$3\,\Omega$}] (2.5,0);
+\draw[norange] (5,0) to[short, -o] (5,0.7);
+\draw[norange] (5,1.8) to[short, o-] (5,2.5);
+\node[norange, font=\small] at (5.0,1.25) {open};
+\draw (0,0) -- (5,0);
+\draw (5,2.5) to[short, -o] (6.5,2.5) node[right]{a};
+\draw (5,0) to[short, -o] (6.5,0) node[right]{b};
+\draw (2.5,2.5) node[circ]{} node[above]{m};
+\end{circuitikz}
+
+\stepframe[合并电阻]{从端口看进去：$6\ohm \parallel 3\ohm = 2\ohm$，再与 $4\ohm$ 串联得 $\Rth = 6\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (7.4,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (1.6,-0.35) rectangle (5.45,3.1);
+\end{scope}
+\draw[nblue, thick] (2.5,2.5) to[R, l_={$2\,\Omega$}] (2.5,0);
+\draw[nblue, thick] (2.5,2.5) to[R, l={$4\,\Omega$}] (5,2.5);
+\draw[nblue, thick] (2.5,0) -- (5,0);
+\draw (5,2.5) to[short, -o] (6.5,2.5) node[right]{a};
+\draw (5,0) to[short, -o] (6.5,0) node[right]{b};
+\draw (2.5,2.5) node[circ]{} node[above]{m};
+\node[nblue, font=\small] at (4.1,1.15) {$R_{\mathrm{th}} = 6\,\Omega$};
+\end{circuitikz}
+
+\stepframe[Thévenin 等效]{叠加求得 $v_{oc} = 6 + 18 = 24\text{ V}$，整个左侧网络原地换为 $24\text{ V}$ 串 $6\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.25,-1.0) rectangle (7.4,3.5);
+\begin{scope}[on background layer]
+\draw[ngray!45, dashed, rounded corners=8pt] (-1.1,-0.35) rectangle (5.75,3.1);
+\end{scope}
+\draw[nblue, thick] (1.8,0) to[V, l={$24\,\mathrm{V}$}, invert] (1.8,2.5) to[R, l={$6\,\Omega$}] (5,2.5);
+\draw[nblue, thick] (1.8,0) -- (5,0);
+\draw (5,2.5) to[short, -o] (6.5,2.5) node[right]{a};
+\draw (5,0) to[short, -o] (6.5,0) node[right]{b};
+\end{circuitikz}
+\end{circuitsteps}
+
+电路无受控源，用方法 (a)：将 18 V 短路、3 A 断开，从 a、b 往里看，$6\ohm \parallel 3\ohm = 2\ohm$ 再串 $4\ohm$，得 $\Rth = 4 + 2 = 6\ohm$。
+
+用叠加求开路电压 $v_{oc}$：只留 18 V 时 $4\ohm$ 无电流，$v_a' = v_m' = 18 \times \frac{3}{6 + 3} = 6$ V；只留 3 A 时它流过 $4 + (6 \parallel 3) = 6\ohm$，$v_a'' = 3 \times 6 = 18$ V。故 $v_{oc} = 6 + 18 = 24$ V。
+
+Thévenin 等效为 24 V 串 $6\ohm$，端口直线 $v = 6i + 24$。
+\end{solution}
+\end{example}
+
+\subsection{方法 (b)：开路电压除以短路电流}
+
+直线两截距为 $(0, v_{oc})$ 和 $(-i_{sc}, 0)$，斜率即 $v_{oc}/i_{sc}$。开路与短路均在原电路上进行，受控源始终保留，因此含受控源也适用。
+
+\begin{recipe}[方法 (b)]
+\begin{enumerate}
+\item 端口开路，求 $v_{oc}$（保留受控源）。
+\item 短接 a、b，求从 a 流向 b 的短路电流 $i_{sc}$（保留受控源）。
+\item 计算 $\Rth = v_{oc}/i_{sc}$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[含受控源，用开路和短路]\label{ex:lin-rth-ocsc}
+图 \ref{fig:lin-rth-ocsc} 中的菱形是 CCCS（电流控制电流源），电流 $0.5\, i_x$，从地流进 a；$i_x$ 是 $3\ohm$ 上向右的电流。求端口 a、b 的 Thévenin 等效。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,2.5) to[R, l=$3\ohm$, i>^=$i_x$] (2.5,2.5) to[R, l_=$6\ohm$] (2.5,0);
+\draw (2.5,2.5) -- (4.5,2.5);
+\draw (4.5,0) to[cI, l_=$0.5\,i_x$] (4.5,2.5);
+\draw (0,0) -- (4.5,0);
+\draw (4.5,2.5) to[short, -o] (6,2.5) node[right]{a};
+\draw (4.5,0) to[short, -o] (6,0) node[right]{b};
+\end{circuitikz}
+\caption{含一个 CCCS 的一端口。}\label{fig:lin-rth-ocsc}
+\end{figure}
+\begin{solution}
+\textbf{开路}：设 $v_a = v$，则 $i_x = (12 - v)/3$。节点 a 的 KCL 为 $i_x + 0.5 i_x = v/6$：
+\[
+1.5 \times \frac{12 - v}{3} = \frac{v}{6} \quad\Longrightarrow\quad 3(12 - v) = v \quad\Longrightarrow\quad v_{oc} = 9\ \mathrm{V}
+\]
+（此时 $i_x = 1$ A）。
+
+\textbf{短路}：$v_a = 0$，故 $i_x = 12/3 = 4$ A，CCCS 注入 $0.5 \times 4 = 2$ A，$6\ohm$ 无电流，全部 $4 + 2 = 6$ A 经短路线流出：$i_{sc} = 6$ A。
+
+于是 $\Rth = 9/6 = 1.5\ohm$。Thévenin 等效为 9 V 串 $1.5\ohm$，端口直线 $v = 1.5\, i + 9$。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\hot{不能把受控源置零后再合并电阻。}上例若把 CCCS 断开、12 V 短路，会误得 $3 \parallel 6 = 2\ohm$，而受控源会改变端口直线的斜率。
+\end{warn}
+
+\subsection{方法 (c)：外加测试源}
+
+盒内没有独立源时，$v_{oc} = i_{sc} = 0$，$0/0$ 无法求 $\Rth$，须在端口外加一个\term{测试源} (test source) 测斜率。
+
+\begin{recipe}[方法 (c)]
+\begin{enumerate}
+\item 盒内独立源全部置零，保留受控源。
+\item 端口外加测试电压源 $v_t$（或测试电流源 $i_t$，取流进 a），常取 $1\text{ V}$ 或 $1\text{ A}$。
+\item 用 $v_t$、$i_t$ 表示控制量并解出另一端量，得 $\Rth = v_t / i_t$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[只有受控源：测试源]\label{ex:lin-rth-test}
+图 \ref{fig:lin-rth-test} 中的菱形是 CCVS，电压 $2 i_x$，+ 端在上；$i_x$ 是 $4\ohm$ 上向下的电流。求从 a、b 看进去的 $\Rth$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.5) to[short, o-] (1.5,2.5) to[R, l_=$4\ohm$, i>^=$i_x$] (1.5,0);
+\draw (1.5,2.5) to[R, l=$2\ohm$] (4,2.5) to[cV, l=$2i_x$] (4,0);
+\draw (0,0) to[short, o-] (4,0);
+\draw (0,2.5) node[left]{a} (0,0) node[left]{b};
+\end{circuitikz}
+\caption{没有独立源的一端口。}\label{fig:lin-rth-test}
+\end{figure}
+\begin{solution}
+盒内无独立源，保留 CCVS，在 a、b 间加测试电压源 $v_t = 1$ V。
+
+此时 $i_x = 1/4 = 0.25$ A，CCVS 电压为 $2 \times 0.25 = 0.5$ V，$2\ohm$ 向右电流为 $(1 - 0.5)/2 = 0.25$ A。流入端口的总电流 $i_t = 0.25 + 0.25 = 0.5$ A，因此 $\Rth = 1 / 0.5 = 2\ohm$。
+
+由于 $v_{oc} = 0$，端口直线为 $v = 2i$，对外等效于一个 $2\ohm$ 电阻。（误把 CCVS 短路会错得 $4 \parallel 2 = \tfrac43\ohm$。）
+\end{solution}
+\end{example}
+
+\begin{note}
+不关独立源、直接加符号测试电流 $i$ 解出 $v = \Rth\, i + v_{oc}$，正是第 \ref{sec:lin-port-line} 节的直接法，一次同时得到 $v_{oc}$ 和 $\Rth$。
+\end{note}
+
+\begin{warn}
+含受控源时 $\Rth$ 可为 0 甚至负值（练习 \ref{prob:lin-davis-5-2-9}），负电阻表示受控源对外供能。
+\end{warn}
+
+\section[源变换]{源变换：把源挪来挪去}\label{sec:lin-source-transform}
+
+把第 \ref{sec:lin-port-line} 节的 Thévenin 与 Norton 等效局部应用到电路中的任意支路，即得\term{源变换} (source transformation)。
+
+\begin{idea}[源变换]
+电压源 $v_s$ 串电阻 $R$，等效于电流源 $i_s = v_s/R$ 并同一个电阻 $R$，电流源箭头指向原电压源 $+$ 端一侧（如 12 V 串 $4\ohm$ $\leftrightarrow$ 3 A 并 $4\ohm$）。
+\end{idea}
+
+交替使用“变电流源后并联合并”与“变电压源后串联合并”，可以把源一步一步推向负载，每一步都减少节点或回路。
+
+\begin{recipe}[用源变换化简]
+\begin{enumerate}
+\item 从离待求量最远的一端找“电压源串电阻”或“电流源并电阻”。
+\item 按 $i_s = v_s/R$ 或 $v_s = i_s R$ 互换，箭头指向原 $+$ 端。
+\item 合并相邻的串联或并联电阻，以及串联电压源或并联电流源。
+\item 重复以上步骤直至剩单回路或单节点对；待求元件本身不卷入变换。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一步一步重画]\label{ex:lin-transform}
+用源变换求图 \ref{fig:lin-transform-a} 中负载 $R_L = 4\ohm$ 上的电流 $i_L$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$36\,\mathrm{V}$, invert] (0,2.5) to[R, l=$6\ohm$] (2.5,2.5) to[R, l=$2\ohm$] (5,2.5) -- (7,2.5);
+\draw (2.5,2.5) to[R, l_=$3\ohm$] (2.5,0);
+\draw (5,0) to[I, l_=$2\,\mathrm{A}$] (5,2.5);
+\draw (7,2.5) to[R, l_=$R_L$, i>^=$i_L$] (7,0);
+\draw (0,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+\caption{原电路。$R_L = 4\ohm$。}\label{fig:lin-transform-a}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[逐步源变换演示]
+\stepframe[原电路]{原电路：右侧负载 $R_L = 4\ohm$ 保持不动，从最左端开始逐步向右化简。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$6\,\Omega$}] (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5) -- (7,2.5);
+\draw (2.5,2.5) to[R, l_={$3\,\Omega$}] (2.5,0);
+\draw (5,0) to[I, l_={$2\,\mathrm{A}$}] (5,2.5);
+\draw (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0);
+\draw (0,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+
+\stepframe[圈出 $36$ V 串 $6\ohm$]{圈出最左端 $36\text{ V}$ 串 $6\ohm$（橙框），准备变换为电流源。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-1.2,-0.3) rectangle (2.2,3.15);
+\end{scope}
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$6\,\Omega$}] (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5) -- (7,2.5);
+\draw (2.5,2.5) to[R, l_={$3\,\Omega$}] (2.5,0);
+\draw (5,0) to[I, l_={$2\,\mathrm{A}$}] (5,2.5);
+\draw (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0);
+\draw (0,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+
+\stepframe[6 A 并 $6\ohm$，圈出并联]{替换为 $6\text{ A} \parallel 6\ohm$（蓝），再圈出并联的 $6\ohm \parallel 3\ohm$（橙框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.6,-0.25) rectangle (3.05,2.85);
+\end{scope}
+\draw[nblue, thick] (0,0) to[I, l={$6\,\mathrm{A}$}] (0,2.5) -- (1.4,2.5) to[R, l_={$6\,\Omega$}] (1.4,0) -- (0,0);
+\draw[nblue, thick] (1.4,2.5) -- (2.5,2.5) (1.4,0) -- (2.5,0);
+\draw (2.5,2.5) to[R, l_={$3\,\Omega$}] (2.5,0);
+\draw (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5) -- (7,2.5);
+\draw (5,0) to[I, l_={$2\,\mathrm{A}$}] (5,2.5);
+\draw (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0);
+\draw (2.5,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+
+\stepframe[合并 $2\ohm$，圈出 $6\text{ A} \parallel 2\ohm$]{合并得 $6\ohm \parallel 3\ohm = 2\ohm$（蓝），圈出 $6\text{ A} \parallel 2\ohm$ 准备变回电压源（橙框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.25,-0.3) rectangle (3.05,2.85);
+\end{scope}
+\draw (0.8,0) to[I, l={$6\,\mathrm{A}$}] (0.8,2.5) -- (2.5,2.5);
+\draw[nblue, thick] (2.5,2.5) to[R, l_={$2\,\Omega$}] (2.5,0);
+\draw (0.8,0) -- (2.5,0);
+\draw (2.5,2.5) to[R, l={$2\,\Omega$}] (5,2.5) -- (7,2.5);
+\draw (5,0) to[I, l_={$2\,\mathrm{A}$}] (5,2.5);
+\draw (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0);
+\draw (2.5,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above]{a};
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+
+\stepframe[12 V 串 $2\ohm$，圈出串联]{替换为 $12\text{ V}$ 串 $2\ohm$（蓝），圈出两个串联的 $2\ohm$ 电阻合成 $4\ohm$（橙框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.15,2.0) rectangle (4.75,3.2);
+\end{scope}
+\draw[nblue, thick] (0.8,0) to[V, l={$12\,\mathrm{V}$}, invert] (0.8,2.5) to[R, l={$2\,\Omega$}] (2.8,2.5);
+\draw (2.8,2.5) to[R, l={$2\,\Omega$}] (5,2.5) -- (7,2.5);
+\draw (5,0) to[I, l_={$2\,\mathrm{A}$}] (5,2.5);
+\draw (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0);
+\draw (0.8,0) -- (7,0);
+\draw (5,2.5) node[circ]{} node[above]{b};
+\end{circuitikz}
+
+\stepframe[5 A 并 $4\ohm$，分流求 $i_L$]{$12\text{ V}$ 串 $4\ohm \to 3\text{ A} \parallel 4\ohm$，与 $2\text{ A}$ 合并得 $5\text{ A} \parallel 4\ohm$（蓝），对 $R_L = 4\ohm$ 分流得 $i_L = 2.5\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (9.2,3.5);
+\draw[nblue, thick] (2.6,0) to[I, l={$5\,\mathrm{A}$}] (2.6,2.5) -- (5,2.5) to[R, l_={$4\,\Omega$}] (5,0) -- (2.6,0);
+\draw (5,2.5) -- (7,2.5) to[R, l={$R_L = 4\,\Omega$}, i>^=$i_L$] (7,0) -- (5,0);
+\draw (5,2.5) node[circ]{} node[above]{b};
+\node[nblue, font=\small] at (4.8,-0.5) {$i_L = 5 \times \frac{4}{4+4} = 2.5\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+从左往右逐步化简，保持 $R_L = 4\ohm$ 不动：
+\begin{enumerate}
+\item 36 V 串 $6\ohm$ $\to$ $36/6 = 6$ A（向上）并 $6\ohm$；与 $3\ohm$ 并联成 $6 \parallel 3 = 2\ohm$。
+\item 6 A 并 $2\ohm$ $\to$ $6 \times 2 = 12$ V 串 $2\ohm$；与后面的 $2\ohm$ 串联成 $4\ohm$。
+\item 12 V 串 $4\ohm$ $\to$ $12/4 = 3$ A 并 $4\ohm$；与同向的 2 A 电流源合并为 5 A 并 $4\ohm$。
+\end{enumerate}
+最后对两个 $4\ohm$ 分流：
+\[
+i_L = 5 \times \frac{4}{4 + 4} = 2.5\ \mathrm{A}, \qquad v_b = 2.5 \times 4 = 10\ \mathrm{V}.
+\]
+
+检查：$v_b = 10$ V；节点 b 处 $R_L$ 带走 2.5 A、2 A 源送来 2 A，故 $2\ohm$ 从 a 送来 0.5 A，$v_a = 10 + 0.5 \times 2 = 11$ V；节点 a 处 $(36 - 11)/6 - 11/3 = 25/6 - 22/6 = 0.5$ A ✓。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 电流源箭头必须指向原电压源 $+$ 端，画反则符号全反。
+\item 源变换要求电压源有串联电阻（或电流源有并联电阻）。电压源直接跨接两节点时不能直接变换，可先用第 \ref{sec:lin-transport} 节的源搬移造出串联电阻。
+\end{itemize}
+\end{warn}
+
+\section[最大功率]{最大功率传输}\label{sec:lin-max-power}
+
+一端口接负载电阻 $R_L$，求 $R_L$ 取何值时负载获得最大功率，称为\term{最大功率传输} (maximum power transfer)。
+
+将一端口换成 Thévenin 等效（$v_{oc}$ 串 $\Rth$），负载功率为
+\[
+P_L = \left(\frac{v_{oc}}{\Rth + R_L}\right)^{2} R_L .
+\]
+$R_L = 0$ 与 $R_L \to \infty$ 时 $P_L = 0$。对 $R_L$ 求导：
+\[
+\frac{\dd P_L}{\dd R_L} = v_{oc}^2\, \frac{(\Rth + R_L)^2 - 2R_L(\Rth + R_L)}{(\Rth + R_L)^4} = v_{oc}^2\, \frac{\Rth - R_L}{(\Rth + R_L)^3} .
+\]
+导数在 $R_L = \Rth$ 处由正变负，取得最大值：
+\[
+R_L = \Rth, \qquad P_{\max} = \frac{v_{oc}^2}{4\Rth} .
+\]
+例如例题 \ref{ex:lin-rth-kill}（$v_{oc} = 24$ V，$\Rth = 6\ohm$）：$R_L = 6\ohm$ 时 $P_{\max} = 24^2/(4 \times 6) = 24$ W；$R_L = 2\ohm$ 或 $18\ohm$ 时均为 18 W。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm, height=5.5cm, xmin=0, xmax=33, ymin=0, ymax=29, xlabel={$R_L$ ($\Omega$)}, ylabel={$P_L$ (W)}, xtick={2,6,18,30}, ytick={18,24}]
+\addplot[nblue, very thick, domain=0:31] {576*x/(6+x)^2};
+\addplot[ngray, dashed] coordinates {(6,0) (6,24)};
+\addplot[ngray, dashed] coordinates {(2,0) (2,18) (18,18) (18,0)};
+\fill[nred] (axis cs:6,24) circle (2.2pt);
+\node[nred, anchor=south west, font=\small] at (axis cs:6.3,24.3) {$R_L=R_{\mathrm{th}}$};
+\end{axis}
+\end{tikzpicture}
+\caption{$v_{oc} = 24$ V、$\Rth = 6\ohm$ 时负载功率随 $R_L$ 的变化。最大值 24 W 在 $R_L = 6\ohm$。$2\ohm$ 和 $18\ohm$ 给出同样的 18 W。}\label{fig:lin-max-power}
+\end{figure}
+
+\begin{recipe}[最大功率传输]
+\begin{enumerate}
+\item 拆下负载，求剩余电路从负载端看进去的 Thévenin 等效 $v_{oc}$、$\Rth$。
+\item 取 $R_L = \Rth$，最大功率 $P_{\max} = v_{oc}^2 / (4\Rth)$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[含受控源的最大功率]\label{ex:lin-max-power}
+在例题 \ref{ex:lin-rth-ocsc} 的端口 a、b 上接一个负载 $R_L$。$R_L$ 取多大时它拿到的功率最大？最大功率是多少？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,2.5) to[R, l=$3\ohm$, i>^=$i_x$] (2.5,2.5) to[R, l_=$6\ohm$] (2.5,0);
+\draw (2.5,2.5) -- (4.5,2.5);
+\draw (4.5,0) to[cI, l_=$0.5\,i_x$] (4.5,2.5);
+\draw (4.5,2.5) -- (6.5,2.5) to[R, l=$R_L$] (6.5,0);
+\draw (0,0) -- (6.5,0);
+\end{circuitikz}
+\caption{例题 \ref{ex:lin-rth-ocsc} 的一端口接上负载 $R_L$。}\label{fig:lin-max-power-ckt}
+\end{figure}
+\begin{solution}
+由例题 \ref{ex:lin-rth-ocsc} 知 $v_{oc} = 9$ V，$\Rth = 1.5\ohm$。取 $R_L = 1.5\ohm$，最大功率
+\[
+P_{\max} = \frac{9^2}{4 \times 1.5} = 13.5\ \mathrm{W}.
+\]
+检查：此时负载电压 $9 \times \frac{1.5}{1.5 + 1.5} = 4.5$ V，功率 $4.5^2/1.5 = 13.5$ W ✓。
+\end{solution}
+\end{example}
+
+\begin{note}
+\begin{itemize}
+\item 匹配时等效电路中负载与 $\Rth$ 各占一半功率，但 $\Rth$ 上的功耗一般不等于原电路内部的真实损耗（见第 \ref{sec:lin-port-line} 节）。
+\item 若负载 $R_L$ 固定而 $\Rth$ 可选，则 $\Rth$ 越小越好（理想为 0）。
+\item $\Rth \le 0$ 时（含受控源）最大功率结论不适用。
+\end{itemize}
+\end{note}
+
+\section[替代与源搬移]{替代定理和源搬移}\label{sec:lin-transport}
+\optionalsection
+
+替代定理支撑第 \ref{sec:lin-port-line} 节“将外部电路换成电流源”的论证；源搬移则在需要时为源造出可变换的串联或并联电阻。
+
+\subsection{替代定理}
+
+\term{替代定理} (substitution theorem)：已知某支路电压为 $v$，可用 $v$ 电压源替换它；已知其电流为 $i$，可用 $i$ 电流源替换它，电路其余部分的所有电压电流保持不变。替换后原解依然满足全部 KCL、KVL 与元件方程。例如例题 \ref{ex:lin-sup-basic} 中把流过 4 A 的 $6\ohm$ 换为向下 4 A 电流源，$v_a$ 仍为 24 V。
+
+\subsection{源搬移}
+
+\term{源搬移} (source transportation) 保持源的类型和数值不变，仅移动其连接位置。
+
+\begin{recipe}[电压源搬移]
+\begin{enumerate}
+\item 选定电压源的一端 X（如非接地端）。
+\item X 除该源外还连着几条支路，就把该电压源复制几份，分别串入每条支路。
+\item 每份复制品的极性与原源一致，同时拆掉原节点 X（各支路不再直接相连）。
+\end{enumerate}
+\end{recipe}
+
+复制后各支路入口电势不变，所有 KVL 均不变。电流源亦可搬移：从节点 1 流向节点 2 的电流源，可拆成“1 到 3”与“3 到 2”两个同值电流源首尾相接，各节点净流入电流不变。
+
+\begin{example}[Davis 3.5-2：电压源搬移]\label{ex:lin-davis-3-5-2}
+用电压源搬移求图 \ref{fig:lin-transport-a} 中 $24\ohm$ 上的电压 $v$（左 + 右 −）。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[R, l=$30\ohm$] (0,2.5);
+\draw (0,2.5) to[R, l=$20\ohm$] (2.5,2.5) to[R, l=$30\ohm$] (5,2.5);
+\draw (5,2.5) to[R, l_=$20\ohm$] (5,0);
+\draw (0,2.5) -- (0,4) to[R, l=$24\ohm$, v_>=$v$] (5,4) -- (5,2.5);
+\draw (2.5,0) to[V, l=$120\,\mathrm{V}$, invert] (2.5,2.5);
+\draw (0,0) -- (5,0);
+\draw (2.5,0) node[ground]{};
+\draw (0,2.5) node[circ]{} node[left]{L};
+\draw (5,2.5) node[circ]{} node[right]{R};
+\draw (2.5,2.5) node[circ]{} node[above]{M};
+\end{circuitikz}
+\caption{Davis 图 P3.5-1。120 V 源从地接到节点 M，没有串联电阻。}\label{fig:lin-transport-a}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[电压源搬移与化简演示]
+\stepframe[原电路]{原电路：$120\text{ V}$ 源从地接到节点 M，没有串联电阻，无法直接做源变换。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (7.35,5.1);
+\draw (0,0) to[R, l={$30\,\Omega$}] (0,3.0);
+\draw (0,3.0) to[R, l={$20\,\Omega$}] (3.0,3.0) to[R, l={$30\,\Omega$}] (6.0,3.0);
+\draw (6.0,3.0) to[R, l_={$20\,\Omega$}] (6.0,0);
+\draw (0,3.0) -- (0,4.3) to[R, l={$24\,\Omega$}, v_>=$v$] (6.0,4.3) -- (6.0,3.0);
+\draw (3.0,0) to[V, l={$120\,\mathrm{V}$}, invert] (3.0,3.0);
+\draw (0,0) -- (6.0,0);
+\draw (3.0,0) node[ground]{};
+\draw (0,3.0) node[circ]{} node[left]{L};
+\draw (6.0,3.0) node[circ]{} node[right]{R};
+\draw (3.0,3.0) node[circ]{} node[above]{M};
+\end{circuitikz}
+
+\stepframe[搬移 120 V，拆掉 M]{将 $120\text{ V}$ 复制进 $20\ohm$ 与 $30\ohm$ 两条支路（蓝），拆掉原节点 M（橙框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (7.35,5.1);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (1.1,-0.25) rectangle (4.9,3.35);
+\end{scope}
+\draw (0,0) to[R, l={$30\,\Omega$}] (0,3.0);
+\draw[nblue, thick] (1.55,0) to[V, l_={$120\,\mathrm{V}$}, invert] (1.55,1.5) to[R, l_={$20\,\Omega$}] (1.55,3.0) -- (0,3.0);
+\draw[nblue, thick] (4.45,0) to[V, l={$120\,\mathrm{V}$}, invert] (4.45,1.5) to[R, l={$30\,\Omega$}] (4.45,3.0) -- (6.0,3.0);
+\draw (6.0,3.0) to[R, l_={$20\,\Omega$}] (6.0,0);
+\draw (0,3.0) -- (0,4.3) to[R, l={$24\,\Omega$}, v_>=$v$] (6.0,4.3) -- (6.0,3.0);
+\draw (0,0) -- (6.0,0);
+\draw (3.0,0) node[ground]{};
+\draw (0,3.0) node[circ]{} node[left]{L};
+\draw (6.0,3.0) node[circ]{} node[right]{R};
+\end{circuitikz}
+
+\stepframe[两侧 Thévenin 等效]{左右两半各自化简（橙框）：左侧变为 $72\text{ V}$ 串 $12\ohm$，右侧变为 $48\text{ V}$ 串 $12\ohm$（蓝）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (7.35,5.1);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (-1.2,-0.25) rectangle (0.95,3.25);
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (5.05,-0.25) rectangle (7.2,3.25);
+\end{scope}
+\draw[nblue, thick] (0,0) to[V, l={$72\,\mathrm{V}$}, invert] (0,1.5) to[R, l={$12\,\Omega$}] (0,3.0);
+\draw[nblue, thick] (6.0,0) to[V, l_={$48\,\mathrm{V}$}, invert] (6.0,1.5) to[R, l_={$12\,\Omega$}] (6.0,3.0);
+\draw (0,3.0) -- (0,4.3) to[R, l={$24\,\Omega$}, v_>=$v$] (6.0,4.3) -- (6.0,3.0);
+\draw (0,0) -- (6.0,0);
+\draw (3.0,0) node[ground]{};
+\draw (0,3.0) node[circ]{} node[left]{L};
+\draw (6.0,3.0) node[circ]{} node[right]{R};
+\end{circuitikz}
+
+\stepframe[单回路求解]{只剩一个单回路：$i = \frac{72 - 48}{12 + 24 + 12} = 0.5\text{ A}$，得 $v = 24 \times 0.5 = 12\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-0.9) rectangle (7.35,5.1);
+\draw (0,0) to[V, l={$72\,\mathrm{V}$}, invert] (0,1.5) to[R, l={$12\,\Omega$}] (0,3.0);
+\draw (6.0,0) to[V, l_={$48\,\mathrm{V}$}, invert] (6.0,1.5) to[R, l_={$12\,\Omega$}] (6.0,3.0);
+\draw[nblue, thick] (0,3.0) -- (0,4.3) to[R, l={$24\,\Omega$}, v_>={$v = 12\,\mathrm{V}$}] (6.0,4.3) -- (6.0,3.0);
+\draw (0,0) -- (6.0,0);
+\draw (3.0,0) node[ground]{};
+\draw (0,3.0) node[circ]{} node[left]{L};
+\draw (6.0,3.0) node[circ]{} node[right]{R};
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (3.0,2.1) ++(150:0.75) arc[start angle=150, end angle=-150, radius=0.75];
+\node[nblue, font=\small] at (3.0,2.1) {$i = 0.5\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+将 120 V 电压源搬移进节点 M 连接的 $20\ohm$ 与 $30\ohm$ 两条支路（+ 端均朝向电阻），拆掉节点 M。两侧分别用第 \ref{sec:lin-source-transform} 节的源变换化简：
+\begin{itemize}
+\item 左侧（L 到地）：120 V 串 $20\ohm$ $\to$ 6 A 并 $20\ohm$，与 $30\ohm$ 并联成 $20 \parallel 30 = 12\ohm$，变回 72 V 串 $12\ohm$。
+\item 右侧（R 到地）：120 V 串 $30\ohm$ $\to$ 4 A 并 $30\ohm$，与 $20\ohm$ 并联成 $12\ohm$，变回 48 V 串 $12\ohm$。
+\end{itemize}
+余下单一回路，从 L 流向 R 的电流与 $24\ohm$ 上电压为
+\[
+i = \frac{72 - 48}{12 + 24 + 12} = 0.5\ \mathrm{A}, \qquad v = 24 \times 0.5 = 12\ \mathrm{V}.
+\]
+检查：$v_L = 72 - 12 \times 0.5 = 66$ V，$v_R = 48 + 12 \times 0.5 = 54$ V，$v = 66 - 54 = 12$ V ✓。
+\end{solution}
+\end{example}
+
+\begin{warn}
+电压源搬移时，该节点上的\hot{每一条}其他支路都必须串入一份源，漏掉一条就会改变该支路的入口电势。
+\end{warn}
+
+\section[Y–Δ 变换]{Y–Δ 变换}\label{sec:lin-y-delta}
+\optionalsection
+
+三个电阻接成三角形（$\Delta$，mesh）与星形（Y，star）从三个端子看完全等效，可用于手算非串并联纯电阻网络（如电桥）的等效电阻。同一类问题也可直接用第 \ref{sec:lin-find-rth} 节方法 (c) 的测试源加节点法求解，无需记忆公式。
+
+记三端子为 1、2、3，$\Delta$ 中 $R_{12}$ 接在 1、2 间，Y 中 $R_1$ 从端子 1 接向中心点：
+\[
+\text{Δ 变 Y：}\quad R_1 = \frac{R_{12}\, R_{13}}{R_{12} + R_{13} + R_{23}} ,
+\qquad
+\text{Y 变 Δ：}\quad R_{12} = \frac{R_1 R_2 + R_2 R_3 + R_3 R_1}{R_3} ,
+\]
+其余两式下标轮换（$\Delta \to \text{Y}$：相邻两臂之积除以三边之和；$\text{Y} \to \Delta$：两两乘积之和除以对臂）。三个 $3\ohm$ 的 $\Delta$ 等效于三个 $1\ohm$ 的 Y。
+
+\begin{example}[不平衡电桥]\label{ex:lin-y-delta}
+求图 \ref{fig:lin-y-delta} 中从 a、b 看进去的等效电阻。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\ctikzset{label/align=straight}
+\draw (2,4) to[R, l_=$3\ohm$] (0,2) to[R, l_=$2.5\ohm$] (2,0);
+\draw (2,4) to[R, l=$6\ohm$] (4,2) to[R, l=$1\ohm$] (2,0);
+\draw (0,2) to[R, l=$9\ohm$] (4,2);
+\draw (2,4) to[short, -o] (2,4.8) node[above]{a};
+\draw (2,0) to[short, -o] (2,-0.8) node[below]{b};
+\draw (0,2) node[circ]{} node[left]{c};
+\draw (4,2) node[circ]{} node[right]{d};
+\end{circuitikz}
+\caption{a、c、d 三点之间的 $3\ohm$、$6\ohm$、$9\ohm$ 接成一个 Δ。}\label{fig:lin-y-delta}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[Δ–Y 变换化简电桥]
+\stepframe[原电桥]{原电桥没有串联或并联电阻，上方的 $3\ohm$、$6\ohm$、$9\ohm$ 构成一个 $\Delta$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.3) rectangle (5.2,5.4);
+\ctikzset{label/align=straight}
+\draw (2,4) to[R, l_={$3\,\Omega$}] (0,2) to[R, l_={$2.5\,\Omega$}] (2,0);
+\draw (2,4) to[R, l={$6\,\Omega$}] (4,2) to[R, l={$1\,\Omega$}] (2,0);
+\draw (0,2) to[R, l={$9\,\Omega$}] (4,2);
+\draw (2,4) to[short, -o] (2,4.8) node[above]{a};
+\draw (2,0) to[short, -o] (2,-0.8) node[below]{b};
+\draw (0,2) node[circ]{} node[left]{c};
+\draw (4,2) node[circ]{} node[right]{d};
+\end{circuitikz}
+
+\stepframe[圈出上方 $\Delta$]{圈出 $a, c, d$ 间的 $\Delta$（橙框），三边之和为 $3 + 6 + 9 = 18\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.3) rectangle (5.2,5.4);
+\ctikzset{label/align=straight}
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=12pt, fill=norange!8] (2,4.82) -- (-1.05,1.65) -- (5.05,1.65) -- cycle;
+\end{scope}
+\draw (2,4) to[R, l_={$3\,\Omega$}] (0,2) to[R, l_={$2.5\,\Omega$}] (2,0);
+\draw (2,4) to[R, l={$6\,\Omega$}] (4,2) to[R, l={$1\,\Omega$}] (2,0);
+\draw (0,2) to[R, l={$9\,\Omega$}] (4,2);
+\draw (2,4) to[short, -o] (2,4.8) node[above]{a};
+\draw (2,0) to[short, -o] (2,-0.8) node[below]{b};
+\draw (0,2) node[circ]{} node[left]{c};
+\draw (4,2) node[circ]{} node[right]{d};
+\end{circuitikz}
+
+\stepframe[原地替换为 Y]{替换为 Y（蓝）：$R_a = 1\ohm$、$R_c = 1.5\ohm$、$R_d = 3\ohm$，立刻转为串并联得 $R_{\mathrm{eq}} = 1 + (4 \parallel 4) = 3\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.3) rectangle (5.2,5.4);
+\ctikzset{label/align=straight}
+\begin{scope}[on background layer]
+\draw[ngray!35, dashed, rounded corners=12pt] (2,4.82) -- (-1.05,1.65) -- (5.05,1.65) -- cycle;
+\end{scope}
+\draw (0,2) to[R, l_={$2.5\,\Omega$}] (2,0);
+\draw (4,2) to[R, l={$1\,\Omega$}] (2,0);
+\draw[nblue, thick] (2,4) to[R, l={$1\,\Omega$}] (2,2.45);
+\draw[nblue, thick] (0,2) to[R, l={$1.5\,\Omega$}] (2,2.45);
+\draw[nblue, thick] (2,2.45) to[R, l={$3\,\Omega$}] (4,2);
+\fill[nblue] (2,2.45) circle (2pt);
+\draw (2,4) to[short, -o] (2,4.8) node[above]{a};
+\draw (2,0) to[short, -o] (2,-0.8) node[below]{b};
+\draw (0,2) node[circ]{} node[left]{c};
+\draw (4,2) node[circ]{} node[right]{d};
+\node[nblue, font=\small] at (4.15,4.45) {$R_{\mathrm{eq}} = 3\,\Omega$};
+\end{circuitikz}
+\end{circuitsteps}
+
+将 a、c、d 间的 $\Delta$ 换为 Y，三边之和 $3 + 6 + 9 = 18\ohm$：
+\[
+R_a = \frac{3 \times 6}{18} = 1\ohm, \quad R_c = \frac{3 \times 9}{18} = 1.5\ohm, \quad R_d = \frac{6 \times 9}{18} = 3\ohm .
+\]
+中心点到 b 有两条并联支路 $1.5 + 2.5 = 4\ohm$ 和 $3 + 1 = 4\ohm$，并联得 $2\ohm$，再串 $R_a = 1\ohm$，故 $R_{eq} = 3\ohm$。
+
+测试源核对：在 a 注入 1 A、b 接地，列 a、c、d 节点方程解得 $v_a = 3$ V ✓。
+\end{solution}
+\end{example}
+
+\section[练习]{本章练习}\label{sec:lin-practice}
+
+\begin{problem}[Davis 3.2-6]\label{prob:lin-davis-3-2-6}
+用叠加求图 \ref{fig:lin-p-3-2-6} 中的电压 $v$（右边 $3\ohm$ 两端，上 + 下 −）。12 A 电流源的箭头向左：电流从右边节点流向左边节点。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$15\,\mathrm{A}$] (0,2.5) -- (2,2.5) to[R, l=$3\ohm$] (4.5,2.5) -- (6.5,2.5) to[I, l=$24\,\mathrm{A}$] (6.5,0);
+\draw (2,2.5) to[R, l=$3\ohm$] (2,0);
+\draw (4.5,2.5) to[R, l_=$3\ohm$, v^=$v$] (4.5,0);
+\draw (2,2.5) -- (2,3.8) (4.5,2.5) -- (4.5,3.8);
+\draw (4.5,3.8) to[I, l_=$12\,\mathrm{A}$] (2,3.8);
+\draw (0,0) -- (6.5,0);
+\draw (2,2.5) node[circ]{} node[above left]{A};
+\draw (4.5,2.5) node[circ]{} node[above right]{B};
+\end{circuitikz}
+\caption{Davis 图 P3.2-2。}\label{fig:lin-p-3-2-6}
+\end{figure}
+\begin{hint}
+三个源都是电流源，置零就是断开。每个部分电路都只有电阻和一个电流源，用分流。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[三源叠加分步演示]
+\stepframe[原电路与节点上色]{标记节点 A（蓝）、B（橙）与参考底线 GND（绿），$v = v_B$ 为右边 $3\ohm$ 两端电压。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.35) rectangle (8.3,4.95);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.5) -- (2.35,2.5);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (2,2.1) -- (2,3.8) -- (2.45,3.8);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.15,2.5) -- (6.5,2.5);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.5,2.1) -- (4.5,3.8) -- (4.05,3.8);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] (0,0) -- (6.5,0);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2,0) -- (2,0.35) (4.5,0) -- (4.5,0.35);
+\end{scope}
+\draw (0,0) to[I, l={$15\,\mathrm{A}$}] (0,2.5) -- (2,2.5) to[R, l={$3\,\Omega$}] (4.5,2.5) -- (6.5,2.5) to[I, l={$24\,\mathrm{A}$}] (6.5,0);
+\draw (2,2.5) to[R, l={$3\,\Omega$}] (2,0);
+\draw (4.5,2.5) to[R, l_={$3\,\Omega$}, v^=$v$] (4.5,0);
+\draw (2,2.5) -- (2,3.8) (4.5,2.5) -- (4.5,3.8);
+\draw (4.5,3.8) to[I, l_={$12\,\mathrm{A}$}] (2,3.8);
+\draw (0,0) -- (6.5,0);
+\draw (3.25,0) node[ground]{};
+\draw (2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2,2.5) {A};
+\draw (4.5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[ngreen, font=\small\bfseries, below] at (3.25,-0.55) {GND};
+\end{circuitikz}
+
+\stepframe[只留 15 A]{断开 $12\text{ A}$ 与 $24\text{ A}$（红框开路）；$15\text{ A}$ 在 A 点分给左 $3\ohm$ 与右串联 $3+3=6\ohm$，右支电流 $5\text{ A}$，得 $v' = 15\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.35) rectangle (8.3,4.95);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (0,2.5) -- (2.35,2.5);
+  \draw[nblue!30, line width=6pt, line cap=round] (2,2.1) -- (2,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.15,2.5) -- (4.5,2.5) -- (4.5,2.1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (4.5,0);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (2.45,3.35) rectangle (4.05,4.35);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (5.9,0.5) rectangle (7.15,2.0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.55,3.05) -- (5.55,3.05) -- (5.55,-0.25) -- (3.85,-0.25) -- (3.85,2.05) -- (2.55,2.05) -- cycle;
+  \node[norange, font=\scriptsize\bfseries, above] at (4.05,3.05) {$3 + 3 = 6\,\Omega$};
+\end{scope}
+\draw[opacity=0.25] (2,2.5) -- (2,3.8) -- (2.65,3.8) (3.85,3.8) -- (4.5,3.8) -- (4.5,2.5);
+\draw[opacity=0.25] (4.5,2.5) -- (6.5,2.5) -- (6.5,1.8) (6.5,0.7) -- (6.5,0) -- (4.5,0);
+\draw[nred] (2.65,3.8) node[ocirc]{} (3.85,3.8) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (3.25,3.85) {open};
+\draw[nred] (6.5,1.8) node[ocirc]{} (6.5,0.7) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (6.5,1.25) {open};
+\draw[nblue, very thick] (0,0) to[I, l={$15\,\mathrm{A}$}] (0,2.5) -- (2,2.5);
+\draw (2,2.5) to[R, l={$3\,\Omega$}] (2,0);
+\draw[nblue, thick] (2,2.5) to[R, l={$3\,\Omega$}, i>_={$5\,\mathrm{A}$}] (4.5,2.5);
+\draw[nblue, very thick] (4.5,2.5) to[R, l_={$3\,\Omega$}, v^={$v'$}] (4.5,0);
+\draw (0,0) -- (4.5,0);
+\draw (3.25,0) node[ground]{};
+\draw (2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2,2.5) {A};
+\draw (4.5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (3.25,-0.9) {$i_R = 15\times\frac{3}{3+6} = 5\,\mathrm{A},\quad v' = 15\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[只留 12 A]{断开 $15\text{ A}$ 与 $24\text{ A}$；$12\text{ A}$ 经 $3\ohm \parallel 6\ohm$ 分流，外侧支路 $4\text{ A}$ 向上流过右 $3\ohm$，得 $v'' = -12\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.35) rectangle (8.3,4.95);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (2,2.1) -- (2,3.8) -- (2.45,3.8);
+  \draw[nblue!30, line width=6pt, line cap=round] (2,2.5) -- (2.35,2.5);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.5,2.1) -- (4.5,3.8) -- (4.05,3.8);
+  \draw[norange!30, line width=6pt, line cap=round] (4.15,2.5) -- (4.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2,0) -- (4.5,0);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (-0.65,0.5) rectangle (0.65,2.0);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (5.9,0.5) rectangle (7.15,2.0);
+\end{scope}
+\draw[opacity=0.25] (2,2.5) -- (0,2.5) -- (0,1.8) (0,0.7) -- (0,0) -- (2,0);
+\draw[opacity=0.25] (4.5,2.5) -- (6.5,2.5) -- (6.5,1.8) (6.5,0.7) -- (6.5,0) -- (4.5,0);
+\draw[nred] (0,1.8) node[ocirc]{} (0,0.7) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (0,1.25) {open};
+\draw[nred] (6.5,1.8) node[ocirc]{} (6.5,0.7) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (6.5,1.25) {open};
+\draw[npurple, very thick] (4.5,2.5) -- (4.5,3.8) to[I, l_={$12\,\mathrm{A}$}] (2,3.8) -- (2,2.5);
+\draw (2,2.5) to[R, l={$3\,\Omega$}] (4.5,2.5);
+\draw[nblue, thick] (2,2.5) to[R, l={$3\,\Omega$}, i>^={$4\,\mathrm{A}$}] (2,0) -- (4.5,0);
+\draw[nred, very thick] (4.5,0) to[R, l={$3\,\Omega$}, i>_={$4\,\mathrm{A}$}] (4.5,2.5);
+\node[nred, font=\scriptsize\bfseries, left] at (4.15,1.25) {$v''$ ($+$ top)};
+\draw (3.25,0) node[ground]{};
+\draw (2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2,2.5) {A};
+\draw (4.5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[nred, font=\small\bfseries, fill=nred!8, draw=nred, rounded corners=4pt, inner sep=4pt] at (3.25,-0.9) {$4\,\mathrm{A}\text{ upward} \;\Rightarrow\; v'' = -4 \times 3 = -12\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[只留 24 A]{断开 $15\text{ A}$ 与 $12\text{ A}$；从 B 看向地为 $3\ohm \parallel (3+3)\ohm = 2\ohm$，$24\text{ A}$ 向下抽出电流得 $v''' = -48\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.35) rectangle (8.3,4.95);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (2,2.1) -- (2,2.5) -- (2.35,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.15,2.5) -- (6.5,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.5,2.1) -- (4.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2,0) -- (6.5,0);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (-0.65,0.5) rectangle (0.65,2.0);
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (2.45,3.35) rectangle (4.05,4.35);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.35,-0.25) rectangle (5.45,3.05);
+\end{scope}
+\draw[opacity=0.25] (2,2.5) -- (0,2.5) -- (0,1.8) (0,0.7) -- (0,0) -- (2,0);
+\draw[opacity=0.25] (2,2.5) -- (2,3.8) -- (2.65,3.8) (3.85,3.8) -- (4.5,3.8) -- (4.5,2.5);
+\draw[nred] (0,1.8) node[ocirc]{} (0,0.7) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (0,1.25) {open};
+\draw[nred] (2.65,3.8) node[ocirc]{} (3.85,3.8) node[ocirc]{};
+\node[nred, font=\scriptsize\bfseries] at (3.25,3.85) {open};
+\draw[nblue, thick] (2,0) to[R, l={$3\,\Omega$}] (2,2.5) to[R, l={$3\,\Omega$}] (4.5,2.5);
+\draw[nblue, very thick] (4.5,2.5) to[R, l_={$3\,\Omega$}, v^={$v'''$}] (4.5,0);
+\draw[norange, very thick] (4.5,2.5) -- (6.5,2.5) to[I, l={$24\,\mathrm{A}$}] (6.5,0) -- (4.5,0);
+\draw (2,0) -- (4.5,0);
+\draw (3.25,0) node[ground]{};
+\draw (2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2,2.5) {A};
+\draw (4.5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[norange, font=\small\bfseries, fill=norange!8, draw=norange, rounded corners=4pt, inner sep=4pt] at (3.25,-0.9) {$R_B = 3 \parallel 6 = 2\,\Omega \;\Rightarrow\; v''' = -24 \times 2 = -48\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[叠加结果]{三项部分响应代数相加：$v = v' + v'' + v''' = 15 - 12 - 48 = -45\text{ V}$（此时 $v_A = 18\text{ V}$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.35) rectangle (8.3,4.95);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.5) -- (2.35,2.5);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (2,2.1) -- (2,3.8) -- (2.45,3.8);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.15,2.5) -- (6.5,2.5);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.5,2.1) -- (4.5,3.8) -- (4.05,3.8);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (6.5,0);
+\end{scope}
+\draw (0,0) to[I, l={$15\,\mathrm{A}$}] (0,2.5) -- (2,2.5) to[R, l={$3\,\Omega$}] (4.5,2.5) -- (6.5,2.5) to[I, l={$24\,\mathrm{A}$}] (6.5,0);
+\draw (2,2.5) to[R, l={$3\,\Omega$}] (2,0);
+\draw[ngreen, very thick] (4.5,2.5) to[R, l_={$3\,\Omega$}, v^={$v$}] (4.5,0);
+\draw (2,2.5) -- (2,3.8) (4.5,2.5) -- (4.5,3.8);
+\draw (4.5,3.8) to[I, l_={$12\,\mathrm{A}$}] (2,3.8);
+\draw (0,0) -- (6.5,0);
+\draw (3.25,0) node[ground]{};
+\draw (2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, above left] at (2,2.5) {A ($18\,\mathrm{V}$)};
+\draw (4.5,2.5) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, above right] at (4.5,2.5) {B ($-45\,\mathrm{V}$)};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (3.25,-0.9) {$v = 15 - 12 - 48 = -45\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+记左上为 A、右上为 B，则 $v = v_B$。三个独立电流源依次单独作用：
+
+\textbf{只留 15 A}（断开 12 A、24 A）：15 A 在节点 A 分给左边 $3\ohm$ 与右侧串联支路 $3 + 3 = 6\ohm$，流经右侧支路的电流为 $15 \times \frac{3}{3 + 6} = 5$ A，故 $v' = 5 \times 3 = 15$ V。
+
+\textbf{只留 12 A}（断开 15 A、24 A）：A、B 间由中间 $3\ohm$ 与外侧 $3 + 3 = 6\ohm$ 并联（等效 $2\ohm$），故 $v_A - v_B = 12 \times 2 = 24$ V。外侧支路电流 $24/6 = 4$ A 沿 A → 地 → B 流过右边 $3\ohm$（向上），故 $v'' = -4 \times 3 = -12$ V。
+
+\textbf{只留 24 A}（断开 15 A、12 A）：它从 B 向地抽出 24 A，B 到地电阻为 $3 \parallel (3 + 3) = 2\ohm$，故 $v''' = -24 \times 2 = -48$ V。
+
+\textbf{相加}：$v = 15 - 12 - 48 = -45$ V。
+
+检查（节点法）：$v_B = -45$ V 时 $v_A = 18$ V，节点 A 流出 $18/3 + (18 + 45)/3 = 27$ A $= 15 + 12$ A ✓。
+\end{solution}
+\begin{answer}
+$v = -45$ V
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 3.1-6]\label{prob:lin-davis-3-1-6}
+图 \ref{fig:lin-p-3-1-6} 中右边电流源的数值书上没有给出，把它记作 $i_s$（向下）。(a) 先暂时拿掉 4 V 电压源，对剩下的两部分做源变换，求 $i_x$ 作为 $i_s$ 的函数。(b) $i_s$ 取多少时 $i_x = 0$？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,2.5) to[R, l=$3\ohm$] (2.5,2.5);
+\draw (2.5,2.5) to[R, l_=$6\ohm$] (2.5,0);
+\draw (5,2.5) to[V, l_=$4\,\mathrm{V}$, i>^=$i_x$] (2.5,2.5);
+\draw (5,2.5) to[R, l=$2\ohm$] (5,0);
+\draw (5,2.5) -- (7,2.5) to[I, l=$i_s$] (7,0);
+\draw (0,0) -- (7,0);
+\draw (2.5,2.5) node[circ]{} node[above left]{A};
+\draw (5,2.5) node[circ]{} node[above right]{B};
+\end{circuitikz}
+\caption{Davis 图 P3.1-5。4 V 源的 + 端在右（B），$i_x$ 从 B 经过这个源流向 A。}\label{fig:lin-p-3-1-6}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[拆桥、两侧源变换与单回路求解]
+\stepframe[原电路与节点上色]{标出节点 A（蓝）、B（橙）与参考底线 GND（绿），$4\text{ V}$ 源与待求电流 $i_x$（紫）跨接在 A、B 之间。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.45) rectangle (8.4,4.25);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (2.1,2.5) -- (2.9,2.5) (2.5,2.5) -- (2.5,2.1);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (4.6,2.5) -- (7,2.5) -- (7,2.1);
+  \draw[norange!30, line width=6pt, line cap=round] (5,2.5) -- (5,2.1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (7,0);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$3\,\Omega$}] (2.5,2.5);
+\draw (2.5,2.5) to[R, l_={$6\,\Omega$}] (2.5,0);
+\draw[npurple, very thick] (5,2.5) to[V, l_={$4\,\mathrm{V}$}, i>^={$i_x$}] (2.5,2.5);
+\draw (5,2.5) to[R, l={$2\,\Omega$}] (5,0);
+\draw (5,2.5) -- (7,2.5) to[I, l={$i_s$}] (7,0);
+\draw (0,0) -- (7,0);
+\draw (3.75,0) node[ground]{};
+\draw (2.5,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2.5,2.5) {A};
+\draw (5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (5,2.5) {B};
+\node[ngreen, font=\small\bfseries, below] at (3.75,-0.55) {GND};
+\end{circuitikz}
+
+\stepframe[暂拆 4 V，左右分区]{暂时拿掉 $4\text{ V}$ 源（红框灰显），分别圈出 A 左侧（蓝框）与 B 右侧（橙框）做源变换。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.45) rectangle (8.4,4.25);
+\begin{scope}[on background layer]
+  \draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!7] (-1.2,-0.3) rectangle (2.9,3.25);
+  \node[nblue, font=\scriptsize\bfseries, above] at (0.85,3.25) {$12\,\mathrm{V},\;3\,\Omega,\;6\,\Omega \to 8\,\mathrm{V} + 2\,\Omega$};
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.55,-0.3) rectangle (8.1,3.25);
+  \node[norange, font=\scriptsize\bfseries, above] at (6.32,3.25) {$i_s \parallel 2\,\Omega \to -2i_s + 2\,\Omega$};
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!7] (3.05,1.85) rectangle (4.45,3.15);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$3\,\Omega$}] (2.5,2.5);
+\draw (2.5,2.5) to[R, l_={$6\,\Omega$}] (2.5,0);
+\draw[opacity=0.22] (5,2.5) to[V, l_={$4\,\mathrm{V}$}] (2.5,2.5);
+\node[nred, font=\scriptsize\bfseries, below] at (3.75,1.8) {remove};
+\draw (5,2.5) to[R, l={$2\,\Omega$}] (5,0);
+\draw (5,2.5) -- (7,2.5) to[I, l={$i_s$}] (7,0);
+\draw (0,0) -- (7,0);
+\draw (3.75,0) node[ground]{};
+\draw (2.5,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above left] at (2.5,2.5) {A};
+\draw (5,2.5) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above right] at (5,2.5) {B};
+\end{circuitikz}
+
+\stepframe[两侧源变换为 Thévenin]{左侧变为 $8\text{ V}$ 串 $2\ohm$（蓝）；右侧向下 $i_s$ 并 $2\ohm$ 变为下正 $2i_s$ 串 $2\ohm$（橙），空载 $v_{oc,B} = -2i_s$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.45) rectangle (8.4,4.25);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (2.1,2.5) -- (2.8,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.7,2.5) -- (5.4,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (7,0);
+\end{scope}
+\draw[nblue, very thick] (0,0) to[V, l={$8\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$2\,\Omega$}] (2.5,2.5);
+\draw[norange, very thick] (7,0) to[V, l_={$2i_s$}] (7,2.5) to[R, l_={$2\,\Omega$}] (5,2.5);
+\draw[opacity=0.22, dashed] (5,2.5) to[V, l_={$4\,\mathrm{V}$}] (2.5,2.5);
+\draw (0,0) -- (7,0);
+\draw (3.75,0) node[ground]{};
+\draw (2.5,2.5) node[ocirc, color=nblue]{};
+\node[nblue, font=\small\bfseries, above] at (2.5,2.6) {A};
+\draw (5,2.5) node[ocirc, color=norange]{};
+\node[norange, font=\small\bfseries, above] at (5,2.6) {B};
+\node[nblue, font=\scriptsize\bfseries, below] at (1.25,-0.55) {$v_{oc,A} = 8\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, below] at (6.0,-0.55) {$v_{oc,B} = -2i_s$ ($+$ bottom)};
+\end{circuitikz}
+
+\stepframe[放回 4 V，单回路求解]{放回 $4\text{ V}$ 源形成单回路：$v_A = 8 + 2i_x$、$v_B = -2i_s - 2i_x$，由 $v_B - v_A = 4$ 解得 $i_x = -3 - \tfrac{1}{2}i_s$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.45) rectangle (8.4,4.25);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (2.1,2.5) -- (2.8,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.7,2.5) -- (5.4,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (7,0);
+\end{scope}
+\draw[nblue, thick] (0,0) to[V, l={$8\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$2\,\Omega$}] (2.5,2.5);
+\draw[npurple, very thick] (5,2.5) to[V, l_={$4\,\mathrm{V}$}, i>^={$i_x$}] (2.5,2.5);
+\draw[norange, thick] (7,0) to[V, l_={$2i_s$}] (7,2.5) to[R, l_={$2\,\Omega$}] (5,2.5);
+\draw (0,0) -- (7,0);
+\draw (3.75,0) node[ground]{};
+\draw (2.5,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, above left] at (2.4,2.6) {A: $8+2i_x$};
+\draw (5,2.5) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, above right] at (5.1,2.6) {B: $-2i_s-2i_x$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (3.6,-0.95) {$i_x = -3 - \tfrac{1}{2}i_s \quad (i_x=0 \Rightarrow i_s=-6\,\mathrm{A})$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 拆下 4 V 源，对 A 左侧和 B 右侧分别做源变换：
+
+左侧：12 V 串 $3\ohm$ $\to$ 4 A 并 $3\ohm$，与 $6\ohm$ 并联成 $2\ohm$，变回 8 V 串 $2\ohm$。
+
+右侧：向下 $i_s$ 并 $2\ohm$ $\to$ 下正电压源 $2 i_s$ 串 $2\ohm$（B 点开路电压为 $-2 i_s$）。
+
+放回 4 V 源，$v_A = 8 + 2 i_x$，$v_B = -2 i_s - 2 i_x$，由 $v_B - v_A = 4$ 得
+\[
+-2 i_s - 2 i_x - 8 - 2 i_x = 4 \quad\Longrightarrow\quad i_x = -3 - \tfrac12\, i_s .
+\]
+这是 $i_s$ 的线性函数：$-3$ A 来自 12 V 与 4 V，$-\tfrac12 i_s$ 来自 $i_s$。
+
+(b) 令 $i_x = 0$ 得 $i_s = -6$ A（即向上 6 A）。
+\end{solution}
+\begin{answer}
+(a) $i_x = -3 - i_s/2$ A；(b) $i_s = -6$ A
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 2 P1]\label{prob:lin-pset2-p1}
+求图 \ref{fig:lin-p-pset2-p1} 中右边端口（上端 a 为 +，下端 b）的 Thévenin 和 Norton 等效。题目的提示是：“先想再动手，边算边化简。”
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$1\,\mathrm{A}$] (0,2.5) -- (1.5,2.5);
+\ctikzset{label/align=straight}
+\draw (1.5,2.5) to[R, l_=$5\ohm$] (1.5,0);
+\draw (1.5,2.5) to[R, l=$3\ohm$] (3.5,2.5) to[R, l=$1\ohm$] (5.5,2.5) to[R, l=$2\ohm$] (7.5,2.5) to[short, -o] (8.5,2.5) node[right]{a};
+\draw (1.5,0) to[R, l_=$7\ohm$] (3.5,0) to[R, l_=$5\ohm$] (5.5,0) to[R, l_=$6\ohm$] (7.5,0) to[short, -o] (8.5,0) node[right]{b};
+\draw (0,0) -- (1.5,0);
+\draw (3.5,0) to[V, l=$24\,\mathrm{V}$, invert] (3.5,2.5);
+\draw (5.5,2.5) to[R, l_=$3\ohm$] (5.5,0);
+\draw (7.5,2.5) to[R, l=$4\ohm$] (5.5,0);
+\draw (3.5,2.5) node[circ]{} (5.5,2.5) node[circ]{} (3.5,0) node[circ]{} (5.5,0) node[circ]{};
+\end{circuitikz}
+\caption{PSet 2 P1 的电路。斜着的 $4\ohm$ 从 a 接到中间下面的节点。}\label{fig:lin-p-pset2-p1}
+\end{figure}
+\begin{hint}
+24 V 电压源直接跨在两个节点之间。和电压源并联的东西，对外面有没有影响？
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[删并联支路与逐级 Thévenin 等效]
+\stepframe[原电路：识别 24 V 钳位]{$24\text{ V}$ 电压源直接钉死橙、紫两节点电势差，其左侧并联网络（红框）对右侧端口 $a, b$ 无任何影响。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.65,4.1);
+\ctikzset{label/align=straight}
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!7] (-1.15,-0.55) rectangle (3.05,3.2);
+  \node[nred, font=\scriptsize\bfseries, above] at (0.95,3.2) {parallel to $24\,\mathrm{V}$};
+  \draw[norange!30, line width=6pt, line cap=round] (3.15,2.5) -- (3.85,2.5) (3.5,2.5) -- (3.5,2.1);
+  \draw[npurple!30, line width=6pt, line cap=round] (3.15,0) -- (3.85,0) (3.5,0) -- (3.5,0.4);
+  \draw[nblue!30, line width=6pt, line cap=round] (7.15,2.5) -- (8.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (7.15,0) -- (8.5,0);
+\end{scope}
+\draw (0,0) to[I, l={$1\,\mathrm{A}$}] (0,2.5) -- (1.5,2.5);
+\draw (1.5,2.5) to[R, l_={$5\,\Omega$}] (1.5,0);
+\draw (1.5,2.5) to[R, l={$3\,\Omega$}] (3.5,2.5) to[R, l={$1\,\Omega$}] (5.5,2.5) to[R, l={$2\,\Omega$}] (7.5,2.5) to[short, -o] (8.5,2.5);
+\draw (1.5,0) to[R, l_={$7\,\Omega$}] (3.5,0) to[R, l_={$5\,\Omega$}] (5.5,0) to[R, l_={$6\,\Omega$}] (7.5,0) to[short, -o] (8.5,0);
+\draw (0,0) -- (1.5,0);
+\draw[norange, very thick] (3.5,0) to[V, l={$24\,\mathrm{V}$}, invert] (3.5,2.5);
+\draw (5.5,2.5) to[R, l_={$3\,\Omega$}] (5.5,0);
+\draw (7.5,2.5) to[R, l={$4\,\Omega$}] (5.5,0);
+\draw (3.5,2.5) node[circ, color=norange]{} (5.5,2.5) node[circ]{} (3.5,0) node[circ, color=npurple]{} (5.5,0) node[circ]{};
+\node[nblue, font=\small\bfseries, right] at (8.55,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (8.55,0) {b};
+\end{circuitikz}
+
+\stepframe[删左侧并圈出第一级]{灰显删去左侧冗余支路；圈出第一级（$24\text{ V}, 1\ohm, 5\ohm, 3\ohm$），从 $3\ohm$ 两端看入得 $8\text{ V}$ 串 $2\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.65,4.1);
+\ctikzset{label/align=straight}
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=6pt, fill=nred!5] (-1.15,-0.55) rectangle (2.6,3.2);
+  \node[nred, font=\scriptsize\bfseries, above] at (0.72,3.2) {deleted};
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.75,-0.55) rectangle (5.95,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (4.35,3.2) {Stage 1: $8\,\mathrm{V}$ + $2\,\Omega$};
+  \draw[nblue!30, line width=6pt, line cap=round] (7.15,2.5) -- (8.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (7.15,0) -- (8.5,0);
+\end{scope}
+\begin{scope}[opacity=0.22]
+  \draw (0,0) to[I, l={$1\,\mathrm{A}$}] (0,2.5) -- (1.5,2.5);
+  \draw (1.5,2.5) to[R, l_={$5\,\Omega$}] (1.5,0);
+  \draw (1.5,2.5) to[R, l={$3\,\Omega$}] (3.5,2.5);
+  \draw (1.5,0) to[R, l_={$7\,\Omega$}] (3.5,0);
+  \draw (0,0) -- (1.5,0);
+\end{scope}
+\draw (3.5,2.5) to[R, l={$1\,\Omega$}] (5.5,2.5) to[R, l={$2\,\Omega$}] (7.5,2.5) to[short, -o] (8.5,2.5);
+\draw (3.5,0) to[R, l_={$5\,\Omega$}] (5.5,0) to[R, l_={$6\,\Omega$}] (7.5,0) to[short, -o] (8.5,0);
+\draw (3.5,0) to[V, l={$24\,\mathrm{V}$}, invert] (3.5,2.5);
+\draw (5.5,2.5) to[R, l_={$3\,\Omega$}] (5.5,0);
+\draw (7.5,2.5) to[R, l={$4\,\Omega$}] (5.5,0);
+\draw (3.5,2.5) node[circ]{} (5.5,2.5) node[circ]{} (3.5,0) node[circ]{} (5.5,0) node[circ]{};
+\node[nblue, font=\small\bfseries, right] at (8.55,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (8.55,0) {b};
+\node[norange, font=\scriptsize\bfseries, below] at (4.35,-0.65) {$V_{\mathrm{th}1}=24\times\frac{3}{9}=8\,\mathrm{V},\; R_{\mathrm{th}1}=6\parallel 3=2\,\Omega$};
+\end{circuitikz}
+
+\stepframe[第一级替换并圈出第二级]{替换为 $8\text{ V}$ 串 $2\ohm$（蓝）；再圈出第二级（含上边 $2\ohm$ 与斜 $4\ohm$），分压得 $4\text{ V}$ 串 $2\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.65,4.1);
+\ctikzset{label/align=straight}
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.45,-0.45) rectangle (7.9,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (5.18,3.2) {Stage 2: $(2+2)\,\Omega$ with $4\,\Omega \to 4\,\mathrm{V}$ + $2\,\Omega$};
+  \draw[nblue!30, line width=6pt, line cap=round] (7.2,2.5) -- (8.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (7.2,0) -- (8.5,0);
+\end{scope}
+\draw[nblue, very thick] (3.5,0) to[V, l={$8\,\mathrm{V}$}, invert] (3.5,2.5) to[R, l={$2\,\Omega$}] (5.5,2.5);
+\draw[nblue, thick] (3.5,0) -- (5.5,0);
+\draw (5.5,2.5) to[R, l={$2\,\Omega$}] (7.5,2.5) to[short, -o] (8.5,2.5);
+\draw (7.5,2.5) to[R, l={$4\,\Omega$}] (5.5,0);
+\draw (5.5,0) to[R, l_={$6\,\Omega$}] (7.5,0) to[short, -o] (8.5,0);
+\draw (5.5,2.5) node[circ]{} (5.5,0) node[circ]{} (7.5,2.5) node[circ]{};
+\node[nblue, font=\small\bfseries, right] at (8.55,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (8.55,0) {b};
+\node[norange, font=\scriptsize\bfseries, below] at (5.18,-0.65) {$V_{\mathrm{th}2}=8\times\frac{4}{4+4}=4\,\mathrm{V},\; R_{\mathrm{th}2}=4\parallel 4=2\,\Omega$};
+\end{circuitikz}
+
+\stepframe[第二级替换，串入底边 6 Ω]{替换为 $4\text{ V}$ 串 $2\ohm$（蓝）；底边 $6\ohm$ 与 $2\ohm$ 串联，开路电压仍为 $4\text{ V}$，总内阻 $\Rth = 2 + 6 = 8\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.65,4.1);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.9,-0.6) rectangle (7.9,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (6.4,3.2) {$R_{\mathrm{th}} = 2\,\Omega + 6\,\Omega = 8\,\Omega$};
+  \draw[nblue!30, line width=6pt, line cap=round] (7.2,2.5) -- (8.5,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (7.2,0) -- (8.5,0);
+\end{scope}
+\draw[nblue, very thick] (5.5,0) to[V, l={$4\,\mathrm{V}$}, invert] (5.5,2.5) to[R, l={$2\,\Omega$}] (7.5,2.5);
+\draw (7.5,2.5) to[short, -o] (8.5,2.5);
+\draw (5.5,0) to[R, l_={$6\,\Omega$}] (7.5,0) to[short, -o] (8.5,0);
+\node[nblue, font=\small\bfseries, right] at (8.55,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (8.55,0) {b};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (1.8,1.25) {$v_{oc}=4\,\mathrm{V},\; R_{\mathrm{th}}=8\,\Omega$};
+\end{circuitikz}
+
+\stepframe[Thévenin 与 Norton 等效]{最终结果：Thévenin 为 $4\text{ V}$ 串 $8\ohm$，Norton 为 $0.5\text{ A}$（指向 a）并 $8\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.65,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (2.4,2.5) -- (3.3,2.5) (7.3,2.5) -- (8.2,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (3.3,0) (5.2,0) -- (8.2,0);
+\end{scope}
+\draw[nblue, very thick] (0,0) to[V, l={$4\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$8\,\Omega$}] (2.5,2.5);
+\draw (2.5,2.5) to[short, -o] (3.3,2.5);
+\draw (0,0) to[short, -o] (3.3,0);
+\node[nblue, font=\small\bfseries, right] at (3.35,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (3.35,0) {b};
+\node[nblue, font=\scriptsize\bfseries, above] at (1.5,3.15) {Th\'evenin};
+
+\draw[ngreen, very thick] (5.2,0) to[I, l={$0.5\,\mathrm{A}$}] (5.2,2.5) -- (7.2,2.5) to[R, l_={$8\,\Omega$}] (7.2,0) -- (5.2,0);
+\draw (7.2,2.5) to[short, -o] (8.2,2.5);
+\draw (7.2,0) to[short, -o] (8.2,0);
+\node[nblue, font=\small\bfseries, right] at (8.25,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (8.25,0) {b};
+\node[ngreen, font=\scriptsize\bfseries, above] at (6.7,3.15) {Norton ($i_{sc} = 4/8 = 0.5\,\mathrm{A}$)};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (4.15,-0.85) {$v_{oc}=4\,\mathrm{V},\quad R_{\mathrm{th}}=8\,\Omega,\quad i_{sc}=0.5\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+24 V 电压源将其两端电势差钉死在 24 V，左侧并联的 1 A、$5\ohm$、$3\ohm$、$7\ohm$ 对右侧端口毫无影响，直接删去。随后从左向右逐级求 Thévenin 等效：
+\begin{itemize}
+\item \textbf{第一级}（从 $3\ohm$ 两端看）：开路电压 $24 \times \frac{3}{1 + 5 + 3} = 8$ V，关源电阻 $(1 + 5) \parallel 3 = 2\ohm$，等效为 8 V 串 $2\ohm$。
+\item \textbf{第二级}（串上方 $2\ohm$ 后从斜 $4\ohm$ 两端看）：8 V 串 $4\ohm$ 接 $4\ohm$，开路电压 $8 \times \frac{4}{4 + 4} = 4$ V，电阻 $4 \parallel 4 = 2\ohm$。
+\item \textbf{输出级}：底边再串 $6\ohm$ 到 b，开路电压仍为 4 V，总电阻 $\Rth = 2 + 6 = 8\ohm$。
+\end{itemize}
+得 $v_{oc} = 4$ V，$\Rth = 8\ohm$，$i_{sc} = 0.5$ A（Thévenin：4 V 串 $8\ohm$；Norton：0.5 A 并 $8\ohm$，箭头指向 a）。
+
+检查（节点法加测试电流 $i$）：$v = 8i + 4$ ✓。
+\end{solution}
+\begin{answer}
+$v_{oc} = 4$ V，$\Rth = 8\ohm$，$i_{sc} = 0.5$ A
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 3.3-6]\label{prob:lin-davis-3-3-6}
+在图 \ref{fig:lin-p-3-3-6} 的端口 a、b 上加一个数值为字母 $i$ 的测试电流源（流进 a），求 Thévenin 等效。8 A 电流源的箭头向左。为什么答案里没有 9 V、$6\ohm$、$3\ohm$？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$9\,\mathrm{V}$, invert] (0,2.5) to[R, l=$6\ohm$] (2,2.5);
+\draw (2,2.5) to[R, l_=$3\ohm$] (2,0);
+\draw (4.5,2.5) to[I, l_=$8\,\mathrm{A}$] (2,2.5);
+\draw (4.5,2.5) to[R, l_=$4\ohm$] (4.5,0);
+\draw (4.5,2.5) -- (6,2.5) to[R, l_=$4\ohm$] (6,0);
+\draw (6,2.5) to[short, -o] (7,2.5) node[right]{a};
+\draw (0,0) -- (6,0) to[short, -o] (7,0) node[right]{b};
+\draw (2,2.5) node[circ]{} node[above left]{A};
+\draw (4.5,2.5) node[circ]{} node[above right]{B};
+\end{circuitikz}
+\caption{Davis 图 P3.3-1。}\label{fig:lin-p-3-3-6}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[测试电流法与左侧电路隔离演示]
+\stepframe[原电路与节点上色]{标出节点 A（紫）、节点 B 与端口 a（蓝，同一节点）以及底线 b（绿）。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.2,4.0);
+\begin{scope}[on background layer]
+  \draw[npurple!30, line width=6pt, line cap=round] (1.6,2.5) -- (2.4,2.5) (2,2.5) -- (2,2.1);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (4.15,2.5) -- (7,2.5);
+  \draw[nblue!30, line width=6pt, line cap=round] (4.5,2.5) -- (4.5,2.1) (6,2.5) -- (6,2.1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (7,0);
+\end{scope}
+\draw (0,0) to[V, l={$9\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$6\,\Omega$}] (2,2.5);
+\draw (2,2.5) to[R, l_={$3\,\Omega$}] (2,0);
+\draw (4.5,2.5) to[I, l_={$8\,\mathrm{A}$}] (2,2.5);
+\draw (4.5,2.5) to[R, l_={$4\,\Omega$}] (4.5,0);
+\draw (4.5,2.5) -- (6,2.5) to[R, l_={$4\,\Omega$}] (6,0);
+\draw (6,2.5) to[short, -o] (7,2.5);
+\draw (0,0) -- (6,0) to[short, -o] (7,0);
+\draw (2,2.5) node[circ, color=npurple]{};
+\node[npurple, font=\small\bfseries, above left] at (2,2.5) {A};
+\draw (4.5,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[nblue, font=\small\bfseries, right] at (7.05,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (7.05,0) {b};
+\end{circuitikz}
+
+\stepframe[8 A 源隔离左侧，外加测试电流 i]{$9\text{ V}, 6\ohm, 3\ohm$（红框灰显）全部串在 $8\text{ A}$ 电流源左侧，无法改变流离 B 点的 $8\text{ A}$ 电流；在端口 a 注入测试电流 $i$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.2,4.0);
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=6pt, fill=nred!6] (-1.15,-0.35) rectangle (2.6,3.15);
+  \node[nred, font=\scriptsize\bfseries, above] at (0.72,3.15) {isolated by $8\,\mathrm{A}$ source};
+  \draw[nblue!30, line width=6pt, line cap=round] (4.15,2.5) -- (7,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (4.5,0) -- (7,0);
+\end{scope}
+\begin{scope}[opacity=0.22]
+  \draw (0,0) to[V, l={$9\,\mathrm{V}$}, invert] (0,2.5) to[R, l={$6\,\Omega$}] (2,2.5);
+  \draw (2,2.5) to[R, l_={$3\,\Omega$}] (2,0);
+  \draw (0,0) -- (4.5,0);
+  \draw (2,2.5) node[circ]{} node[above left]{A};
+\end{scope}
+\draw[norange, very thick] (4.5,2.5) to[I, l_={$8\,\mathrm{A}$}] (2,2.5);
+\draw (4.5,2.5) to[R, l_={$4\,\Omega$}] (4.5,0);
+\draw (4.5,2.5) -- (6,2.5) to[R, l_={$4\,\Omega$}] (6,0);
+\draw (6,2.5) to[short, -o] (7,2.5);
+\draw (4.5,0) -- (6,0) to[short, -o] (7,0);
+\draw[nblue, very thick] (8.3,0) to[I, l_={$i$}] (8.3,2.5) -- (7,2.5);
+\draw[nblue, thick] (8.3,0) -- (7,0);
+\draw (4.5,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above right] at (4.5,2.5) {B};
+\node[nblue, font=\small\bfseries, above] at (7.0,2.6) {a ($v$)};
+\node[ngreen, font=\small\bfseries, below] at (7.0,-0.15) {b};
+\end{circuitikz}
+
+\stepframe[右侧单节点 KCL]{合并右侧 $4\ohm \parallel 4\ohm = 2\ohm$（蓝），在节点 B (a) 写 KCL：$i = 8 + \frac{v}{2} \Rightarrow v = 2i - 16$。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.2,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (4.1,2.5) -- (7,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2.6,0) -- (7,0);
+\end{scope}
+\draw[norange, very thick] (4.5,2.5) -- (2.6,2.5) to[I, l_={$8\,\mathrm{A}$}] (2.6,0) -- (4.5,0);
+\draw[nblue, very thick] (5.3,2.5) to[R, l_={$4\parallel 4 = 2\,\Omega$}, v^={$v$}] (5.3,0);
+\draw (4.5,2.5) -- (6.2,2.5) to[short, -o] (7,2.5);
+\draw (4.5,0) -- (6.2,0) to[short, -o] (7,0);
+\draw[nblue, very thick] (8.3,0) to[I, l_={$i$}] (8.3,2.5) -- (7,2.5);
+\draw[nblue, thick] (8.3,0) -- (7,0);
+\draw (5.3,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above] at (5.3,2.6) {B = a};
+\node[ngreen, font=\small\bfseries, below] at (7.0,-0.15) {b};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (4.5,-0.9) {$i = 8 + \frac{v}{2} \;\Rightarrow\; v = 2i - 16$};
+\end{circuitikz}
+
+\stepframe[Thévenin 等效（注意极性）]{读出 $v_{oc} = -16\text{ V}$、$\Rth = 2\ohm$：等效电压源 $16\text{ V}$ 的 $+$ 端朝向端口 b。}
+\begin{circuitikz}
+\useasboundingbox (-1.35,-1.35) rectangle (9.2,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (5.5,2.5) -- (6.6,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2.4,0) -- (6.6,0);
+\end{scope}
+\draw[nblue, very thick] (2.4,0) to[V, l={$16\,\mathrm{V}$}] (2.4,2.5) to[R, l={$R_{\mathrm{th}}=2\,\Omega$}] (5.6,2.5);
+\draw (5.6,2.5) to[short, -o] (6.6,2.5);
+\draw (2.4,0) to[short, -o] (6.6,0);
+\node[nblue, font=\small\bfseries, right] at (6.65,2.5) {a};
+\node[ngreen, font=\small\bfseries, right] at (6.65,0) {b};
+\node[nred, font=\scriptsize\bfseries, left] at (1.55,1.25) {$+$ at b};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (4.3,-0.9) {$v_{oc} = -16\,\mathrm{V},\quad R_{\mathrm{th}} = 2\,\Omega$};
+\end{circuitikz}
+\end{circuitsteps}
+
+直接法：端口 a 即节点 B，$v = v_B$。在节点 B 写 KCL（两个 $4\ohm$ 并联为 $2\ohm$）：
+\[
+i = 8 + \frac{v}{2} \quad\Longrightarrow\quad v = 2i - 16 .
+\]
+得 $v_{oc} = -16$ V，$\Rth = 2\ohm$（Thévenin 等效为 $+ $ 端朝 b 的 16 V 电压源串 $2\ohm$）。
+
+9 V、$6\ohm$、$3\ohm$ 全部位于 8 A 电流源左侧，与该电流源串联，不改变流向 A 的 8 A 电流，只决定电流源两端电压（$v_A = 19$ V），对端口无影响。
+\end{solution}
+\begin{answer}
+$v = 2i - 16$：$v_{oc} = -16$ V，$\Rth = 2\ohm$
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 2 P2：R-2R 梯形 DAC]\label{prob:lin-pset2-p2}
+\term{数模转换器} (DAC, digital-to-analog converter) 把一串二进制位 $b_k \in \{0, 1\}$ 变成一个电压。图 \ref{fig:lin-p-r2r} 是一个 3 位 R-2R 梯形 DAC：每个电流源的值是 $I_0 b_k$，位为 1 时有电流，为 0 时断开。(a) 求输出端口的 Thévenin 等效。(b) 推广到 $n$ 位。(c) 8 位 DAC，$R = 1\kohm$，$I_0 = 0.5$ mA，输出开路。要得到 $v_{out} = \frac{75}{256}$ V，各位应该怎样设置？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (1,2.5) to[R, l_=$2R$] (1,0);
+\draw (2.2,0) to[I, l_=$I_0b_2$] (2.2,2.5);
+\draw (2.2,2.5) to[R, l=$R$] (5,2.5);
+\draw (5,2.5) to[R, l_=$2R$] (5,0);
+\draw (6.2,0) to[I, l_=$I_0b_1$] (6.2,2.5);
+\draw (6.2,2.5) to[R, l=$R$] (9,2.5);
+\draw (9,2.5) to[R, l_=$R$] (9,0);
+\draw (10.2,0) to[I, l_=$I_0b_0$] (10.2,2.5);
+\draw (1,2.5) -- (2.2,2.5) (5,2.5) -- (6.2,2.5) (9,2.5) -- (10.2,2.5);
+\draw (-0.3,0) -- (10.2,0);
+\draw (1,2.5) to[short, -o] (-0.3,2.5) node[left]{$+$};
+\draw (-0.3,0) node[circ]{} node[left]{$-$};
+\draw (-0.3,1.25) node[left]{$v_{out}$};
+\end{circuitikz}
+\caption{3 位 R-2R 梯形 DAC（PSet 2 P2）。最右边一节的电阻是 $R$，其余竖着的是 $2R$。}\label{fig:lin-p-r2r}
+\end{figure}
+\begin{hint}
+从最右边开始做源变换，每做完一节都看一看：从下一节往右看进去的电阻是多少？
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[R-2R 梯形 DAC 从右向左源变换化简]
+\stepframe[原 3 位 R-2R 梯形网络]{标出三级节点 $n_2$（蓝，即 $v_{out}+$）、$n_1$（橙）、$n_0$（紫）与底线（绿）；圈出最右节 $R \parallel I_0 b_0$ 准备源变换。}
+\begin{circuitikz}
+\useasboundingbox (-1.7,-1.35) rectangle (11.6,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-0.3,2.5) -- (2.55,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.65,2.5) -- (6.55,2.5);
+  \draw[npurple!30, line width=6pt, line cap=round] (8.65,2.5) -- (10.2,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-0.3,0) -- (10.2,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (8.25,-0.35) rectangle (11.25,3.15);
+  \node[norange, font=\scriptsize\bfseries, above] at (9.75,3.15) {$I_0 b_0 \parallel R$};
+\end{scope}
+\draw (1,2.5) to[R, l_={$2R$}] (1,0);
+\draw (2.2,0) to[I, l_={$I_0 b_2$}] (2.2,2.5);
+\draw (2.2,2.5) to[R, l={$R$}] (5,2.5);
+\draw (5,2.5) to[R, l_={$2R$}] (5,0);
+\draw (6.2,0) to[I, l_={$I_0 b_1$}] (6.2,2.5);
+\draw (6.2,2.5) to[R, l={$R$}] (9,2.5);
+\draw (9,2.5) to[R, l_={$R$}] (9,0);
+\draw (10.2,0) to[I, l_={$I_0 b_0$}] (10.2,2.5);
+\draw (1,2.5) -- (2.2,2.5) (5,2.5) -- (6.2,2.5) (9,2.5) -- (10.2,2.5);
+\draw (-0.3,0) -- (10.2,0);
+\draw (1,2.5) to[short, -o] (-0.3,2.5);
+\draw (-0.3,0) node[ocirc]{};
+\node[nblue, font=\small\bfseries, left] at (-0.35,2.5) {$+$};
+\node[ngreen, font=\small\bfseries, left] at (-0.35,0) {$-$};
+\node[nblue, font=\small\bfseries, left] at (-0.35,1.25) {$v_{out}$};
+\draw (2.2,2.5) node[circ, color=nblue]{} (6.2,2.5) node[circ, color=norange]{} (9,2.5) node[circ, color=npurple]{};
+\node[nblue, font=\scriptsize\bfseries, above] at (1.6,2.6) {$n_2$};
+\node[norange, font=\scriptsize\bfseries, above] at (5.6,2.6) {$n_1$};
+\node[npurple, font=\scriptsize\bfseries, above] at (9.0,2.6) {$n_0$};
+\end{circuitikz}
+
+\stepframe[最右节源变换并串入横向 R]{$I_0 b_0 \parallel R \to I_0 R b_0$ 串 $R$，与横向 $R$ 合并成 $2R$（蓝）；再圈出整体准备变回电流源。}
+\begin{circuitikz}
+\useasboundingbox (-1.7,-1.35) rectangle (11.6,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-0.3,2.5) -- (2.55,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.65,2.5) -- (6.55,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-0.3,0) -- (9.6,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (6.8,-0.35) rectangle (11.1,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (8.95,3.2) {$\to \tfrac{1}{2}I_0 b_0 \parallel 2R$};
+\end{scope}
+\draw (1,2.5) to[R, l_={$2R$}] (1,0);
+\draw (2.2,0) to[I, l_={$I_0 b_2$}] (2.2,2.5);
+\draw (2.2,2.5) to[R, l={$R$}] (5,2.5);
+\draw (5,2.5) to[R, l_={$2R$}] (5,0);
+\draw (6.2,0) to[I, l_={$I_0 b_1$}] (6.2,2.5);
+\draw[nblue, very thick] (6.2,2.5) to[R, l={$R+R=2R$}] (9.6,2.5) to[V, l={$I_0 R b_0$}] (9.6,0);
+\draw (1,2.5) -- (2.2,2.5) (5,2.5) -- (6.2,2.5);
+\draw (-0.3,0) -- (9.6,0);
+\draw (1,2.5) to[short, -o] (-0.3,2.5);
+\draw (-0.3,0) node[ocirc]{};
+\node[nblue, font=\small\bfseries, left] at (-0.35,2.5) {$+$};
+\node[ngreen, font=\small\bfseries, left] at (-0.35,0) {$-$};
+\node[nblue, font=\small\bfseries, left] at (-0.35,1.25) {$v_{out}$};
+\draw (2.2,2.5) node[circ, color=nblue]{} (6.2,2.5) node[circ, color=norange]{};
+\node[nblue, font=\scriptsize\bfseries, above] at (1.6,2.6) {$n_2$};
+\node[norange, font=\scriptsize\bfseries, above] at (5.6,2.6) {$n_1$};
+\end{circuitikz}
+
+\stepframe[并入中间节 $n_1$，电阻复原为 $R$]{$\frac{1}{2}I_0 b_0 \parallel 2R$ 并入 $n_1$：$2R \parallel 2R = R$，电流源合并为 $I_0(b_1 + \frac{1}{2}b_0)$（蓝），结构与最右节完全同构！}
+\begin{circuitikz}
+\useasboundingbox (-1.7,-1.35) rectangle (11.6,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-0.3,2.5) -- (2.55,2.5);
+  \draw[norange!30, line width=6pt, line cap=round] (4.65,2.5) -- (6.8,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-0.3,0) -- (6.8,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.2,-0.35) rectangle (9.05,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (6.62,3.2) {$2R\parallel 2R = R$, same pattern!};
+\end{scope}
+\draw (1,2.5) to[R, l_={$2R$}] (1,0);
+\draw (2.2,0) to[I, l_={$I_0 b_2$}] (2.2,2.5);
+\draw (2.2,2.5) to[R, l={$R$}] (5,2.5);
+\draw[nblue, very thick] (5,2.5) to[R, l_={$R$}] (5,0);
+\draw[nblue, very thick] (6.8,0) to[I, l_={$I_0(b_1+\tfrac{1}{2}b_0)$}] (6.8,2.5) -- (5,2.5);
+\draw (1,2.5) -- (2.2,2.5);
+\draw (-0.3,0) -- (6.8,0);
+\draw (1,2.5) to[short, -o] (-0.3,2.5);
+\draw (-0.3,0) node[ocirc]{};
+\node[nblue, font=\small\bfseries, left] at (-0.35,2.5) {$+$};
+\node[ngreen, font=\small\bfseries, left] at (-0.35,0) {$-$};
+\node[nblue, font=\small\bfseries, left] at (-0.35,1.25) {$v_{out}$};
+\draw (2.2,2.5) node[circ, color=nblue]{} (5,2.5) node[circ, color=norange]{};
+\node[nblue, font=\scriptsize\bfseries, above] at (1.6,2.6) {$n_2$};
+\node[norange, font=\scriptsize\bfseries, above] at (5.6,2.6) {$n_1$};
+\end{circuitikz}
+
+\stepframe[左推至输出节 $n_2$]{重复同样步骤，中间节经横向 $R$ 化为 $\frac{1}{2}I_0(b_1+\frac{1}{2}b_0) \parallel 2R$ 接到 $n_2$（蓝），再与最左 $2R$ 和 $I_0 b_2$ 并联合并。}
+\begin{circuitikz}
+\useasboundingbox (-1.7,-1.35) rectangle (11.6,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-0.3,2.5) -- (5.8,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-0.3,0) -- (5.8,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.45,-0.35) rectangle (8.7,3.2);
+  \node[norange, font=\scriptsize\bfseries, above] at (4.58,3.2) {$2R \parallel 2R = R$, sum currents};
+\end{scope}
+\draw (1,2.5) to[R, l_={$2R$}] (1,0);
+\draw (2.2,0) to[I, l_={$I_0 b_2$}] (2.2,2.5);
+\draw[nblue, very thick] (4.2,2.5) to[R, l_={$2R$}] (4.2,0);
+\draw[nblue, very thick] (5.8,0) to[I, l_={$\tfrac{1}{2}I_0(b_1+\tfrac{1}{2}b_0)$}] (5.8,2.5);
+\draw (1,2.5) -- (5.8,2.5) (-0.3,0) -- (5.8,0);
+\draw (1,2.5) to[short, -o] (-0.3,2.5);
+\draw (-0.3,0) node[ocirc]{};
+\node[nblue, font=\small\bfseries, left] at (-0.35,2.5) {$+$};
+\node[ngreen, font=\small\bfseries, left] at (-0.35,0) {$-$};
+\node[nblue, font=\small\bfseries, left] at (-0.35,1.25) {$v_{out}$};
+\draw (2.2,2.5) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, above] at (1.6,2.6) {$n_2$};
+\end{circuitikz}
+
+\stepframe[最终等效：$R_{\mathrm{th}}$ 恒为 $R$]{输出端口 Thévenin 等效为 $v_{oc} = I_0 R(b_2 + \frac{1}{2}b_1 + \frac{1}{4}b_0)$ 串 $\Rth = R$；任意 $n$ 位梯形网皆满足 $\Rth = R$。}
+\begin{circuitikz}
+\useasboundingbox (-1.7,-1.35) rectangle (11.6,4.1);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-0.3,2.5) -- (0.8,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-0.3,0) -- (3.8,0);
+\end{scope}
+\draw (0.8,2.5) to[short, -o] (-0.3,2.5);
+\draw (-0.3,0) node[ocirc]{};
+\draw[nblue, very thick] (0.8,2.5) to[R, l={$R_{\mathrm{th}} = R$}] (3.8,2.5) to[V, l={$v_{oc}$}] (3.8,0) -- (-0.3,0);
+\node[nblue, font=\small\bfseries, left] at (-0.35,2.5) {$+$};
+\node[ngreen, font=\small\bfseries, left] at (-0.35,0) {$-$};
+\node[nblue, font=\small\bfseries, left] at (-0.35,1.25) {$v_{out}$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=6pt, align=left] at (8.1,1.35) {$v_{oc} = I_0 R\!\left(b_2 + \tfrac{1}{2}b_1 + \tfrac{1}{4}b_0\right)$\\[4pt]$R_{\mathrm{th}} = R\;\;(\text{any } n\text{ bits})$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 从右往左做源变换（第 \ref{sec:lin-source-transform} 节）：
+\begin{itemize}
+\item 最右节：$I_0 b_0$ 并 $R$ $\to$ $I_0 R\, b_0$ 串 $R$，再串横向 $R$ 得 $I_0 R\, b_0$ 串 $2R$。
+\item 中间节：变为 $I_0 b_0/2$ 并 $2R$，与竖向 $2R$ 并联成 $R$，合并 $I_0 b_1$ 得 $I_0(b_1 + b_0/2)$ 并 $R$；变回电压源并串横向 $R$ 得 $I_0 R(b_1 + b_0/2)$ 串 $2R$。
+\item 最左节：同理得 $I_0(b_2 + b_1/2 + b_0/4)$ 并 $R$。
+\end{itemize}
+故
+\[
+v_{oc} = I_0 R\left(b_2 + \tfrac12 b_1 + \tfrac14 b_0\right), \qquad \Rth = R, \qquad i_{sc} = I_0\left(b_2 + \tfrac12 b_1 + \tfrac14 b_0\right).
+\]
+(b) 每往左推进一节，等效电阻循环回到 $R$，右侧各比特权重减半，故对任意 $n$ 位均有 $\Rth = R$ 且
+\[
+v_{oc} = I_0 R \sum_{k=0}^{n-1} b_k\, 2^{\,k-(n-1)} = \frac{I_0 R}{2^{n-1}} \sum_{k=0}^{n-1} b_k 2^k .
+\]
+(c) $n = 8$，$I_0 R = 0.5$ V，$v_{out} = \frac{0.5}{128} N = \frac{N}{256}$ V，其中 $N = \sum b_k 2^k$。令 $N = 75 = 64 + 8 + 2 + 1$，得 $b_7 b_6 \cdots b_0 = 0100\,1011$。
+
+检查：节点法解 8 位电路代入该码字得 $v_{out} = 75/256$ V ✓。
+\end{solution}
+\begin{answer}
+(a) $I_0 R(b_2 + b_1/2 + b_0/4)$ 串 $R$；(c) $b_7 \ldots b_0 = 01001011$
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 5.2-9：负的 Thévenin 电阻]\label{prob:lin-davis-5-2-9}
+图 \ref{fig:lin-p-5-2-9} 中菱形是 CCCS，电流 $4 i_x$ 向上；$i_x$ 是左边 $2\ohm$ 上向下的电流。(a) 求端口的 Thévenin 等效。(b) 端口接 $2\ohm$ 负载时端口电压是多少？(c) 接 $1\ohm$ 负载时会怎样？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.5) to[short, o-] (1.5,2.5) to[R, l_=$2\ohm$, i>^=$i_x$] (1.5,0);
+\draw (1.5,2.5) -- (3.3,2.5);
+\draw (3.3,0) to[cI, l_=$4i_x$] (3.3,2.5);
+\draw (3.3,2.5) to[R, l=$2\ohm$] (5.5,2.5) to[V, l=$12\,\mathrm{V}$] (5.5,0);
+\draw (0,0) to[short, o-] (5.5,0);
+\draw (0,2.5) node[left]{a} (0,0) node[left]{b};
+\end{circuitikz}
+\caption{Davis 图 P5.2-4。}\label{fig:lin-p-5-2-9}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[含受控源的负 Thévenin 电阻分析]
+\stepframe[原电路与测试电流 i]{标出端口节点 a（蓝）与参考底线 b（绿），外加测试电流源 $i$（橙）流进 a；保留受控源 CCCS $4i_x$（紫），其中 $i_x = v/2$。}
+\begin{circuitikz}
+\useasboundingbox (-2.8,-1.55) rectangle (7.4,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (0,2.5) -- (3.6,2.5);
+  \draw[nblue!30, line width=6pt, line cap=round] (1.5,2.5) -- (1.5,2.1) (3.3,2.5) -- (3.3,2.1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.5,0);
+\end{scope}
+\draw[norange, very thick] (-1.5,0) to[I, l={$i$}] (-1.5,2.5) -- (0,2.5);
+\draw[norange, thick] (-1.5,0) -- (0,0);
+\draw (0,2.5) to[short, o-] (1.5,2.5);
+\draw[nblue, thick] (1.5,2.5) to[R, l_={$2\,\Omega$}, i>^={$i_x$}] (1.5,0);
+\draw (1.5,2.5) -- (3.3,2.5);
+\draw[npurple, very thick] (3.3,0) to[cI, l_={$4i_x$}] (3.3,2.5);
+\draw (3.3,2.5) to[R, l={$2\,\Omega$}] (5.5,2.5) to[V, l={$12\,\mathrm{V}$}] (5.5,0);
+\draw (0,0) to[short, o-] (5.5,0);
+\node[nblue, font=\small\bfseries, above] at (0,2.6) {a ($v$)};
+\node[ngreen, font=\small\bfseries, below] at (0,-0.15) {b};
+\node[npurple, font=\scriptsize\bfseries, above] at (3.3,2.7) {$4i_x = 2v$};
+\end{circuitikz}
+
+\stepframe[节点 a 列 KCL 求端口直线]{在蓝色节点 a 写 KCL：流入 $i + 2v$ 等于流出 $\frac{v}{2} + \frac{v-12}{2}$，化简得端口直线 $v = -i - 6$（$\Rth = -1\ohm < 0$）。}
+\begin{circuitikz}
+\useasboundingbox (-2.8,-1.55) rectangle (7.4,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (0,2.5) -- (3.6,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.5,0);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.35,1.85) rectangle (4.05,3.25);
+\end{scope}
+\draw[norange, very thick] (-1.5,0) to[I, l={$i$}] (-1.5,2.5) -- (0,2.5);
+\draw[norange, thick] (-1.5,0) -- (0,0);
+\draw (0,2.5) to[short, o-] (1.5,2.5);
+\draw[nblue, thick] (1.5,2.5) to[R, l_={$2\,\Omega$}, i>^={$\tfrac{v}{2}$}] (1.5,0);
+\draw (1.5,2.5) -- (3.3,2.5);
+\draw[npurple, very thick] (3.3,0) to[cI, l_={$2v$}] (3.3,2.5);
+\draw[nblue, thick] (3.3,2.5) to[R, l={$2\,\Omega$}, i>_={$\tfrac{v-12}{2}$}] (5.5,2.5);
+\draw (5.5,2.5) to[V, l={$12\,\mathrm{V}$}] (5.5,0);
+\draw (0,0) to[short, o-] (5.5,0);
+\node[nblue, font=\small\bfseries, above] at (0,2.6) {a};
+\node[ngreen, font=\small\bfseries, below] at (0,-0.15) {b};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (2.4,-0.95) {$i + 2v = \tfrac{v}{2} + \tfrac{v-12}{2} \;\Rightarrow\; v = -i - 6\;\;(v_{oc}=-6\,\mathrm{V},\,R_{\mathrm{th}}=-1\,\Omega)$};
+\end{circuitikz}
+
+\stepframe[(b) 负电阻 Thévenin 接 2 Ω 负载]{将右侧换为 $-6\text{ V}$ 串负电阻 $\Rth = -1\ohm$（红框），接 $R_L = 2\ohm$ 分压得 $v = -6 \times \frac{2}{2-1} = -12\text{ V}$（幅值反而放大）。}
+\begin{circuitikz}
+\useasboundingbox (-2.8,-1.55) rectangle (7.4,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-1.4,2.5) -- (0.8,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-1.4,0) -- (3.6,0);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (0.55,1.85) rectangle (3.15,3.25);
+  \node[nred, font=\scriptsize\bfseries, above] at (1.85,3.25) {negative $R_{\mathrm{th}}$};
+\end{scope}
+\draw[nblue, very thick] (-1.4,2.5) to[R, l_={$R_L = 2\,\Omega$}, v^={$v$}] (-1.4,0) -- (0,0);
+\draw[nblue, thick] (-1.4,2.5) -- (0,2.5);
+\draw (0,2.5) to[short, o-] (0.7,2.5);
+\draw[nred, very thick] (0.7,2.5) to[R, l={$R_{\mathrm{th}}=-1\,\Omega$}] (3.6,2.5);
+\draw[nblue, thick] (3.6,0) to[V, l_={$6\,\mathrm{V}$}] (3.6,2.5);
+\draw (0,0) to[short, o-] (3.6,0);
+\node[nblue, font=\small\bfseries, above] at (0,2.6) {a};
+\node[ngreen, font=\small\bfseries, below] at (0,-0.15) {b};
+\node[ngreen, font=\scriptsize\bfseries, right] at (4.35,1.25) {$v_{oc}=-6\,\mathrm{V}$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (2.2,-0.95) {$v = -6 \times \frac{2}{2 + (-1)} = -12\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[(c) 接 1 Ω 负载：奇异无解]{当 $R_L = 1\ohm$ 时，回路总电阻 $R_L + \Rth = 1 + (-1) = 0$（红框），方程退化为 $0 = -6$ 无解（实际电路饱和）。}
+\begin{circuitikz}
+\useasboundingbox (-2.8,-1.55) rectangle (7.4,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-1.4,2.5) -- (0.8,2.5);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-1.4,0) -- (3.6,0);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (-2.35,-0.3) rectangle (3.15,3.25);
+  \node[nred, font=\scriptsize\bfseries, above] at (0.4,3.25) {$R_L + R_{\mathrm{th}} = 1 + (-1) = 0$};
+\end{scope}
+\draw[nred, very thick] (-1.4,2.5) to[R, l_={$R_L = 1\,\Omega$}] (-1.4,0) -- (0,0);
+\draw[nred, thick] (-1.4,2.5) -- (0,2.5);
+\draw (0,2.5) to[short, o-] (0.7,2.5);
+\draw[nred, very thick] (0.7,2.5) to[R, l={$R_{\mathrm{th}}=-1\,\Omega$}] (3.6,2.5);
+\draw[nblue, thick] (3.6,0) to[V, l_={$6\,\mathrm{V}$}] (3.6,2.5);
+\draw (0,0) to[short, o-] (3.6,0);
+\node[nblue, font=\small\bfseries, above] at (0,2.6) {a};
+\node[ngreen, font=\small\bfseries, below] at (0,-0.15) {b};
+\node[nred, font=\small\bfseries, fill=nred!8, draw=nred, rounded corners=4pt, inner sep=4pt] at (2.2,-0.95) {$0 \cdot i = -6 \;\Rightarrow\; \text{no solution (saturates)}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 用直接法（$i$ 流进 a，$v$ 为 a 对 b）：控制量 $i_x = v/2$，上方节点 KCL 为
+\[
+i + 4\cdot\frac{v}{2} = \frac{v}{2} + \frac{v - 12}{2} \quad\Longrightarrow\quad i + 2v = v - 6 \quad\Longrightarrow\quad v = -i - 6 .
+\]
+于是 $v_{oc} = -6$ V，$\Rth = -1\ohm$，$i_{sc} = v_{oc}/\Rth = 6$ A。CCCS 注入电流超过 $2\ohm$ 抽走的电流，因此 $\Rth < 0$。
+
+(b) 接 $2\ohm$ 负载时 $i = -v/2$，代入得 $v = v/2 - 6$，$v = -12$ V（用分压 $-6 \times \frac{2}{2 + (-1)} = -12$ V ✓），端电压幅值大于开路电压。
+
+(c) 接 $1\ohm$ 负载时 $R_L + \Rth = 0$，方程化为 $0 = -6$ 无解（实际电路中受控源会饱和）。由于 $\Rth < 0$，最大功率公式 $R_L = \Rth$ 不适用。
+\end{solution}
+\begin{answer}
+(a) $v_{oc} = -6$ V，$\Rth = -1\ohm$；(b) $-12$ V；(c) 无解
+\end{answer}
+\end{problem}

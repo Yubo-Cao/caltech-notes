@@ -1,0 +1,8 @@
+{
+  "code": "EE 44",
+  "title": "EE 44 电路与系统笔记",
+  "subtitle": "Caltech EE 44 · Deterministic Analysis of Systems and Circuits · 2026 秋",
+  "lede": "面向 Caltech EE 44 的完整自修讲义：覆盖电阻电路与线性网络、卷积与时域动态响应，以及 Laplace、频率响应、交流功率与 Fourier 分析。",
+  "pdf": "/notes/ee44/ee44-notes.pdf",
+  "pack": "/notes/ee44/ee44-tutor-pack.zip"
+}

@@ -1,0 +1,3557 @@
+\chapter[相量与频率响应]{相量、频率响应、Bode 图和滤波器}
+\chapterlede{电路接上正弦电源很久以后，每个电压和电流都是同一个频率的正弦。第 9 章的 system function $H(s)$ 在 $s = \jw$ 处的值，直接告诉我们输出放大多少倍、相位移动多少度。这一章从这一个想法出发，讲完 phasor、impedance、frequency response、Bode 图、谐振和滤波器。}
+\chapterwhen{第 8–9 周 · 11/19–11/24 · Davis 第 11–12 章}
+
+本章的核心是\hot{把 $s$ 换成 $\jw$}：输入 $e^{st}$ 时线性电路的输出是 $H(s)\,e^{st}$，正弦信号是 $e^{\jw t}$ 的实部，因此正弦稳态下输出的振幅和相位完全由复数 $H(\jw)$ 决定。
+本章所有 Bode 图均以\textbf{蓝色实线}表示精确曲线，以\textbf{红色虚线}表示直线近似。
+
+% ======================================================================
+\section[正弦与 phasor]{正弦信号、复数和 phasor}\label{sec:ac-phasors}
+
+这一章只处理一种情况：电路接上一个 \term{sinusoid}（正弦信号）很久以后的样子。
+sinusoid 是形状像 cos 或 sin 的波形，一般写成
+\[
+x(t) = X_m\cos(\omega t + \theta).
+\]
+三个数决定一个 sinusoid：
+\begin{itemize}
+\item \term{amplitude}（振幅）$X_m$：波形的最大值。
+\item \term{angular frequency}（角频率）$\omega$，单位 rad/s：每秒转过多少弧度。周期是 $T = 2\pi/\omega$。
+\item \term{phase}（相位）$\theta$：$t = 0$ 时 cos 里的角度。
+\end{itemize}
+例如 $10\cos(100t + 30^\circ)$：$X_m = 10$，$\omega = 100$ rad/s，$T = 2\pi/100 = 62.8$ ms，$\theta = 30^\circ$。
+$\omega t$ 的单位是弧度，$\theta$ 习惯写成度。两者相加时要换成同一个单位：$30^\circ = \pi/6$ rad。
+这一章一律用 $\omega$（rad/s），不用 $f$（Hz）；需要时 $f = \omega/2\pi$。
+
+\paragraph{统一写成 cos。}
+后面所有的公式都以 cos 为准。遇到 sin，先用 $\sin\alpha = \cos(\alpha - 90^\circ)$ 改写。
+例如 $5\sin(100t + 60^\circ) = 5\cos(100t - 30^\circ)$。
+
+\paragraph{超前和落后。}
+两个频率相同的 sinusoid，phase 大的那个先到达最大值，叫它 \term{leads}（超前）；
+另一个叫 \term{lags}（落后）。
+例如 $v_1 = 10\cos(100t + 30^\circ)$ 比 $v_2 = 5\cos(100t - 30^\circ)$ 超前 $60^\circ$。
+换成时间：$60^\circ = \pi/3$ rad，除以 $\omega$ 得 $\Delta t = (\pi/3)/100 = 10.5$ ms（图 \ref{fig:ac-lead}）。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.8cm, xmin=-20, xmax=52, ymin=-12, ymax=15, xlabel={$t$ (ms)}, ytick={-10,-5,5,10}, xtick={-20,-10,10,20,30,40,50}]
+\addplot[nblue, thick, domain=-20:50, samples=200] {10*cos(deg(0.1*x) + 30)};
+\addplot[nred, thick, domain=-20:50, samples=200] {5*cos(deg(0.1*x) - 30)};
+\draw[ngray, densely dashed] (axis cs:-5.236,0) -- (axis cs:-5.236,12.3);
+\draw[ngray, densely dashed] (axis cs:5.236,0) -- (axis cs:5.236,12.3);
+\draw[<->, >={Stealth[length=4pt]}] (axis cs:-5.236,12.3) -- (axis cs:5.236,12.3) node[right, font=\small] {$10.5$ ms};
+\node[nblue, font=\small] at (axis cs:-14,8.5) {$v_1$};
+\node[nred, font=\small] at (axis cs:12,6.2) {$v_2$};
+\end{axis}
+\end{tikzpicture}
+\caption{$v_1 = 10\cos(100t + 30^\circ)$（蓝）比 $v_2 = 5\cos(100t - 30^\circ)$（红）早 $10.5$ ms 到达最大值：$v_1$ 超前 $60^\circ$。}\label{fig:ac-lead}
+\end{figure}
+
+\subsection{复数复习}
+
+电路里 $i$ 已经代表电流，所以虚数单位写成 $j$，$j^2 = -1$。一个复数有两种写法：
+\begin{itemize}
+\item \term{rectangular form}（直角坐标形式）$a + jb$：实部 $a$，虚部 $b$。
+\item \term{polar form}（极坐标形式）$r\angle\theta = r\,e^{j\theta}$：长度 $r$，角度 $\theta$。
+\end{itemize}
+两者通过 \term{Euler's formula}（欧拉公式）$e^{j\theta} = \cos\theta + j\sin\theta$ 联系起来：
+\[
+a = r\cos\theta,\quad b = r\sin\theta;\qquad r = \sqrt{a^2 + b^2},\quad \theta = \arctan\frac{b}{a}\ (\text{先看象限}).
+\]
+例如 $4 + j3 = 5\angle 36.87^\circ$。\hot{角度一定要看点在哪个象限}：
+$-4 - j3$ 的长度也是 5，但它在第三象限，角度是 $-180^\circ + 36.87^\circ = -143.13^\circ$；
+计算器的 $\arctan\frac{-3}{-4}$ 会给出错的 $36.87^\circ$。
+
+每一步选更方便的写法：
+\begin{itemize}
+\item 加减用直角坐标：$(1 + j) + (2 - j3) = 3 - j2$。
+\item 乘除用极坐标：长度相乘（除），角度相加（减）。$(2\angle 30^\circ)(3\angle 15^\circ) = 6\angle 45^\circ$。
+\item 几个常用的数：$j = 1\angle 90^\circ$，$-1 = 1\angle 180^\circ$，$\frac{1}{j} = -j = 1\angle{-90^\circ}$。乘以 $j$ 就是逆时针转 $90^\circ$。
+\item 分母有复数时，上下同乘分母的 \term{conjugate}（共轭，虚部变号）：$\frac{1}{3 + j4} = \frac{3 - j4}{3^2 + 4^2} = 0.12 - j0.16$。
+\end{itemize}
+
+\subsection{phasor：一个复数代表一个 sinusoid}
+
+关键的一步是把 cos 写成复指数的实部：
+\[
+X_m\cos(\omega t + \theta) = \Re\left\{X_m e^{j\theta}\, e^{\jw t}\right\}.
+\]
+所有频率相同的信号都带着同一个 $e^{\jw t}$。把它省掉，只留下前面的复数，就是 \term{phasor}（相量）：
+\[
+x(t) = X_m\cos(\omega t + \theta)\quad\longleftrightarrow\quad \ph{X} = X_m e^{j\theta} = X_m\angle\theta .
+\]
+phasor 的长度是 amplitude，角度是写成 cos 时的 phase。这本笔记用粗体 $\ph{X}$ 表示 phasor（Davis 写成 $\bar X$）。
+例如 $10\cos(100t + 30^\circ) \leftrightarrow 10\angle 30^\circ$。$\omega$ 不写进 phasor，要另外记住。
+
+可以把 $\ph{X}e^{\jw t}$ 想成复平面上一根以角速度 $\omega$ 逆时针转动的箭头，$x(t)$ 是它在实轴上的投影。
+频率相同的箭头一起转，相对位置不变，所以只要画出 $t = 0$ 时的箭头（phasor）就够了。
+
+phasor 的第一个用处：\textbf{频率相同的 sinusoid 相加，就是 phasor 相加}，因为
+$\Re\{\ph{X}_1e^{\jw t}\} + \Re\{\ph{X}_2e^{\jw t}\} = \Re\{(\ph{X}_1 + \ph{X}_2)e^{\jw t}\}$。
+
+\begin{recipe}[sinusoid 和 phasor 互换]
+\begin{enumerate}
+\item 把每个信号写成 cos（sin 的 phase 减 $90^\circ$），检查它们的 $\omega$ 是否相同。
+\item 读出 amplitude 和 phase，写成 phasor $X_m\angle\theta$；记下 $\omega$。
+\item 在复数里计算：加减用直角坐标，乘除用极坐标。
+\item 写回时间：$Y_m\angle\phi \;\to\; Y_m\cos(\omega t + \phi)$，$\omega$ 不变。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两个 sinusoid 相加]\label{ex:ac-sum}
+$v_1 = 10\cos(100t + 30^\circ)$ V，$v_2 = 5\sin(100t + 60^\circ)$ V。
+(a) 哪一个超前，超前多少度、多少毫秒？(b) 把 $v = v_1 + v_2$ 写成一个 sinusoid。
+\begin{solution}
+第 1 步：$v_2 = 5\sin(100t + 60^\circ) = 5\cos(100t - 30^\circ)$。两个都是 $\omega = 100$ rad/s，可以放在一起算。
+
+第 2 步：$\ph{V}_1 = 10\angle 30^\circ$，$\ph{V}_2 = 5\angle{-30^\circ}$。
+
+(a) $30^\circ - (-30^\circ) = 60^\circ$，所以 $v_1$ 超前 $v_2$ $60^\circ$，也就是 $10.5$ ms（图 \ref{fig:ac-lead}）。
+
+第 3 步：相加要用直角坐标：
+\[
+\ph{V}_1 = 10\cos 30^\circ + j10\sin 30^\circ = 8.660 + j5.000,\qquad
+\ph{V}_2 = 4.330 - j2.500,
+\]
+\[
+\ph{V} = \ph{V}_1 + \ph{V}_2 = 12.990 + j2.500 = \sqrt{12.990^2 + 2.500^2}\,\angle\arctan\frac{2.500}{12.990} = 13.23\angle 10.89^\circ .
+\]
+第 4 步：$v(t) = 13.23\cos(100t + 10.89^\circ)$ V。
+
+检查：amplitude $13.23$ 比 $10 + 5 = 15$ 小，因为两个波形不在同一时刻达到最大值。
+图 \ref{fig:ac-sum-ph} 是三个 phasor：$\ph{V}$ 是 $\ph{V}_1$ 和 $\ph{V}_2$ 首尾相接的结果。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=0.42, >={Stealth[length=6pt]}]
+\draw[->, ngray] (-1,0) -- (15,0) node[right] {Re};
+\draw[->, ngray] (0,-4) -- (0,6.5) node[above] {Im};
+\draw[->, very thick, nblue] (0,0) -- (8.660,5) node[above left] {$\mathbf{V}_1 = 10\angle 30^\circ$};
+\draw[->, very thick, nred] (8.660,5) -- (12.990,2.5);
+\draw[->, thick, nred, densely dashed] (0,0) -- (4.330,-2.5) node[below] {$\mathbf{V}_2 = 5\angle{-30^\circ}$};
+\draw[->, very thick, ngreen] (0,0) -- (12.990,2.5) node[right] {$\mathbf{V} = 13.23\angle 10.89^\circ$};
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-sum} 的 phasor：把 $\ph{V}_2$（红色虚线）平移到 $\ph{V}_1$ 的箭头末端，和是绿色的 $\ph{V}$。}\label{fig:ac-sum-ph}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 一个用 sin、一个用 cos 直接相加，会差 $90^\circ$。先全部改成 cos。
+\item \hot{只有频率相同的 phasor 才能相加}。频率不同时被省掉的 $e^{\jw t}$ 不一样，不能当成公共因子（第 \ref{sec:ac-analysis} 节会讲怎么办）。
+\item 用 $\arctan$ 求角度前先看象限。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[phasor 为什么能用]{phasor 为什么能用：把 $s$ 换成 $j\omega$}\label{sec:ac-jw}
+
+第 9 章讲过：线性时不变电路的输入是 $e^{st}$ 时，输出（等暂态消失以后）是 $H(s)\,e^{st}$，
+$H(s)$ 是 \term{system function}（系统函数）。$e^{st}$ 是电路的 \term{eigenfunction}（特征函数）：
+进去是什么形状，出来还是什么形状，只是乘了一个复数 $H(s)$。
+令 $s = \jw$：
+\[
+e^{\jw t}\quad\longrightarrow\quad H(\jw)\,e^{\jw t}.
+\]
+例如 $H(s) = \frac{1}{s + 1}$，$\omega = 1$：$H(j1) = \frac{1}{1 + j} = 0.707\angle{-45^\circ}$。
+输入 $e^{jt}$，输出 $0.707\,e^{j(t - 45^\circ)}$：长度乘 0.707，角度减 $45^\circ$。
+
+真实的输入是 cos，不是 $e^{\jw t}$。但 $X_m\cos(\omega t + \theta) = \Re\{\ph{X}e^{\jw t}\}$，
+而电路的方程系数都是实数，所以“取实部”可以放到电路外面去做\footnote{原因：$\cos\omega t = \frac12(e^{\jw t} + e^{-\jw t})$，实系数的 $H$ 满足 $H(-\jw) = \overline{H(\jw)}$，两项的输出正好又是一对共轭，加起来就是实部的两倍。}。于是
+\[
+y(t) = \Re\left\{H(\jw)\,\ph{X}\,e^{\jw t}\right\} = |H(\jw)|\,X_m\cos\bigl(\omega t + \theta + \angle H(\jw)\bigr).
+\]
+
+\begin{idea}[phasor 就是 $s = \jw$ 时的 system function]
+\[
+\ph{Y} = H(\jw)\,\ph{X}.
+\]
+输出 phasor 等于输入 phasor 乘上 $H(\jw)$：amplitude 乘 $|H(\jw)|$，phase 加 $\angle H(\jw)$。
+求导 $p = \dd/\dd t$ 作用在 $e^{\jw t}$ 上就是乘 $\jw$，所以微分方程变成复数的代数方程。
+第 9 章的 generalized impedance、分压、nodal analysis 全部照搬，只是把 $s$ 换成 $\jw$。
+\end{idea}
+
+phasor 算出来的只是 \term{forced response}（强迫响应），也叫 \term{ac steady state}（交流稳态）：
+等所有暂态衰减完以后的那部分。暂态能衰减，是因为 $H(s)$ 的 pole 都在左半平面（第 9 章）。
+暂态要用第 8、9 章的完整解法求。
+
+\begin{recipe}[用 $H(\jw)$ 求正弦稳态响应]
+\begin{enumerate}
+\item 把输入写成 cos，读出 $\omega$，写出输入 phasor $\ph{X}$。
+\item 求 $H(s)$（用 impedance、分压、nodal analysis 等，和第 9 章一样）。
+\item \hot{代 $s = \jw$}，不是 $s = \omega$。算出 $H(\jw)$ 的长度和角度。
+\item 输出 phasor $\ph{Y} = H(\jw)\ph{X}$：长度相乘，角度相加。
+\item 写回时间：$y(t) = |\ph{Y}|\cos(\omega t + \angle\ph{Y})$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[RL 电路的正弦稳态电流]\label{ex:ac-rl}
+图 \ref{fig:ac-rl} 中 $v_s = 10\cos(1000t)$ V，$R = 3\ohm$，$L = 4$ mH。求电流 $i(t)$ 的 forced response。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.5) to[R, l=$3\,\Omega$, i>^=$i$] (3,2.5) to[L, l=$4\,\mathrm{mH}$] (3,0) -- (0,0);
+\end{circuitikz}
+
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4.2cm, xmin=0, xmax=8.2, ymin=-11, ymax=12, xlabel={$t$ (ms)}, ytick={-10,-2,2,10}]
+\addplot[nblue, thick, domain=0:8, samples=160] {10*cos(deg(x))};
+\addplot[nred, thick, domain=0:8, samples=160] {2*cos(deg(x) - 53.13)};
+\draw[ngray, densely dashed] (axis cs:6.283,0) -- (axis cs:6.283,10);
+\draw[ngray, densely dashed] (axis cs:0.927,0) -- (axis cs:0.927,4);
+\node[nblue, font=\small, anchor=west] at (axis cs:1.2,8.5) {$v_s$};
+\node[nred, font=\small, anchor=north] at (axis cs:3.4,-1.6) {$i$};
+\node[font=\small, anchor=west] at (axis cs:0.95,4.2) {$0.927$ ms};
+\end{axis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-rl} 的电路和波形：蓝色是 $v_s$（V），红色是 $i$（A）。$i$ 的最大值比 $v_s$ 晚 $0.927$ ms，即落后 $53.13^\circ$。}\label{fig:ac-rl}
+\end{figure}
+\begin{solution}
+第 1 步：$\omega = 1000$ rad/s，$\ph{V}_s = 10\angle 0^\circ$ V。
+
+第 2 步：所求的是电流对电压，$H(s) = \dfrac{I}{V_s}$。R 和 L 串联，总 impedance 是 $R + sL$，所以
+$H(s) = \dfrac{1}{R + sL} = \dfrac{1}{3 + 0.004\,s}$。
+
+第 3 步：代 $s = j1000$：$H(j1000) = \dfrac{1}{3 + j4} = \dfrac{1}{5\angle 53.13^\circ} = 0.2\angle{-53.13^\circ}$ S。
+
+第 4 步：$\ph{I} = (0.2\angle{-53.13^\circ})(10\angle 0^\circ) = 2\angle{-53.13^\circ}$ A。
+
+第 5 步：$i(t) = 2\cos(1000t - 53.13^\circ)$ A。
+
+电流落后电压 $53.13^\circ$，换成时间是 $\frac{53.13^\circ}{180^\circ}\pi / 1000 = 0.927$ ms（图 \ref{fig:ac-rl} 的波形）。
+inductor 让电流“跟不上”电压，所以电流落后。
+\end{solution}
+\end{example}
+
+\begin{warn}[$s = \jw$，不是 $s = \omega$]
+这是最常见的错。上面的例题如果代 $s = 1000$，会得到 $H = \frac{1}{3 + 4} = 0.143$，
+电流变成 $1.43\cos(1000t)$：大小错了，相位也没了。
+自查：电路里有 L 或 C，算出来的 $H$ 却是实数、phase 是 $0^\circ$，几乎一定是忘了 $j$。
+\end{warn}
+
+\begin{deeper}[完整响应里的暂态]
+如果 $t = 0$ 时才接通电源，而且 $i(0) = 0$，完整的电流是
+\[
+i(t) = \underbrace{2\cos(1000t - 53.13^\circ)}_{\text{phasor 给出的 forced response}}\ \underbrace{-\ 1.2\,e^{-750t}}_{\text{暂态}},\qquad t \ge 0 .
+\]
+暂态的 time constant 是 $L/R = 1.33$ ms；系数 $-1.2$ 让 $i(0) = 2\cos(-53.13^\circ) - 1.2 = 0$。
+大约 $5$ 个 time constant（7 ms）以后，暂态小于 0.01 A，只剩 phasor 算出来的那一项。
+\end{deeper}
+
+% ======================================================================
+\section[impedance 和 admittance]{阻抗和导纳}\label{sec:ac-impedance}
+
+\term{impedance}（阻抗）是一个元件两端电压的 phasor 除以流过它的电流的 phasor：$Z = \ph{V}/\ph{I}$，单位 $\Omega$。
+先选好电流方向，电压沿着电流方向下降，这样定义的 $Z$ 就不会有符号问题。
+它就是第 9 章 generalized impedance $Z(s)$ 在 $s = \jw$ 处的值。
+
+\begin{table}
+\centering
+\begin{tabular}{lllll}
+\toprule
+元件 & $Z(s)$ & $Z(\jw)$ & $\omega = 2$ 时的例子 & $\ph{V}$ 和 $\ph{I}$ 的相位 \\
+\midrule
+resistor $R$ & $R$ & $R$ & $2\ohm \to 2\ohm$ & 同相 \\
+inductor $L$ & $sL$ & $\jw L$ & $1$ H $\to j2\ohm$ & $\ph{V}$ 超前 $90^\circ$ \\
+capacitor $C$ & $\frac{1}{sC}$ & $\frac{1}{\jw C} = \frac{-j}{\omega C}$ & $\frac14$ F $\to -j2\ohm$ & $\ph{V}$ 落后 $90^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{三个元件的 impedance。}\label{tab:ac-imp}
+\end{table}
+
+为什么：inductor 的 $v = L\frac{\dd i}{\dd t}$，对 $\ph{I}e^{\jw t}$ 求导就是乘 $\jw$，所以 $\ph{V} = \jw L\,\ph{I}$。
+capacitor 的 $i = C\frac{\dd v}{\dd t}$ 变成 $\ph{I} = \jw C\,\ph{V}$，即 $\ph{V} = \frac{1}{\jw C}\ph{I}$。
+乘 $j$ 就是角度加 $90^\circ$，所以 inductor 的电压比电流超前 $90^\circ$。
+
+一般的 impedance 写成 $Z = R + jX$。实部 $R$ 叫 \term{resistance}（电阻），虚部 $X$ 叫 \term{reactance}（电抗）。
+\hot{inductor 的 reactance $X_L = \omega L$ 是正的，capacitor 的 $X_C = -\frac{1}{\omega C}$ 是负的。}
+例：$3\ohm$ 串 $4$ mH，在 $\omega = 1000$ 时 $Z = 3 + j4\ohm$（例题 \ref{ex:ac-rl}）。
+
+\term{admittance}（导纳）是 impedance 的倒数 $Y = 1/Z = G + jB$，单位 S（$1\,\mathrm{S} = 1/\Omega$）。
+$G$ 叫 \term{conductance}（电导），$B$ 叫 \term{susceptance}（电纳）。
+例：$Y = \frac{1}{3 + j4} = \frac{3 - j4}{25} = 0.12 - j0.16$ S。注意 $G = 0.12$ S，\hot{不是 $1/3$ S}：
+只要有 reactance，$G$ 就不等于 $1/R$。
+
+串联和并联的规则和电阻一样：
+\begin{itemize}
+\item 串联：impedance 相加。例：$2\ohm$ 串 $j2\ohm$ 是 $2 + j2\ohm$。
+\item 并联：admittance 相加；两个并联时 $Z = \frac{Z_1Z_2}{Z_1 + Z_2}$。例：$2\ohm \parallelop j2\ohm = \frac{2\cdot j2}{2 + j2} = \frac{j4(2 - j2)}{8} = 1 + j\ohm$。
+\end{itemize}
+
+impedance 随频率变化。最有用的是两个极端，它们决定了电路在很低和很高频率时的样子：
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+元件 & impedance & $\omega \to 0$（直流） & $\omega \to \infty$ \\
+\midrule
+inductor & $\jw L$ & $\to 0$：短路（导线） & $\to \infty$：开路 \\
+capacitor & $\frac{1}{\jw C}$ & $\to \infty$：开路 & $\to 0$：短路（导线） \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{一个频率下的串联和并联等效}
+
+在一个固定的频率下，任何两端电路的 impedance 都是一个复数 $Z = R_s + jX_s$，
+可以看成一个 resistor 串一个 reactance。它也可以看成一个 resistor $R_p$ 并一个 reactance $X_p$：
+把 $Y = \frac{1}{R_s + jX_s} = \frac{R_s - jX_s}{R_s^2 + X_s^2}$ 和并联的 $Y = \frac{1}{R_p} + \frac{1}{jX_p} = \frac{1}{R_p} - \frac{j}{X_p}$ 对比，
+\[
+R_p = \frac{R_s^2 + X_s^2}{R_s},\qquad X_p = \frac{R_s^2 + X_s^2}{X_s}.
+\]
+真实的 inductor 有导线电阻，模型是 $R_s$ 串 $L$。它的 \term{quality factor}（品质因数）$Q = \frac{\omega L}{R_s}$ 衡量它有多接近理想。
+用 $Q$ 写，上面两式变成 $R_p = R_s(1 + Q^2)$、$X_p = X_s(1 + 1/Q^2)$；$Q$ 很大时 $R_p \approx Q^2R_s$，$L_p \approx L$。
+例：$5\ohm$ 串 $1$ mH，$\omega = 5\times10^4$：$Q = 50/5 = 10$，$R_p = 5\times 101 = 505\ohm$，$L_p = 1.01$ mH。
+
+\begin{example}[两个不同的电路，在一个频率下一样（第 31 讲）]\label{ex:ac-equiv}
+图 \ref{fig:ac-equiv} 左边是 $1\ohm$ 串 $1$ H，右边是 $2\ohm$ 并 $2$ H。
+(a) 证明它们在 $\omega = 1$ rad/s 时 impedance 相同。(b) 在 $\omega = 2$ rad/s 和直流时还相同吗？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[ocirc]{} -- (0.4,0) to[R, l=$1\,\Omega$] (2.2,0) to[L, l=$1\,\mathrm{H}$] (4,0) -- (4.4,0) node[ocirc]{};
+\draw (6,0) node[ocirc]{} -- (6.8,0);
+\draw (6.8,0) -- (6.8,0.7) to[R, l=$2\,\Omega$] (9.2,0.7) -- (9.2,0);
+\draw (6.8,0) -- (6.8,-0.7) to[L, l_=$2\,\mathrm{H}$] (9.2,-0.7) -- (9.2,0);
+\draw (9.2,0) -- (10,0) node[ocirc]{};
+\end{circuitikz}
+\caption{例题 \ref{ex:ac-equiv}：串联模型（左）和并联模型（右）。}\label{fig:ac-equiv}
+\end{figure}
+\begin{solution}
+(a) 串联：$Z = 1 + j(1)(1) = 1 + j\ohm$。并联：admittance 相加，
+$Y = \frac12 + \frac{1}{j2} = 0.5 - j0.5$ S，$Z = \frac{1}{0.5 - j0.5} = \frac{0.5 + j0.5}{0.5^2 + 0.5^2} = 1 + j\ohm$。一样。
+也可以直接用公式：$R_s = X_s = 1$，$R_p = \frac{1 + 1}{1} = 2\ohm$，$X_p = 2\ohm$，在 $\omega = 1$ 时就是 $2$ H。
+
+(b) $\omega = 2$：串联 $1 + j2\ohm$；并联 $\frac{2\cdot j4}{2 + j4} = \frac{j8(2 - j4)}{20} = 1.6 + j0.8\ohm$。不一样了。
+直流：串联是 $1\ohm$；并联的 inductor 是导线，把 $2\ohm$ 短路，$Z = 0$。
+
+结论：\hot{这种等效只在一个频率下成立}，频率一变，等效电路的元件值也要重新算。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $G \ne 1/R$，$B \ne 1/X$（除非另一部分是 0）。从 $Z$ 求 $Y$ 要整体取倒数。
+\item 单位先换成基本单位：$1$ mH $= 10^{-3}$ H，$1\,\mu$F $= 10^{-6}$ F，$1$ nF $= 10^{-9}$ F。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[phasor 电路分析]{用 phasor 分析电路：直流的方法照样用}\label{sec:ac-analysis}
+
+把每个元件换成 impedance、每个电源换成 phasor 以后画出来的电路叫 \term{phasor circuit}。
+在 phasor circuit 里，$\ph{V} = Z\ph{I}$ 就是复数版的 Ohm 定律；
+KCL 和 KVL 对 phasor 也成立（同频率的 sinusoid 加起来为 0，等价于它们的 phasor 加起来为 0）。
+所以第 1 到第 3 章的每一个工具都能直接用：串并联、分压分流、nodal analysis、mesh analysis、
+superposition、Thévenin 和 Norton、电源变换。唯一的区别是数字变成了复数。
+
+写 nodal 方程时仍然用同一个办法：\textbf{把正在写的节点当成源，从它流出去的电流都记正，流进来的记负}。
+例如节点电压 $\ph{V}$ 经过 $Z_1$ 连到 $\ph{V}_a$、经过 $Z_2$ 接地，有电流源 $\ph{I}_s$ 流进来：
+$\frac{\ph{V} - \ph{V}_a}{Z_1} + \frac{\ph{V}}{Z_2} - \ph{I}_s = 0$。
+
+\begin{recipe}[phasor 电路分析]
+\begin{enumerate}
+\item 每个电源写成 cos，读出 $\omega$。如果电源的 $\omega$ 不同，跳到第 6 步。
+\item 电源换成 phasor，每个元件换成这个 $\omega$ 下的 impedance，画出 phasor circuit。
+\item 先找最短的路：串并联合并，再分压或分流。不行再用 nodal 或 mesh（数一数方程个数，选少的）。
+\item 解复数方程：加减用直角坐标，乘除用极坐标。
+\item 写回时间：$Y_m\angle\phi \to Y_m\cos(\omega t + \phi)$。
+\item 电源频率不同时用 superposition：每次只留一个频率的电源（voltage source 换成导线，current source 断开），对每个频率做一遍第 2–5 步，最后\hot{在时间里}相加。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[分流和 Thévenin（Davis 11.2-13）]\label{ex:ac-thev}
+图 \ref{fig:ac-thev} 中 $i_s(t) = 3\sqrt2\cos(2t + 45^\circ)$ A。求 $v(t)$ 的 forced response。
+先用最短的方法，再按 Davis 的要求用 a--a$'$ 左边的 Thévenin 等效检查。
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.5) -- (2,2.5);
+\draw (2,2.5) to[R, l_=$4\,\Omega$, *-*] (2,0);
+\draw (2,2.5) to[L, l=$3\,\mathrm{H}$, -o] (4.4,2.5) node[above]{a} -- (5,2.5) to[R, l_=$2\,\Omega$, v^=$v$] (5,0) -- (4.4,0) node[ocirc]{} node[below]{a$'$} -- (0,0);
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$3\sqrt{2}\angle 45^\circ$] (0,2.5) -- (2,2.5);
+\draw (2,2.5) to[R, l_=$4$, *-*] (2,0);
+\draw (2,2.5) to[L, l=$j6$, i>^=$\mathbf{I}_2$] (5,2.5) to[R, l_=$2$, v^=$\mathbf{V}$] (5,0) -- (0,0);
+\end{circuitikz}
+\end{sidebyside}
+\caption{例题 \ref{ex:ac-thev}：左边是原电路，右边是 $\omega = 2$ 时的 phasor circuit（impedance 单位 $\Omega$）。}\label{fig:ac-thev}
+\end{figure}
+\begin{solution}
+第 1 步：$\omega = 2$ rad/s。
+
+第 2 步：$\ph{I}_s = 3\sqrt2\angle 45^\circ$ A，3 H $\to j\omega L = j6\ohm$（图 \ref{fig:ac-thev} 右）。
+
+第 3 步（最短的路）：电流源的电流分成两路：$4\ohm$，以及 $j6\ohm$ 串 $2\ohm$。分流公式（流进某一支路的电流 = 总电流 × 另一支路 impedance ÷ 两支路之和）：
+\[
+\ph{I}_2 = \ph{I}_s\,\frac{4}{4 + (j6 + 2)} = \frac{3\sqrt2\angle 45^\circ \times 4}{6 + j6} = \frac{12\sqrt2\angle 45^\circ}{6\sqrt2\angle 45^\circ} = 2\angle 0^\circ\ \mathrm{A}.
+\]
+第 4 步：$\ph{V} = 2\ohm \times \ph{I}_2 = 4\angle 0^\circ$ V。
+
+第 5 步：$v(t) = 4\cos(2t)$ V。
+
+\textbf{用 Thévenin 检查。}把 $2\ohm$ 拿掉，看 a--a$'$ 左边。开路时 inductor 里没有电流，所以电流源的电流全部流过 $4\ohm$：
+$\ph{V}_{oc} = 4\ph{I}_s = 12\sqrt2\angle 45^\circ$ V。电流源断开后看进去：$Z_{th} = 4 + j6\ohm$。
+接回 $2\ohm$，分压：
+$\ph{V} = \ph{V}_{oc}\,\frac{2}{Z_{th} + 2} = \frac{24\sqrt2\angle 45^\circ}{6 + j6} = 4\angle 0^\circ$ V。一样。
+
+\begin{circuitsteps}[相量变换与 Thévenin 等效步骤]
+\stepframe[时域电路]{原电路：$i_s(t) = 3\sqrt2\cos(2t + 45^\circ)$ A，角频率 $\omega = 2$ rad/s。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-1.35) rectangle (7.6,3.95);
+\draw (0,0) to[I, l={$i_s(t)$}] (0,2.6) -- (2.2,2.6);
+\draw (2.2,2.6) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (2.2,2.6) to[L, l={$3\,\mathrm{H}$}] (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (4.8,2.6) -- (6.2,2.6) to[R, l_={$2\,\Omega$}, v^={$v$}] (6.2,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$a'$} -- (0,0);
+\end{circuitikz}
+\stepframe[相量与阻抗]{令 $s = j2$：将电源替换为相量 $\ph{I}_s = 3\sqrt2\angle 45^\circ$ A，$3$ H 替换为 $j6\ohm$（蓝色）。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-1.35) rectangle (7.6,3.95);
+\draw[nblue] (0,0) to[I, l={$\ph{I}_s = 3\sqrt{2}\angle 45^\circ$}] (0,2.6);
+\draw (0,2.6) -- (2.2,2.6) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw[nblue] (2.2,2.6) to[L, l={$j6\,\Omega$}] (4.8,2.6);
+\draw (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$} -- (6.2,2.6) to[R, l_={$2\,\Omega$}, v^={$\ph{V}$}] (6.2,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$a'$} -- (0,0);
+\end{circuitikz}
+\stepframe[圈出左侧求 Thévenin]{圈出 $a$--$a'$ 左侧子电路：开路电压 $\ph{V}_{oc} = 4\ph{I}_s = 12\sqrt2\angle 45^\circ$ V，等效阻抗 $Z_{\mathrm{th}} = 4 + j6\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-1.35) rectangle (7.6,3.95);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-3.25,-0.55) rectangle (4.55,3.55);
+\end{scope}
+\draw (0,0) to[I, l={$\ph{I}_s = 3\sqrt{2}\angle 45^\circ$}] (0,2.6) -- (2.2,2.6);
+\draw (2.2,2.6) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (2.2,2.6) to[L, l={$j6\,\Omega$}] (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (4.8,2.6) -- (6.2,2.6) to[R, l_={$2\,\Omega$}, v^={$\ph{V}$}] (6.2,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$a'$} -- (0,0);
+\node[norange, font=\small] at (1.5,-0.98) {$\ph{V}_{oc} = 4\ph{I}_s = 12\sqrt{2}\angle 45^\circ\,\mathrm{V},\quad Z_{\mathrm{th}} = 4 + j6\,\Omega$};
+\end{circuitikz}
+\stepframe[Thévenin 替换]{左侧原地替换为 $\ph{V}_{\mathrm{th}}$ 串 $Z_{\mathrm{th}} = 4 + j6\ohm$（蓝色），驱动右侧不变的 $2\ohm$ 负载，分压得 $\ph{V} = 4\angle 0^\circ$ V。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-1.35) rectangle (7.6,3.95);
+\draw[nblue] (0,0) to[V, invert, l={$\ph{V}_{\mathrm{th}}$}] (0,2.6) -- (1.1,2.6) to[generic, l={$Z_{\mathrm{th}} = 4 + j6\,\Omega$}] (4.8,2.6);
+\draw[nblue] (0,0) -- (4.8,0);
+\draw (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$} -- (6.2,2.6) to[R, l_={$2\,\Omega$}, v^={$\ph{V}$}] (6.2,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$a'$};
+\node[nblue, font=\small] at (1.8,-0.98) {$\ph{V}_{\mathrm{th}} = 12\sqrt{2}\angle 45^\circ\,\mathrm{V} \;\Rightarrow\; \ph{V} = 4\angle 0^\circ\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\end{example}
+
+\begin{example}[两个电源，频率不同（Davis 例 11.12）]\label{ex:ac-superpos}
+图 \ref{fig:ac-superpos} 上面的电路中：(a) $v_{s1} = 10\cos 3t$ V，$v_{s2} = 10\cos 4t$ V，求 $v(t)$。
+(b) 如果两个电源都是 $10\cos 3t$ V 呢？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{s1}$, invert] (0,2.5) to[R, l=$6\,\Omega$] (2.5,2.5) to[L, l_=$1\,\mathrm{H}$, *-*] (2.5,0);
+\draw (2.5,2.5) node[above]{$v$} to[R, l=$6\,\Omega$] (5,2.5) to[V, l=$v_{s2}$] (5,0) -- (0,0);
+\end{circuitikz}
+
+\begin{sidebyside}
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) to[V, l=$10\angle 0^\circ$, invert] (0,2.5) to[R, l=$6$] (2.5,2.5) to[L, l_=$j3$, *-*] (2.5,0);
+\draw (2.5,2.5) node[above]{$\mathbf{V}_1$} to[R, l=$6$] (4.5,2.5) -- (4.5,0) -- (0,0);
+\end{circuitikz}
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) -- (0,2.5) to[R, l=$6$] (2.5,2.5) to[L, l_=$j4$, *-*] (2.5,0);
+\draw (2.5,2.5) node[above]{$\mathbf{V}_2$} to[R, l=$6$] (5,2.5) to[V, l=$10\angle 0^\circ$] (5,0) -- (0,0);
+\end{circuitikz}
+\end{sidebyside}
+\caption{例题 \ref{ex:ac-superpos}：上面是原电路（两个电源的 $+$ 都在上面）；下面左边只留 $v_{s1}$（$\omega = 3$），右边只留 $v_{s2}$（$\omega = 4$），另一个电源换成导线。}\label{fig:ac-superpos}
+\end{figure}
+\begin{solution}
+(a) 第 1 步：两个电源频率不同，没有一个 $\omega$ 能同时用来算 inductor 的 impedance。按第 6 步拆开。
+
+只留 $v_{s1}$（$\omega = 3$，1 H $\to j3\ohm$）。在节点 $\ph{V}_1$ 写 nodal 方程，从这个节点流出去的电流记正：
+\[
+\frac{\ph{V}_1 - 10}{6} + \frac{\ph{V}_1}{j3} + \frac{\ph{V}_1}{6} = 0
+\;\Longrightarrow\;
+\ph{V}_1\Bigl(\frac13 - \frac{j}{3}\Bigr) = \frac{10}{6}
+\;\Longrightarrow\;
+\ph{V}_1 = \frac{5}{1 - j} = 2.5 + j2.5 = 3.536\angle 45^\circ\ \mathrm{V}.
+\]
+（$\frac{1}{j3} = -\frac{j}{3}$。）
+
+只留 $v_{s2}$（$\omega = 4$，1 H $\to j4\ohm$），同样的方程，只是 $j3$ 换成 $j4$：
+\[
+\ph{V}_2\Bigl(\frac13 - \frac{j}{4}\Bigr) = \frac{10}{6}
+\;\Longrightarrow\;
+\ph{V}_2 = \frac{5}{1 - j0.75} = \frac{5}{1.25\angle{-36.87^\circ}} = 4\angle 36.87^\circ\ \mathrm{V}.
+\]
+第 5、6 步：各自写回时间，再相加：
+\[
+v(t) = 3.536\cos(3t + 45^\circ) + 4\cos(4t + 36.87^\circ)\ \mathrm{V}.
+\]
+这个 $v(t)$ 不是一个 sinusoid，没有一个 phasor 能代表它。
+
+\begin{circuitsteps}[不同频率电源的叠加步骤]
+\stepframe[原电路]{$v_{s1} = 10\cos 3t$ V（$\omega = 3$）与 $v_{s2} = 10\cos 4t$ V（$\omega = 4$）频率不同，必须按频率拆开分析。}
+\begin{circuitikz}
+\useasboundingbox (-2.1,-1.35) rectangle (7.7,3.75);
+\draw (0,0) to[V, invert, l={$v_{s1}$}] (0,2.6) to[R, l={$6\,\Omega$}] (2.8,2.6) to[L, l_={$1\,\mathrm{H}$}, *-*] (2.8,0);
+\draw (2.8,2.6) node[above=2pt]{$v$} to[R, l={$6\,\Omega$}] (5.6,2.6) to[V, l={$v_{s2}$}] (5.6,0) -- (0,0);
+\node[ngray, font=\small] at (0,-0.45) {$\omega_1 = 3$};
+\node[ngray, font=\small] at (5.6,-0.45) {$\omega_2 = 4$};
+\end{circuitikz}
+\stepframe[只留 $\omega = 3$]{把 $v_{s2}$ 短路（橙色框），电感在 $\omega = 3$ 下为 $j3\ohm$（蓝色），解得 $\ph{V}_1 = 3.536\angle 45^\circ$ V。}
+\begin{circuitikz}
+\useasboundingbox (-2.1,-1.35) rectangle (7.7,3.75);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (5.05,-0.35) rectangle (7.15,2.95);
+\end{scope}
+\draw[nblue] (0,0) to[V, invert, l={$10\angle 0^\circ$}] (0,2.6);
+\draw (0,2.6) to[R, l={$6\,\Omega$}] (2.8,2.6) to[R, l={$6\,\Omega$}] (5.6,2.6);
+\draw[nblue] (2.8,2.6) to[L, l_={$j3\,\Omega$}, *-*] (2.8,0);
+\node[nblue, above=2pt] at (2.8,2.6) {$\ph{V}_1$};
+\draw[norange, very thick] (5.6,2.6) -- (5.6,0);
+\node[norange, font=\small, anchor=west] at (5.78,1.3) {short};
+\draw (0,0) -- (5.6,0);
+\node[nblue, font=\small] at (2.8,-0.92) {$\omega = 3:\;\; \ph{V}_1 = 3.536\angle 45^\circ\,\mathrm{V} \;\to\; v_1(t) = 3.536\cos(3t + 45^\circ)\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[只留 $\omega = 4$]{把 $v_{s1}$ 短路（橙色框），电感在 $\omega = 4$ 下为 $j4\ohm$（绿色），解得 $\ph{V}_2 = 4\angle 36.87^\circ$ V；各自转回时域再相加。}
+\begin{circuitikz}
+\useasboundingbox (-2.1,-1.35) rectangle (7.7,3.75);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-1.55,-0.35) rectangle (0.55,2.95);
+\end{scope}
+\draw[norange, very thick] (0,0) -- (0,2.6);
+\node[norange, font=\small, anchor=east] at (-0.18,1.3) {short};
+\draw (0,2.6) to[R, l={$6\,\Omega$}] (2.8,2.6) to[R, l={$6\,\Omega$}] (5.6,2.6);
+\draw[ngreen] (2.8,2.6) to[L, l_={$j4\,\Omega$}, *-*] (2.8,0);
+\node[ngreen, above=2pt] at (2.8,2.6) {$\ph{V}_2$};
+\draw[ngreen] (5.6,2.6) to[V, l={$10\angle 0^\circ$}] (5.6,0);
+\draw (0,0) -- (5.6,0);
+\node[ngreen, font=\small] at (2.8,-0.92) {$\omega = 4:\;\; \ph{V}_2 = 4\angle 36.87^\circ\,\mathrm{V} \;\to\; v(t) = v_1(t) + 4\cos(4t + 36.87^\circ)\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(b) 两个电源频率相同，可以放进同一个 phasor circuit（$\omega = 3$），一次写完：
+\[
+\frac{\ph{V} - 10}{6} + \frac{\ph{V}}{j3} + \frac{\ph{V} - 10}{6} = 0
+\;\Longrightarrow\;
+\ph{V} = \frac{10}{1 - j} = 5 + j5 = 7.071\angle 45^\circ\ \mathrm{V},
+\]
+$v(t) = 7.071\cos(3t + 45^\circ)$ V。检查：由对称性，它正好是 (a) 中 $\ph{V}_1$ 的两倍。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item \hot{不同频率的 phasor 不能相加}，也不能放进同一个 phasor circuit。先各自写回时间函数。
+\item 一个电源本身是两个频率之和（如 $3\cos 2t + \cos 6t$）时，也要拆成两个电源分别算。
+\item mesh analysis 也一样能用：current source 只在一个 mesh 的外边时，那个 mesh 电流直接等于电源电流，见练习 \ref{prob:ac-davis-11-2-6}。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[frequency response]{频率响应：gain 和 phase 随频率怎么变}\label{sec:ac-freq-response}
+
+上一节固定了一个频率。现在固定电路，让 $\omega$ 从 0 变到 $\infty$，
+$H(\jw)$ 就是 $\omega$ 的函数，叫 \term{frequency response}（频率响应）。它有两部分：
+\begin{itemize}
+\item \term{gain}（增益）$|H(\jw)|$：输出 amplitude 是输入的几倍。
+\item \term{phase shift}（相移）$\angle H(\jw)$：输出比输入超前多少度（负数表示落后）。
+\end{itemize}
+Davis 第 12 章把它简写成 $H(\omega)$，意思一样。用法和上一节相同：
+输入 $X_m\cos(\omega t + \theta)$，输出 $|H(\jw)|X_m\cos(\omega t + \theta + \angle H(\jw))$。
+例如某个频率 $\omega_1$ 上 $H(\jw_1) = 0.5\angle{-30^\circ}$，输入 $4\cos\omega_1 t$，输出 $2\cos(\omega_1 t - 30^\circ)$。
+
+\paragraph{从两头判断行为。}
+由第 \ref{sec:ac-impedance} 节的极限行为，令 $\omega \to 0$ 和 $\omega \to \infty$ 后电路只剩电阻，可以直接读出 $H(0)$ 和 $H(\infty)$，从而判断它是低频通过的 \term{lowpass}（低通）还是高频通过的 \term{highpass}（高通）等 \term{filter}（滤波器，详见第 \ref{sec:ac-filters} 节）。
+
+\paragraph{cutoff frequency。}
+gain 降到最大值的 $1/\sqrt2 = 0.707$ 倍时的频率叫 \term{cutoff frequency}（截止频率）。
+这时输出功率是最大值的一半，gain 比最大值低 3 dB（下一节讲 dB），所以也叫 \term{3-dB frequency}。
+
+\begin{recipe}[求 frequency response]
+\begin{enumerate}
+\item 先看两头：$\omega \to 0$、$\omega \to \infty$ 时把 C、L 换成开路或短路，求 $H(0)$、$H(\infty)$，猜出类型。
+\item 用 impedance 求 $H$，走最短的路：串并联合并，再分压。
+\item 整理成一个分数，分子、分母各写成 $a + jb$。
+\item $|H| = |\text{分子}|\,/\,|\text{分母}|$，$\angle H = \angle\text{分子} - \angle\text{分母}$。
+\item 算几个关键点：$\omega = 0$、转折处（实部和虚部一样大的地方）、$\omega \to \infty$，连成曲线，再和第 1 步对照。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[RC lowpass]\label{ex:ac-rc-lp}
+图 \ref{fig:ac-rc-lp} 中 $R = 1\kohm$，$C = 1\,\mu$F，输出是 capacitor 上的电压。
+求 $H(\jw) = \ph{V}_o/\ph{V}_i$，画出 gain 和 phase。输入 $v_i = 2\cos(1000t)$ V 时输出是什么？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.5) to[R, l=$1\,\mathrm{k}\Omega$] (2.8,2.5) to[C, l_=$1\,\mu\mathrm{F}$, v^=$v_o$, *-*] (2.8,0) -- (0,0);
+\draw (2.8,2.5) -- (3.6,2.5) node[ocirc]{}; \draw (2.8,0) -- (3.6,0) node[ocirc]{};
+\end{circuitikz}
+
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=8.5cm, height=3.8cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=10, xmax=1e5, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=0, ymax=1.15, ytick={0,1}, extra y ticks={0.707}, extra y tick labels={$0.707$}, xticklabels={}, ylabel={$|H(j\omega)|$}]
+\addplot[nblue, thick, domain=1:5, samples=121] ({10^x},{1/sqrt(1+(10^x/1000)^2)});
+\draw[ngray, densely dashed] (axis cs:1000,0) -- (axis cs:1000,0.707) -- (axis cs:10,0.707);
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-95, ymax=5, ytick={-90,-45,0}, xlabel={$\omega$}, ylabel={$\angle H$ (deg)}]
+\addplot[nblue, thick, domain=1:5, samples=121] ({10^x},{-atan(10^x/1000)});
+\draw[ngray, densely dashed] (axis cs:1000,-95) -- (axis cs:1000,-45) -- (axis cs:10,-45);
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-rc-lp}：RC lowpass 和它的 gain、phase（横轴 $\omega$ 用 log 刻度，单位 rad/s）。在 cutoff $\omega = 1000$ 处 gain 是 $0.707$，phase 是 $-45^\circ$。}\label{fig:ac-rc-lp}
+\end{figure}
+\begin{solution}
+第 1 步：$\omega \to 0$ 时 C 开路，没有电流，$v_o = v_i$，$H(0) = 1$。$\omega \to \infty$ 时 C 短路，$v_o = 0$。低频通过、高频挡住：lowpass。
+
+第 2 步：分压，capacitor 是“下面”的 impedance：
+\[
+H = \frac{\frac{1}{sC}}{R + \frac{1}{sC}} = \frac{1}{1 + sRC},\qquad RC = 10^3\times10^{-6} = 10^{-3}\ \mathrm{s},
+\qquad H(\jw) = \frac{1}{1 + j\omega/1000}.
+\]
+第 3、4 步：分子是 1，分母是 $1 + j\omega/1000$：
+\[
+|H(\jw)| = \frac{1}{\sqrt{1 + (\omega/1000)^2}},\qquad \angle H(\jw) = -\arctan\frac{\omega}{1000}.
+\]
+第 5 步：
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+$\omega$（rad/s） & $100$ & $1000$ & $10^4$ \\
+\midrule
+$|H|$ & $0.995$ & $0.707$ & $0.0995$ \\
+$\angle H$ & $-5.71^\circ$ & $-45^\circ$ & $-84.29^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+$\omega = 1000$ 时分母的实部和虚部一样大，gain 正好是 $1/\sqrt2$，所以 cutoff frequency 是 $1/RC = 1000$ rad/s。
+和第 1 步一致：低频 gain 接近 1，高频接近 0。
+
+输入 $2\cos(1000t)$：$\ph{V}_o = (0.707\angle{-45^\circ})(2\angle 0^\circ) = 1.414\angle{-45^\circ}$，
+$v_o(t) = 1.414\cos(1000t - 45^\circ)$ V。
+\end{solution}
+\end{example}
+
+\begin{example}[只看两头判断类型]\label{ex:ac-extremes}
+图 \ref{fig:ac-extremes} 上面的电路中，1 F 串联，1 H 和 $1\ohm$ 负载并联接地。
+(a) 不列方程，判断它是哪种 filter。(b) 求 $H(s) = V_o/V_i$ 核对，并求 $\omega = 1$ 时的 gain 和 phase。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.5) to[C, l=$1\,\mathrm{F}$] (2.6,2.5) to[L, l_=$1\,\mathrm{H}$, *-*] (2.6,0);
+\draw (2.6,2.5) -- (4.2,2.5) to[R, l_=$1\,\Omega$, v^=$v_o$] (4.2,0) -- (0,0);
+\end{circuitikz}
+
+\begin{sidebyside}
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.5) -- (0.9,2.5);
+\draw (1.7,2.5) -- (2.6,2.5);
+\node[font=\small] at (1.3,2.9) {C open};
+\draw (2.6,2.5) to[short, *-*] (2.6,0);
+\node[font=\small, anchor=east] at (2.55,1.25) {L short};
+\draw (2.6,2.5) -- (4.2,2.5) to[R, l_=$1\,\Omega$, v^=$v_o$] (4.2,0) -- (0,0);
+\node at (2.1,-0.6) {$\omega \to 0$: $v_o = 0$};
+\end{circuitikz}
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.5) -- (2.6,2.5);
+\node[font=\small] at (1.3,2.9) {C short};
+\node[font=\small] at (1.9,1.25) {L open};
+\draw (2.6,2.5) -- (4.2,2.5) to[R, l_=$1\,\Omega$, v^=$v_o$] (4.2,0) -- (0,0);
+\node at (2.1,-0.6) {$\omega \to \infty$: $v_o = v_i$};
+\end{circuitikz}
+\end{sidebyside}
+\caption{例题 \ref{ex:ac-extremes}：上面是原电路；下面左边是很低频率时的样子（C 开路、L 短路），右边是很高频率时的样子（C 短路、L 开路）。}\label{fig:ac-extremes}
+\end{figure}
+\begin{solution}
+(a) 第 1 步。很低频率：C 开路，输入传不过来；L 短路，还把输出直接接地。$v_o = 0$。
+很高频率：C 变成导线，L 断开，$v_o = v_i$。所以是 highpass，$H(0) = 0$，$H(\infty) = 1$。
+
+\begin{circuitsteps}[由高频与低频极限判断滤波器类型]
+\stepframe[原电路]{串联 $1$ F 电容，并联 $1$ H 电感与 $1\ohm$ 负载。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.25) rectangle (6.2,3.65);
+\draw (0,0) to[V, invert, l={$v_i$}] (0,2.6) to[C, l={$1\,\mathrm{F}$}] (2.8,2.6) to[L, l_={$1\,\mathrm{H}$}, *-*] (2.8,0);
+\draw (2.8,2.6) -- (4.8,2.6) to[R, l_={$1\,\Omega$}, v^={$v_o$}] (4.8,0) -- (0,0);
+\node[ngray, font=\small] at (2.4,-0.85) {$H(s) = V_o / V_i$};
+\end{circuitikz}
+\stepframe[$\omega \to 0$ 低频]{低频时 $C$ 开路、$L$ 短路（蓝色），输出直接接地，$v_o = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.25) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.55,2.2) rectangle (2.25,3.4);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.05,0.35) rectangle (3.25,2.02);
+\end{scope}
+\draw (0,0) to[V, invert, l={$v_i$}] (0,2.6);
+\draw[nblue] (0,2.6) -- (0.95,2.6) node[ocirc]{} (1.85,2.6) node[ocirc]{} -- (2.8,2.6);
+\node[nblue, font=\small] at (1.4,3.05) {$C$ open};
+\draw[nblue, very thick] (2.8,2.6) to[short, *-*] (2.8,0);
+\node[nblue, font=\small, anchor=east] at (2.65,1.2) {$L$ short};
+\draw (2.8,2.6) -- (4.8,2.6) to[R, l_={$1\,\Omega$}, v^={$v_o$}] (4.8,0) -- (0,0);
+\node[nblue, font=\small] at (2.4,-0.85) {$\omega \to 0:\;\; v_o = 0 \;\Rightarrow\; H(0) = 0$};
+\end{circuitikz}
+\stepframe[$\omega \to \infty$ 高频]{高频时 $C$ 短路、$L$ 开路（绿色），输入直通负载，$v_o = v_i$（highpass）。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.25) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.55,2.2) rectangle (2.25,3.4);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.05,0.35) rectangle (3.25,2.02);
+\end{scope}
+\draw (0,0) to[V, invert, l={$v_i$}] (0,2.6);
+\draw[ngreen, very thick] (0,2.6) -- (2.8,2.6);
+\node[ngreen, font=\small] at (1.4,3.05) {$C$ short};
+\draw[ngreen] (2.8,2.6) node[circ]{} -- (2.8,1.72) node[ocirc]{} (2.8,0.82) node[ocirc]{} -- (2.8,0) node[circ]{};
+\node[ngreen, font=\small, anchor=east] at (2.65,1.2) {$L$ open};
+\draw (2.8,2.6) -- (4.8,2.6) to[R, l_={$1\,\Omega$}, v^={$v_o$}] (4.8,0) -- (0,0);
+\node[ngreen, font=\small] at (2.4,-0.85) {$\omega \to \infty:\;\; v_o = v_i \;\Rightarrow\; H(\infty) = 1\;\;(\text{highpass})$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(b) 第 2 步：L 并 R：$\frac{s\cdot 1}{s + 1} = \frac{s}{s + 1}$。再和 C（$\frac{1}{s}$）分压：
+\[
+H(s) = \frac{\frac{s}{s+1}}{\frac{1}{s} + \frac{s}{s+1}} = \frac{s^2}{(s + 1) + s^2} = \frac{s^2}{s^2 + s + 1}.
+\]
+（上下同乘 $s(s+1)$。）核对：$s \to 0$ 时 $H \approx s^2 \to 0$；$s \to \infty$ 时 $H \to 1$。和 (a) 一致。
+
+第 3、4 步：代 $s = j1$：$H(j1) = \frac{(j)^2}{(j)^2 + j + 1} = \frac{-1}{j} = j = 1\angle 90^\circ$。
+gain 是 1，输出超前 $90^\circ$。两个元件都在挡低频，所以低频 gain 下降得比一阶电路快一倍（第 \ref{sec:ac-bode-second} 节会看到是 $+40$ dB/decade）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 代 $s = \jw$。代 $s = \omega$ 得到的是实数，phase 全丢了。
+\item 算完一定用两头检查：$H(0)$ 和 $H(\infty)$ 要和“C 开路、L 短路”那张图一致。
+\item 输出端接了负载，负载要算进分压里（上面例题中的 $1\ohm$）。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[Bode 图基础]{Bode 图：分贝、decade 和四种基本因子}\label{sec:ac-bode-basics}
+
+frequency response 横跨好几个数量级（比如 1 到 $10^5$ rad/s），gain 也从很大变到很小。
+\term{Bode plot}（Bode 图）把两者都取对数来画：上面一张是 gain（单位 dB），下面一张是 phase（单位度），横轴都是 log 刻度的 $\omega$。
+
+\paragraph{分贝。}
+gain 换成 \term{decibel}（分贝，dB）：$|H|_{\mathrm{dB}} = 20\log_{10}|H|$。几个要记住的值：
+\begin{center}
+\begin{tabular}{lllllllll}
+\toprule
+$|H|$ & $0.01$ & $0.1$ & $1/\sqrt2$ & $1$ & $\sqrt2$ & $2$ & $10$ & $100$ \\
+\midrule
+dB & $-40$ & $-20$ & $-3.01$ & $0$ & $3.01$ & $6.02$ & $20$ & $40$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+例：$|H| = 50$ 是 $20\log_{10}50 = 33.98$ dB；$-26$ dB 是 $10^{-26/20} = 0.050$。
+
+\paragraph{decade。}
+横轴上频率乘 10 叫一个 \term{decade}。$\omega_1$ 到 $\omega_2$ 之间有 $\log_{10}(\omega_2/\omega_1)$ 个 decade。
+例：$156$ 到 $15\,600$ rad/s 是 2 个 decade；$4$ 到 $20$ 是 $\log_{10}5 = 0.699$ 个 decade。
+直线的斜率用“dB 每 decade”（dB/dec）表示。
+
+\paragraph{为什么取对数。}
+$H$ 一般是好几个 factor（因子）相乘。取对数以后，乘法变加法：
+$20\log_{10}|H_1H_2| = 20\log_{10}|H_1| + 20\log_{10}|H_2|$；而角度本来就是相加：$\angle(H_1H_2) = \angle H_1 + \angle H_2$。
+
+\begin{idea}[Bode gain 是每个 factor 的 dB 直线之和]
+把 $H(s)$ 拆成几个简单的 factor。每个 factor 的 dB gain 都近似是一两段直线。
+\textbf{整个 Bode gain 图就是这些直线上下相加}；phase 图也是每个 factor 的 phase 相加。
+所以只要会画四种基本 factor，就会画所有的 Bode 图。
+\end{idea}
+
+\paragraph{Bode form。}
+先把 $H(s)$ 写成 \term{Bode form}（Bode 形式）：每个 $(s + a)$ 写成 $a(1 + s/a)$，提出来的常数和原来的常数合并成 $K$：
+\[
+H(s) = K\,s^{n}\,\frac{(1 + s/z_1)(1 + s/z_2)\cdots}{(1 + s/p_1)(1 + s/p_2)\cdots}.
+\]
+例：$s + 4 = 4(1 + s/4)$。$a$ 叫 \term{corner frequency}（转折频率，也叫 break frequency）。
+分子里的 $(1 + s/z)$ 是 \term{zero}（零点）factor，分母里的是 \term{pole}（极点）factor。
+这样写的好处：频率很低时每个括号都约等于 1，图从 $Ks^n$ 开始。
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+factor & gain 的直线 & phase \\
+\midrule
+常数 $K$ & 水平线 $20\log_{10}|K|$ & $0^\circ$（$K < 0$ 时 $\pm 180^\circ$） \\
+$s^n$ & 斜率 $20n$ dB/dec，在 $\omega = 1$ 处 0 dB & $n\cdot 90^\circ$ \\
+zero $1 + s/a$ & $a$ 以前 0 dB，$a$ 以后 $+20$ dB/dec & $0 \to +90^\circ$，在 $a$ 处 $+45^\circ$ \\
+pole $\dfrac{1}{1 + s/a}$ & $a$ 以前 0 dB，$a$ 以后 $-20$ dB/dec & $0 \to -90^\circ$，在 $a$ 处 $-45^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{四种基本 factor 的 Bode 直线。$m$ 重的 zero 或 pole：斜率和 phase 都乘 $m$。}\label{tab:ac-factors}
+\end{table}
+
+为什么是这两段直线：$|1 + j\omega/a| = \sqrt{1 + (\omega/a)^2}$。
+$\omega \ll a$ 时它约等于 1，即 0 dB；$\omega \gg a$ 时约等于 $\omega/a$，即 $20\log_{10}(\omega/a)$，
+是一条斜率 $+20$ dB/dec、在 $\omega = a$ 处过 0 dB 的直线。两段直线正好在 $\omega = a$ 相交。
+
+phase 的直线：精确值是 $\arctan(\omega/a)$，在 $a/10$、$a$、$10a$ 分别是 $5.7^\circ$、$45^\circ$、$84.3^\circ$。
+$90^\circ$ 里有大约 $79^\circ$ 是在 $a/10$ 到 $10a$ 这两个 decade 里变完的。所以直线近似规定：
+\hot{phase 从 $a/10$ 开始变，到 $10a$ 结束，每 decade $45^\circ$，在 $a$ 上正好 $45^\circ$}。
+注意 gain 的拐点在 $a$，phase 的拐点在 $a/10$ 和 $10a$，两者不一样。
+
+\paragraph{直线和精确值差多少。}
+以 zero $1 + j\omega/a$ 为例（pole 的数值全部变号）：
+\begin{center}
+\begin{tabular}{llllll}
+\toprule
+$\omega$ & $a/10$ & $a/2$ & $a$ & $2a$ & $10a$ \\
+\midrule
+精确（dB） & $0.04$ & $0.97$ & $3.01$ & $6.99$ & $20.04$ \\
+直线（dB） & $0$ & $0$ & $0$ & $6.02$ & $20$ \\
+差 & $0.04$ & $0.97$ & $3.01$ & $0.97$ & $0.04$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\hot{一个孤立的 corner 上，精确值和直线差 3 dB}（zero 高 3 dB，pole 低 3 dB）；
+离开一个 decade，差别小于 0.05 dB。两个 corner 离得近（不到 10 倍）时，修正量要叠加，不放心就直接代 $s = \jw$ 算。
+
+\begin{example}[一个 pole：直线和精确值]\label{ex:ac-one-pole}
+$H(s) = \dfrac{1}{1 + s/100}$。画出 Bode 图，并在 $\omega = 1, 10, 100, 1000, 10^4$ 比较直线近似和精确值。
+\begin{solution}
+gain 直线：100 以前 0 dB，以后 $-20$ dB/dec（1000 处 $-20$ dB，$10^4$ 处 $-40$ dB）。
+phase 直线：10 以前 $0^\circ$，10 到 1000 每 decade $-45^\circ$（100 处 $-45^\circ$），1000 以后 $-90^\circ$。
+
+精确值：代 $s = \jw$，$|H| = 1/\sqrt{1 + (\omega/100)^2}$，$\angle H = -\arctan(\omega/100)$。例如 $\omega = 1000$：
+$|1 + j10| = 10.05$，$20\log_{10}(1/10.05) = -20.04$ dB；$\angle H = -\arctan 10 = -84.3^\circ$。
+\begin{center}
+\begin{tabular}{llllll}
+\toprule
+$\omega$ & $1$ & $10$ & $100$ & $1000$ & $10^4$ \\
+\midrule
+精确 gain（dB） & $0.00$ & $-0.04$ & $-3.01$ & $-20.04$ & $-40.00$ \\
+直线 gain（dB） & $0$ & $0$ & $0$ & $-20$ & $-40$ \\
+精确 phase & $-0.6^\circ$ & $-5.7^\circ$ & $-45^\circ$ & $-84.3^\circ$ & $-89.4^\circ$ \\
+直线 phase & $0^\circ$ & $0^\circ$ & $-45^\circ$ & $-90^\circ$ & $-90^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+最大的差别：gain 在 corner 上差 3 dB，phase 在 $10$ 和 $1000$ 处差 $5.7^\circ$（图 \ref{fig:ac-one-pole}）。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=1, xmax=1e4, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-45, ymax=6, ytick={-40,-20,0}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(1,0) (100,0) (1e4,-40)};
+\addplot[nblue, thick, domain=0:4, samples=161] ({10^x},{-10*log10(1+(10^x/100)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(100,-3.01)};
+\node[font=\small, anchor=north east] at (axis cs:95,-3.3) {$-3$ dB};
+\node[font=\small, anchor=south west] at (axis cs:800,-16) {$-20$ dB/dec};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-100, ymax=8, ytick={-90,-45,0}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(1,0) (10,0) (1000,-90) (1e4,-90)};
+\addplot[nblue, thick, domain=0:4, samples=161] ({10^x},{-atan(10^x/100)});
+\draw[ngray, densely dotted] (axis cs:10,-100) -- (axis cs:10,8);
+\draw[ngray, densely dotted] (axis cs:1000,-100) -- (axis cs:1000,8);
+\node[font=\small, anchor=south west] at (axis cs:110,-42) {$-45^\circ$/dec};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-one-pole}：$H = 1/(1 + s/100)$。gain 的直线在 $100$ 拐弯；phase 的直线从 $100/10$ 开始、到 $100\times 10$ 结束（灰色点线）。}\label{fig:ac-one-pole}
+\end{figure}
+
+% ======================================================================
+\section[Bode 图步骤]{画 Bode 图的步骤}\label{sec:ac-bode-recipe}
+
+有了四种基本 factor，画任何 Bode 图都是同一套步骤：写成 Bode form，找出所有 corner，从左往右一段一段加斜率。
+不用真的把每条直线都画出来再相加，只要记住“每过一个 corner，斜率改一次”。
+
+\begin{recipe}[Bode 图]
+\begin{enumerate}
+\item \textbf{Bode form}：每个 $(s + a)$ 写成 $a(1 + s/a)$。写出 $K$（dB 值和正负）、$s$ 的次数 $n$（分子每个 $s$ 加 1，分母每个 $s$ 减 1）、所有 corner（zero 还是 pole、几重），从小到大排。电路题先用 impedance 求 $H(s)$。
+\item \textbf{gain 起点}：最低频率时 $H \approx Ks^n$，在 $\omega = 1$ 处是 $20\log_{10}|K|$ dB，斜率 $20n$ dB/dec。
+\item \textbf{gain 每一段}：从左往右，每过一个 zero 斜率加 20，每过一个 pole 减 20（$m$ 重乘 $m$）。每段终点 = 起点 + 斜率 $\times\log_{10}(\omega_2/\omega_1)$。
+\item \textbf{检查 gain}：最后的斜率应该是 $20\times$（分子次数 $-$ 分母次数）。
+\item \textbf{phase 起点和终点}：起点 $n\cdot 90^\circ$；终点（分子次数 $-$ 分母次数）$\times 90^\circ$。$K < 0$ 时两者都加 $180^\circ$。
+\item \textbf{phase 每一段}：每个一阶 factor 在 corner/10 到 corner$\times$10 之间以 $\pm 45^\circ$/dec 变化。把所有这些拐点排好，每段把“正在变”的 factor 的斜率相加。最后必须回到第 5 步的终点。
+\item \textbf{精确值}（需要时）：代 $s = \jw$ 直接算。孤立的 corner 上 gain 差 3 dB、phase 正好 $\pm 45^\circ$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[三个 corner 的 Bode 图]\label{ex:ac-bode3}
+$H(s) = \dfrac{10^4(s + 10)}{(s + 1)(s + 1000)}$。画出 gain 和 phase 的直线近似，并求 $\omega = 10$ 的精确 gain。
+\begin{solution}
+第 1 步：$s + 10 = 10(1 + s/10)$，$s + 1 = 1\cdot(1 + s)$，$s + 1000 = 1000(1 + s/1000)$。所以
+\[
+H(s) = \frac{10^4\cdot 10}{1\cdot 1000}\cdot\frac{1 + s/10}{(1 + s)(1 + s/1000)} = 100\,\frac{1 + s/10}{(1 + s)(1 + s/1000)}.
+\]
+$K = 100$（40 dB，正数），$n = 0$。corner：pole 1，zero 10，pole 1000。
+
+第 2 步：起点是 40 dB 的水平线。
+
+第 3 步：一段一段加：
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+频率段 & 起作用的 factor & 斜率（dB/dec） & 终点 \\
+\midrule
+$\omega < 1$ & $K$ & $0$ & $\omega = 1$：40 dB \\
+1 到 10 & 加上 pole 1 & $-20$ & 1 个 decade，降 20：$\omega = 10$：20 dB \\
+10 到 1000 & 加上 zero 10 & $-20 + 20 = 0$ & $\omega = 1000$：20 dB \\
+$\omega > 1000$ & 加上 pole 1000 & $-20$ & $\omega = 10^4$：0 dB \\
+\bottomrule
+\end{tabular}
+\end{center}
+第 4 步：分子 1 次，分母 2 次，最后斜率应为 $20\times(1 - 2) = -20$。对。
+也可以看高频：$H \approx \frac{10^4 s}{s\cdot s} = \frac{10^4}{s}$，在 $\omega = 10^4$ 处正好 0 dB。
+
+第 5 步：$K > 0$，$n = 0$，起点 $0^\circ$；终点 $(1 - 2)\times 90^\circ = -90^\circ$。
+
+第 6 步：pole 1 在 0.1 到 10 变；zero 10 在 1 到 100 变；pole 1000 在 100 到 $10^4$ 变。拐点排好：0.1、1、10、100、$10^4$。
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+频率段 & 正在变的 factor & 斜率（每 dec） & 终点 \\
+\midrule
+0.1 到 1 & pole 1 & $-45^\circ$ & $\omega = 1$：$-45^\circ$ \\
+1 到 10 & pole 1、zero 10 & $-45^\circ + 45^\circ = 0$ & $\omega = 10$：$-45^\circ$ \\
+10 到 100 & zero 10 & $+45^\circ$ & $\omega = 100$：$0^\circ$ \\
+100 到 $10^4$ & pole 1000 & $-45^\circ$ & $\omega = 10^4$：$-90^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+终点 $-90^\circ$，和第 5 步一致。
+
+第 7 步：代 $s = j10$：
+\[
+|H(j10)| = \frac{10^4\,|10 + j10|}{|1 + j10|\,|1000 + j10|} = \frac{10^4\times 14.14}{10.05\times 1000.05} = 14.07,
+\]
+即 $22.97$ dB。直线是 20 dB，多出来的 $2.97$ dB 主要来自 zero 10 在自己的 corner 上的 $+3.01$ dB（pole 1 离一个 decade，只扣 0.04 dB）。
+图 \ref{fig:ac-bode3} 画出了每个 factor 自己的直线和它们的和。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=10.5cm, height=5.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1e5, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-60, ymax=62, ytick={-40,-20,0,20,40}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[ngreen, thin] coordinates {(0.01,40) (1e5,40)};
+\addplot[norange, thin] coordinates {(0.01,0) (1,0) (1e5,-100)};
+\addplot[npurple, thin] coordinates {(0.01,0) (10,0) (1e5,80)};
+\addplot[ngray, thin] coordinates {(0.01,0) (1000,0) (1e5,-40)};
+\addplot[nred, dashed, very thick] coordinates {(0.01,40) (1,40) (10,20) (1000,20) (1e5,-20)};
+\addplot[nblue, thick, domain=-2:5, samples=181] ({10^x},{80 + 10*log10(100+10^(2*x)) - 10*log10(1+10^(2*x)) - 10*log10(1e6+10^(2*x))});
+\node[ngreen, font=\scriptsize, anchor=south west] at (axis cs:0.012,40) {$K$};
+\node[norange, font=\scriptsize, anchor=north east] at (axis cs:100,-41) {pole $1$};
+\node[npurple, font=\scriptsize, anchor=south east] at (axis cs:3000,50) {zero $10$};
+\node[ngray, font=\scriptsize, anchor=north east] at (axis cs:3e4,-30) {pole $1000$};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-100, ymax=100, ytick={-90,-45,0,45,90}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[norange, thin] coordinates {(0.01,0) (0.1,0) (10,-90) (1e5,-90)};
+\addplot[npurple, thin] coordinates {(0.01,0) (1,0) (100,90) (1e5,90)};
+\addplot[ngray, thin] coordinates {(0.01,0) (100,0) (1e4,-90) (1e5,-90)};
+\addplot[nred, dashed, very thick] coordinates {(0.01,0) (0.1,0) (1,-45) (10,-45) (100,0) (1e4,-90) (1e5,-90)};
+\addplot[nblue, thick, domain=-2:5, samples=181] ({10^x},{atan(10^x/10) - atan(10^x) - atan(10^x/1000)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-bode3}。细线是每个 factor 自己的直线：绿色 $K = 100$，橙色 pole 1，紫色 zero 10，灰色 pole 1000。红色虚线是它们的和（直线近似），蓝色是精确曲线。}\label{fig:ac-bode3}
+\end{figure}
+
+\begin{example}[origin 上的 pole 和负号]\label{ex:ac-bode-neg}
+$H(s) = \dfrac{-1000}{s(s + 50)}$。画出 gain 和 phase 的直线近似，并求 $\omega = 50$ 的精确值。
+\begin{solution}
+第 1 步：$s + 50 = 50(1 + s/50)$，$H = \dfrac{-20}{s\,(1 + s/50)}$。$K = -20$（$20\log_{10}20 = 26.02$ dB，负数），$n = -1$，pole 50。
+
+第 2 步：低频 $H \approx -20/s$：在 $\omega = 1$ 处 26.02 dB，斜率 $-20$ dB/dec。负号不改变 dB。
+
+第 3 步：1 到 50：$26.02 - 20\log_{10}50 = 26.02 - 33.98 = -7.96$ dB。50 以后斜率 $-40$：$\omega = 500$ 处 $-47.96$ dB。
+
+第 4 步：分子 0 次、分母 2 次，最后斜率 $-40$。对。
+
+第 5 步：起点 $-20/s$：负号 $180^\circ$，$1/s$ 是 $-90^\circ$，合计 $90^\circ$。终点 $\frac{-1000}{s^2}$：$180^\circ - 180^\circ = 0^\circ$。中间只有一个 pole，往下走 $90^\circ$，对得上。
+
+第 6 步：pole 50 在 5 到 500 之间每 decade $-45^\circ$：5 以前 $90^\circ$，50 处 $45^\circ$，500 以后 $0^\circ$。
+
+第 7 步：$|H(j50)| = \frac{20}{50\,|1 + j|} = \frac{20}{70.71} = 0.283$，即 $-10.97$ dB（直线是 $-7.96$ dB，差 3 dB）。
+phase：$180^\circ - 90^\circ - 45^\circ = 45^\circ$。图 \ref{fig:ac-bode-neg}。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e4, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-105, ymax=50, ytick={-80,-40,0,40}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(0.1,46.02) (50,-7.96) (1e4,-100)};
+\addplot[nblue, thick, domain=-1:4, samples=161] ({10^x},{26.02 - 20*x - 10*log10(1+(10^x/50)^2)});
+\node[font=\scriptsize, anchor=south west] at (axis cs:2,22) {$-20$ dB/dec};
+\node[font=\scriptsize, anchor=south west] at (axis cs:600,-50) {$-40$ dB/dec};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-10, ymax=100, ytick={0,45,90}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.1,90) (5,90) (500,0) (1e4,0)};
+\addplot[nblue, thick, domain=-1:4, samples=161] ({10^x},{90 - atan(10^x/50)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-bode-neg}：$H = -1000/(s(s + 50))$。负号让 phase 从 $90^\circ$（而不是 $-90^\circ$）开始。}\label{fig:ac-bode-neg}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 精确值代 $s = \jw$：$|1 + j| = \sqrt2 = 1.414$，不是 2。
+\item phase 的直线跨\hot{两个} decade（corner/10 到 corner$\times$10），不是一个。
+\item 负号：gain 不变，phase 加 $180^\circ$。$+180^\circ$ 和 $-180^\circ$ 是同一个角，整张图选一种写法就行。
+\item corner 的单位：$R = 100\ohm$、$L = 10$ mH 的 $R/L = 100/0.01 = 10^4$ rad/s，不是 1000。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[二阶因子]{二阶因子：复数极点对、Q 和峰}\label{sec:ac-bode-second}
+
+分母里有 $s^2 + bs + c$ 而且拆不成两个实数 pole 时，要用二阶 factor。先把它对照\textbf{标准形式}写好：
+\[
+s^2 + \frac{\omega_0}{Q}s + \omega_0^2 = s^2 + 2\zeta\omega_0 s + \omega_0^2,
+\qquad
+\frac{\omega_0^2}{s^2 + \frac{\omega_0}{Q}s + \omega_0^2} = \frac{1}{1 + \frac{s}{Q\omega_0} + \left(\frac{s}{\omega_0}\right)^2}.
+\]
+\begin{itemize}
+\item $\omega_0 = \sqrt{c}$ 是 \term{natural frequency}（自然频率），也就是这一对 factor 的 corner。
+\item $Q = \omega_0/b$ 是 \term{quality factor}（品质因数）；第 8 章用的 damping ratio $\zeta$（阻尼比）和它的关系是 $\zeta = \frac{1}{2Q}$。
+\end{itemize}
+例：$s^2 + 25s + 10^4$：$\omega_0 = \sqrt{10^4} = 100$ rad/s，$Q = 100/25 = 4$，$\zeta = 0.125$。
+\textbf{只要写成标准形式，$\omega_0$ 和 $Q$ 直接读出来}；后面谐振、带宽、滤波器设计的所有公式都从这里来。
+
+\paragraph{pole 在哪里。}
+解 $s^2 + \frac{\omega_0}{Q}s + \omega_0^2 = 0$：
+$s = -\frac{\omega_0}{2Q} \pm j\omega_0\sqrt{1 - \frac{1}{4Q^2}}$（$Q > \frac12$ 时）。
+两个 pole 到原点的距离都是 $\omega_0$：\textbf{它们在半径 $\omega_0$ 的圆上}。
+$Q$ 越大，pole 越靠近虚轴。设 pole 和负实轴的夹角是 $\theta$，则 $\cos\theta = \frac{1}{2Q}$，即 $Q = \frac{1}{2\cos\theta}$。
+$Q \le \frac12$ 时 pole 是实数，factor 可以拆成两个一阶 pole，例如 $s^2 + 200s + 10^4 = (s + 100)^2$（$Q = 0.5$）。
+
+\paragraph{Bode 图。}
+\begin{itemize}
+\item gain 直线：$\omega_0$ 以前 0 dB，以后 $-40$ dB/dec（两个 pole 一起拐弯）。
+\item \hot{精确 gain 在 $\omega_0$ 处是 $20\log_{10}Q$}：代 $s = j\omega_0$，分母 $1 + j/Q - 1 = j/Q$，所以 factor $= -jQ$。$Q = 4$：$+12$ dB；$Q = 1/\sqrt2$：$-3$ dB；$Q = 0.5$：$-6$ dB（两个重合的实数 pole，每个 $-3$ dB）。
+\item phase：从 $0^\circ$ 到 $-180^\circ$，\hot{在 $\omega_0$ 正好 $-90^\circ$}。$Q$ 越大转得越陡。二阶 factor 的 phase 一般只画精确曲线，手画时算 $\omega_0/2$、$\omega_0$、$2\omega_0$ 三个点就够了。
+\item 峰：$Q > 1/\sqrt2$ 时 gain 有一个高于 0 dB 的峰，峰在 $\omega_0\sqrt{1 - \frac{1}{2Q^2}}$，高度 $\frac{Q}{\sqrt{1 - 1/(4Q^2)}}$。$Q$ 大时峰就在 $\omega_0$，高度约 $Q$。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.6cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=10, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-42, ymax=16, ytick={-40,-20,0,12}, xticklabels={}, ylabel={gain (dB)}, legend style={at={(axis description cs:1.03,1)}, anchor=north west, font=\scriptsize}, legend cell align=left]
+\addplot[nred, dashed, thick, forget plot] coordinates {(0.1,0) (1,0) (10,-40)};
+\addplot[ngray, thick, domain=-1:1, samples=161] ({10^x},{-10*log10((1-10^(2*x))^2 + (10^x/0.5)^2)});
+\addplot[ngreen, thick, domain=-1:1, samples=161] ({10^x},{-10*log10((1-10^(2*x))^2 + (10^x/0.7071)^2)});
+\addplot[norange, thick, domain=-1:1, samples=161] ({10^x},{-10*log10((1-10^(2*x))^2 + (10^x/1)^2)});
+\addplot[npurple, thick, domain=-1:1, samples=161] ({10^x},{-10*log10((1-10^(2*x))^2 + (10^x/2)^2)});
+\addplot[nblue, thick, domain=-1:1, samples=241] ({10^x},{-10*log10((1-10^(2*x))^2 + (10^x/4)^2)});
+\legend{$Q=0.5$, $Q=0.707$, $Q=1$, $Q=2$, $Q=4$}
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-190, ymax=10, ytick={-180,-135,-90,-45,0}, xlabel={$\omega/\omega_0$}, ylabel={phase (deg)}]
+\addplot[ngray, thick, domain=-1:1, samples=161] ({10^x},{-atan2(10^x/0.5, 1-10^(2*x))});
+\addplot[ngreen, thick, domain=-1:1, samples=161] ({10^x},{-atan2(10^x/0.7071, 1-10^(2*x))});
+\addplot[norange, thick, domain=-1:1, samples=161] ({10^x},{-atan2(10^x/1, 1-10^(2*x))});
+\addplot[npurple, thick, domain=-1:1, samples=161] ({10^x},{-atan2(10^x/2, 1-10^(2*x))});
+\addplot[nblue, thick, domain=-1:1, samples=241] ({10^x},{-atan2(10^x/4, 1-10^(2*x))});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{二阶 pole factor $\dfrac{1}{1 + \frac{s}{Q\omega_0} + (s/\omega_0)^2}$，横轴是 $\omega/\omega_0$。$\omega_0$ 处 gain 等于 $20\log_{10}Q$（$Q = 4$ 时 12 dB），phase 都是 $-90^\circ$；$Q$ 越大，峰越高、phase 转得越陡。红色虚线是共同的直线近似。}\label{fig:ac-qfamily}
+\end{figure}
+
+\begin{recipe}[二阶 factor 的 Bode 图]
+\begin{enumerate}
+\item 对照 $s^2 + \frac{\omega_0}{Q}s + \omega_0^2$ 读出 $\omega_0$（常数项开平方）和 $Q = \omega_0/b$（$b$ 是 $s$ 的系数）。$Q \le \frac12$ 就拆成两个实数 pole，按上一节做。
+\item gain 直线：$\omega_0$ 以前 0 dB，以后 $-40$ dB/dec（二阶 zero 是 $+40$）。
+\item 在 $\omega_0$ 处标出精确值：比直线高 $20\log_{10}Q$ dB。
+\item phase：$\omega_0$ 处 $-90^\circ$（二阶 zero 是 $+90^\circ$），两边分别趋向 $0^\circ$ 和 $-180^\circ$；需要时算 $\omega_0/2$ 和 $2\omega_0$ 两个点。
+\item 和其他 factor 一起画时，二阶 factor 就是“在 $\omega_0$ 处斜率改 $\mp 40$ 的一个 corner”，按上一节的步骤相加。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[有峰的二阶 lowpass]\label{ex:ac-second}
+$H(s) = \dfrac{10^4}{s^2 + 25s + 10^4}$。求 $\omega_0$、$Q$，画出 Bode 图，并求 $\omega = 50, 100, 200$ rad/s 的精确 gain 和 phase。
+\begin{solution}
+第 1 步：$\omega_0 = \sqrt{10^4} = 100$ rad/s，$Q = 100/25 = 4$。$Q > \frac12$，是一对复数 pole。
+
+第 2 步：直线：100 以前 0 dB，以后 $-40$ dB/dec（$\omega = 1000$ 处 $-40$ dB）。
+
+第 3 步：$\omega_0$ 处精确值 $20\log_{10}4 = 12.04$ dB。
+
+第 4 步：令 $r = \omega/\omega_0$，代 $s = \jw$：$H = \dfrac{1}{1 - r^2 + jr/Q}$。
+\begin{itemize}
+\item $\omega = 50$（$r = 0.5$）：分母 $0.75 + j0.125$，长度 $0.760$，gain $1/0.760 = 1.315$，即 $+2.38$ dB；phase $-\arctan\frac{0.125}{0.75} = -9.46^\circ$。
+\item $\omega = 100$（$r = 1$）：$H = \frac{1}{j/4} = -j4$：$12.04$ dB，$-90^\circ$。
+\item $\omega = 200$（$r = 2$）：分母 $-3 + j0.5$，长度 $3.041$，gain $0.329$，即 $-9.66$ dB。分母在第二象限，角度 $180^\circ - 9.46^\circ = 170.54^\circ$，phase $-170.54^\circ$。
+\end{itemize}
+真正的峰在 $\omega_0\sqrt{1 - 1/32} = 98.4$ rad/s，高度 $12.11$ dB，和 $\omega_0$ 处几乎一样。图 \ref{fig:ac-second}。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=1, xmax=1e4, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-85, ymax=20, ytick={-80,-60,-40,-20,0,12}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(1,0) (100,0) (1e4,-80)};
+\addplot[nblue, thick, domain=0:4, samples=321] ({10^x},{-10*log10((1-(10^x/100)^2)^2 + (10^x/400)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(50,2.38) (100,12.04) (200,-9.66)};
+\node[font=\scriptsize, anchor=west] at (axis cs:115,12.5) {$12.04$ dB $= 20\log_{10}4$};
+\node[font=\scriptsize, anchor=south west] at (axis cs:1200,-40) {$-40$ dB/dec};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-190, ymax=10, ytick={-180,-90,0}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nblue, thick, domain=0:4, samples=321] ({10^x},{-atan2(10^x/400, 1-(10^x/100)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(50,-9.46) (100,-90) (200,-170.54)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-second}：$\omega_0 = 100$、$Q = 4$。点是解答里算的三个精确值。}\label{fig:ac-second}
+\end{figure}
+
+\begin{deeper}[峰的位置和高度（Davis 12.5-6）]
+令 $r = \omega/\omega_0$，$|H|^2 = \dfrac{1}{(1 - r^2)^2 + r^2/Q^2}$。求 $|H|$ 的最大值就是求分母 $f(r^2)$ 的最小值。
+把 $x = r^2$ 当变量：$f = (1 - x)^2 + x/Q^2$，$f'(x) = -2(1 - x) + 1/Q^2 = 0$，得 $x = 1 - \frac{1}{2Q^2}$。
+它必须大于 0，所以只有 $Q > 1/\sqrt2$ 时才有峰。代回去：$f = \frac{1}{4Q^4} + \frac{1}{Q^2} - \frac{1}{2Q^4} = \frac{1}{Q^2}\bigl(1 - \frac{1}{4Q^2}\bigr)$，
+峰高 $\frac{1}{\sqrt f} = \frac{Q}{\sqrt{1 - 1/(4Q^2)}}$。$Q = 1/\sqrt2$ 正好是“刚好没有峰”的分界：第 \ref{sec:ac-butterworth} 节的 Butterworth 就用这个值。
+\end{deeper}
+
+% ======================================================================
+\section[从 Bode 图读 H(s)]{反过来：从 Bode 图读出 $H(s)$}\label{sec:ac-bode-reading}
+
+Bode 图的直线近似带着 $H(s)$ 的全部信息：起始斜率给出 $s^n$，每个拐弯给出一个 corner，拐弯的方向说明是 zero 还是 pole。
+
+\begin{recipe}[从 gain 直线图读 $H(s)$]
+\begin{enumerate}
+\item 最左边的斜率是 $20n$ dB/dec：得到 $s^n$（$n$ 为负就是 $1/s^{|n|}$）。
+\item 定 $K$：$n = 0$ 时最左边的 dB 值就是 $20\log_{10}|K|$；$n \ne 0$ 时把最左边那条斜线延长到 $\omega = 1$，读那里的 dB 值。
+\item 每个拐弯：斜率加 20 是一个 zero，减 20 是一个 pole；改 40 是两重，或者一对复数 pole（zero）。
+\item 改 40 的地方如果精确曲线有峰（或凹下去），是复数的一对：峰比直线交点高 $20\log_{10}Q$，由此读出 $Q$。
+\item 写出 $H = Ks^n\prod(1 + s/a)^{\pm 1}\times$（二阶 factor），用低频的 phase 定 $K$ 的正负，再验算一两个点。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[读一张带峰的 Bode 图]\label{ex:ac-read}
+图 \ref{fig:ac-read} 是某个 $H(s)$ 的 gain（红色虚线是直线近似，蓝色是精确曲线；$\omega = 10^4$ 处精确曲线比直线高 6 dB）。
+低频时 phase 是 $+90^\circ$。写出 $H(s)$。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=9.5cm, height=4.6cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=1, xmax=1e5, ymin=-28, ymax=32, ytick={-20,0,20,26}, xlabel={$\omega$}, ylabel={gain (dB)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}]
+\addplot[nred, dashed, thick] coordinates {(1,-20) (100,20) (1e4,20) (1e5,-20)};
+\addplot[nblue, thick, domain=0:5, samples=321] ({10^x},{20*x - 20 - 10*log10(1+(10^x/100)^2) - 10*log10((1-(10^x/1e4)^2)^2 + (10^x/2e4)^2)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-read} 给出的 gain 图。}\label{fig:ac-read}
+\end{figure}
+\begin{solution}
+第 1 步：最左边斜率 $+20$ dB/dec：$n = 1$，有一个 $s$。
+
+第 2 步：这条线在 $\omega = 1$ 处是 $-20$ dB，所以 $|K| = 10^{-20/20} = 0.1$；低频 phase $+90^\circ$ 正好是 $+s$ 的角度，$K = +0.1$。低频 $H \approx 0.1s = s/10$。
+
+第 3 步：$\omega = 100$ 处斜率从 $+20$ 变成 0，减 20：pole 在 100。
+检查：$s/10$ 在 $\omega = 100$ 处是 $20\log_{10}10 = 20$ dB，和图上的平台一致。
+$\omega = 10^4$ 处斜率从 0 变成 $-40$：二阶 pole，$\omega_0 = 10^4$。
+
+第 4 步：精确曲线在 $\omega_0$ 处比直线高 6 dB：$20\log_{10}Q = 6$，$Q = 10^{0.3} \approx 2$。
+
+第 5 步：
+\[
+H(s) = \frac{s/10}{\bigl(1 + \frac{s}{100}\bigr)\Bigl(1 + \frac{s}{2\times 10^4} + \frac{s^2}{10^8}\Bigr)} = \frac{10^9\,s}{(s + 100)(s^2 + 5000s + 10^8)}.
+\]
+（后一种写法：上下同乘 $100\times 10^8$；$\frac{s}{2\times 10^4}\times 10^8 = 5000s$，所以 $\omega_0/Q = 5000$。）
+验算：$\omega = 10^4$ 时 $|s/10| = 1000$，$|1 + j100| = 100.0$，二阶 factor 贡献 $Q = 2$：$|H| = \frac{1000}{100}\times 2 = 20$，即 26.0 dB。对。
+phase 从 $+90^\circ$ 开始，经过 pole 100 降到 $0^\circ$，再经过二阶 pole 在 $10^4$ 附近较快地降到 $-180^\circ$（图 \ref{fig:ac-read-ph}）。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=1, xmax=1e5, ymin=-190, ymax=100, ytick={-180,-90,0,90}, xlabel={$\omega$}, ylabel={phase (deg)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}]
+\addplot[nred, dashed, thick] coordinates {(1,90) (10,90) (1000,0) (1e4,0)};
+\addplot[nred, dashed, thick] coordinates {(1e4,-180) (1e5,-180)};
+\addplot[nblue, thick, domain=0:5, samples=321] ({10^x},{90 - atan(10^x/100) - atan2(10^x/2e4, 1-(10^x/1e4)^2)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-read} 的 phase：一阶 pole 100 用直线近似（10 到 1000）；二阶 pole 的直线近似在 $10^4$ 处直接跳下 $180^\circ$，精确曲线在 $10^4$ 处正好走了一半（$-90^\circ$）。}\label{fig:ac-read-ph}
+\end{figure}
+
+% ======================================================================
+\section[滤波器的标准形式]{滤波器的种类和标准形式}\label{sec:ac-filters}
+
+\term{filter}（滤波器）是一个故意让 gain 随频率变化的电路：一些频率通过，另一些频率被挡住。
+gain 接近最大值的那段频率叫 \term{passband}（通带），gain 很小的那段叫 \term{stopband}（阻带）。
+例如收音机的调谐电路只让一个电台的频率通过，其他电台都在 stopband 里。
+
+按 passband 的位置，常见的有四种：
+\begin{itemize}
+\item \term{lowpass}（低通，LP）：低频通过，高频挡住。
+\item \term{highpass}（高通，HP）：高频通过，低频挡住。
+\item \term{bandpass}（带通，BP）：只让 $\omega_0$ 附近的一段通过，两头都挡住。
+\item \term{bandstop}（带阻），又叫 \term{notch}（陷波）：只挡住 $\omega_0$ 附近的一段，两头都通过。
+\end{itemize}
+
+\paragraph{用两头判断类型。}
+直接由电路的直流和高频极限读出 $H(0)$ 与 $H(\infty)$，即可按表 \ref{tab:ac-filter-types} 区分常见滤波器：
+
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+类型 & $H(0)$ & $H(\infty)$ & 中间 \\
+\midrule
+lowpass & 不为 0 & 0 & 单调下降（或先有一个峰） \\
+highpass & 0 & 不为 0 & 单调上升（或先有一个峰） \\
+bandpass & 0 & 0 & 在 $\omega_0$ 处最大 \\
+notch & 不为 0 & 不为 0 & 在 $\omega_0$ 处等于 0 \\
+\bottomrule
+\end{tabular}
+\caption{用两头的值判断滤波器类型。}\label{tab:ac-filter-types}
+\end{table}
+
+两头都不为 0 时还要看中间：有一个频率让 gain 变成 0 才是 notch。
+如果中间只是从一个平台换到另一个平台，那不是 notch，见练习 \ref{prob:ac-pset8-p2}。
+
+\subsection{一阶和二阶的标准形式}
+
+一阶 filter 的分母是 $1 + s/\omega_c$。$\omega_c$ 是 corner，也就是 cutoff（gain 比平台低 3 dB 的地方）：
+\[
+\text{LP: } H = \frac{K}{1 + s/\omega_c},
+\qquad
+\text{HP: } H = \frac{K\,s/\omega_c}{1 + s/\omega_c}.
+\]
+例如第 \ref{sec:ac-freq-response} 节的 RC lowpass：$K = 1$，$\omega_c = 1/(RC) = 1000$ rad/s。
+
+二阶 filter 的分母都写成同一个 \term{standard form}（标准形式）：
+\[
+D(s) = s^2 + \frac{\omega_0}{Q}s + \omega_0^2 .
+\]
+第 \ref{sec:ac-bode-second} 节已经见过它：$\omega_0$ 是 pole 到原点的距离，$Q$ 决定峰有多高。
+\hot{分母决定 $\omega_0$ 和 $Q$，分子决定类型}。四种类型的分子如下：
+
+\begin{table}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+类型 & $H(s)$ & $H(0)$ & $|H(\jw_0)|$ & $H(\infty)$ \\
+\midrule
+lowpass & $K\omega_0^2/D(s)$ & $K$ & $KQ$ & 0 \\
+highpass & $Ks^2/D(s)$ & 0 & $KQ$ & $K$ \\
+bandpass & $K(\omega_0/Q)\,s/D(s)$ & 0 & $K$ & 0 \\
+notch & $K(s^2 + \omega_0^2)/D(s)$ & $K$ & 0 & $K$ \\
+\bottomrule
+\end{tabular}
+\caption{二阶 filter 的标准形式，$D(s) = s^2 + (\omega_0/Q)s + \omega_0^2$。}\label{tab:ac-second-order}
+\end{table}
+
+表里 $|H(\jw_0)|$ 那一列是这样来的：代 $s = \jw_0$，分母里 $s^2 + \omega_0^2 = 0$，只剩 $D(\jw_0) = j\omega_0^2/Q$。
+\begin{itemize}
+\item lowpass：$\dfrac{K\omega_0^2}{j\omega_0^2/Q} = -jKQ$，大小 $KQ$。
+\item bandpass：$\dfrac{K(\omega_0/Q)(\jw_0)}{j\omega_0^2/Q} = K$，正好是最大值，phase 为 0。
+\item notch：分子 $(\jw_0)^2 + \omega_0^2 = 0$，所以 gain 为 0。
+\end{itemize}
+notch 的分子 $s^2 + \omega_0^2$ 在 $s = \pm\jw_0$ 有两个 zero，正好在 $\jw$ 轴上，所以那个频率完全通不过。
+
+\subsection{LC 组合：随频率变化的开关}
+
+用 L 和 C 做 filter 时，把 L、C 的组合看成随频率开、关的开关最快。
+串联 LC 的 impedance 是 $j(\omega L - \frac{1}{\omega C})$，在 $\omega_0 = 1/\sqrt{LC}$ 处等于 0；
+并联 LC 的 admittance 是 $j(\omega C - \frac{1}{\omega L})$，也在 $\omega_0$ 处等于 0。
+
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+组合 & 很低频率 & $\omega_0 = 1/\sqrt{LC}$ & 很高频率 \\
+\midrule
+L 单独 & 短路 & 无 & 开路 \\
+C 单独 & 开路 & 无 & 短路 \\
+串联 LC & 开路（C） & 短路 & 开路（L） \\
+并联 LC & 短路（L） & 开路 & 短路（C） \\
+\bottomrule
+\end{tabular}
+\caption{L、C 和 LC 组合在不同频率下的样子。}\label{tab:ac-lc-switch}
+\end{table}
+
+例如：在信号的主路上串一个串联 LC，再在输出和地之间接一个并联 LC，就只有 $\omega_0$ 附近能通过，是 bandpass（练习 \ref{prob:ac-pset8-p4}）。
+
+\begin{recipe}[判断 filter 类型并读出参数]
+\begin{enumerate}
+\item 用 impedance 和 divider 求出 $H(s)$。
+\item 令 $s \to 0$ 和 $s \to \infty$（或者画低频、高频的等效电路），按表 \ref{tab:ac-filter-types} 定类型。
+\item 把分母整理成 $1 + s/\omega_c$ 或 $s^2 + (\omega_0/Q)s + \omega_0^2$，读出 $\omega_c$ 或 $\omega_0$、$Q$。
+\item 和表 \ref{tab:ac-second-order} 的分子对照，读出 $K$。
+\item 代 $s = \jw_0$ 验算一个值（lowpass 是 $KQ$，bandpass 是 $K$，notch 是 0）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一个串联 RLC，四个输出]\label{ex:ac-four-outputs}
+图 \ref{fig:ac-four-outputs} 的串联 RLC 中 $R = 2\ohm$，$L = 1$ H，$C = \frac14$ F。
+分别把 $v_C$、$v_R$、$v_L$ 和 $v_L + v_C$（L 和 C 两个合起来的电压）当作输出，
+求四个 $H(s)$，判断类型，读出 $\omega_0$、$Q$、$K$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.6) to[R, l=$2\,\Omega$, v_=$v_R$, i>^=$i$] (2.8,2.6) to[L, l=$1\,\mathrm{H}$, v_=$v_L$] (5.6,2.6) to[C, l_={$\frac14\,\mathrm{F}$}, v^=$v_C$] (5.6,0) -- (0,0);
+\end{circuitikz}
+\caption{例题 \ref{ex:ac-four-outputs} 的串联 RLC。四个输出用的是同一个电路、同一个电流 $i$。}\label{fig:ac-four-outputs}
+\end{figure}
+\begin{solution}
+第 1 步：总 impedance $Z = R + sL + \frac{1}{sC} = 2 + s + \frac4s$。每个输出都是分压：输出 impedance ÷ $Z$。
+先把 $Z$ 通分：$Z = \dfrac{s^2 + 2s + 4}{s}$。记 $D(s) = s^2 + 2s + 4$。
+\[
+H_C = \frac{4/s}{D/s} = \frac{4}{D},\quad
+H_R = \frac{2}{D/s} = \frac{2s}{D},\quad
+H_L = \frac{s}{D/s} = \frac{s^2}{D},\quad
+H_{LC} = \frac{s + 4/s}{D/s} = \frac{s^2 + 4}{D}.
+\]
+
+第 2 步：两头。
+\begin{itemize}
+\item $H_C$：$H(0) = 1$，$H(\infty) = 0$，lowpass。电路上看：直流时 C 开路，电流为 0，$v_s$ 全加在 C 上。
+\item $H_R$：两头都是 0，bandpass。
+\item $H_L$：$H(0) = 0$，$H(\infty) = 1$，highpass。
+\item $H_{LC}$：两头都是 1，而 $s = \pm j2$ 让分子为 0，notch。
+\end{itemize}
+
+第 3 步：$D = s^2 + 2s + 4$：$\omega_0^2 = 4$，$\omega_0 = 2$ rad/s；$\omega_0/Q = 2$，$Q = 1$。四个输出共用这一组。
+
+第 4 步：和表 \ref{tab:ac-second-order} 对照：$H_C = \frac{1\cdot 4}{D}$，$K = 1$；
+$H_R = \frac{1\cdot(2/1)s}{D}$，$K = 1$；$H_L$ 和 $H_{LC}$ 也都是 $K = 1$。
+
+第 5 步：$\omega = 2$ 时 $D(j2) = -4 + j4 + 4 = j4$。
+$|H_C| = 4/4 = 1 = KQ$，$H_R = j4/j4 = 1$，$|H_L| = |{-4}|/4 = 1$，$H_{LC} = 0$。都对。
+
+图 \ref{fig:ac-four-curves} 是四条 gain 曲线。$Q = 1$ 比 $1/\sqrt2$ 大一点，所以 lowpass 和 highpass 各有一个小峰（$1.155$，即 $1.25$ dB）。
+还有一个检查：$H_C + H_R + H_L = \frac{4 + 2s + s^2}{D} = 1$。这就是 KVL：三个元件的电压加起来等于 $v_s$。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=8.5cm, height=5.5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=40, ymin=-40, ymax=6, ytick={-40,-30,-20,-10,0}, xlabel={$\omega$}, ylabel={gain (dB)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}, legend pos=outer north east, legend style={font=\scriptsize}]
+\addplot[nblue, thick, domain=-1:1.61, samples=241] ({10^x},{20*log10(4) - 10*log10((4-(10^x)^2)^2 + 4*(10^x)^2)});
+\addlegendentry{$v_C$ (LP)}
+\addplot[ngreen, thick, domain=-1:1.61, samples=241] ({10^x},{20*log10(2*10^x) - 10*log10((4-(10^x)^2)^2 + 4*(10^x)^2)});
+\addlegendentry{$v_R$ (BP)}
+\addplot[norange, thick, domain=-1:1.61, samples=241] ({10^x},{20*log10((10^x)^2) - 10*log10((4-(10^x)^2)^2 + 4*(10^x)^2)});
+\addlegendentry{$v_L$ (HP)}
+\addplot[npurple, thick, domain=-1:1.61, samples=481] ({10^x},{10*log10((4-(10^x)^2)^2 + 1e-9) - 10*log10((4-(10^x)^2)^2 + 4*(10^x)^2)});
+\addlegendentry{$v_L + v_C$ (notch)}
+\draw[ngray, densely dashed] (axis cs:2,-40) -- (axis cs:2,6);
+\node[font=\scriptsize, anchor=west] at (axis cs:2.1,-25) {$\omega_0 = 2$};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-four-outputs} 的四条 gain 曲线（都是精确值）。在 $\omega_0 = 2$ 处，LP、BP、HP 的 gain 都是 1（0 dB），notch 的 gain 是 0（向下到 $-\infty$）。}\label{fig:ac-four-curves}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 二阶 lowpass 的 $-3$ dB 频率一般\hot{不是} $\omega_0$。只有 $Q = 1/\sqrt2$ 时才正好是（第 \ref{sec:ac-butterworth} 节）。$\omega_0$ 是 phase 等于 $-90^\circ$ 的频率。
+\item 判断 notch 不能只看两头：两头都不为 0 的电路很多，要在中间找到让分子为 0 的 $\jw$。
+\item 读 $Q$ 时分母要先化成 $s^2$ 的系数为 1。例如 $4s^2 + 2s + 16$ 先除以 4 得 $s^2 + 0.5s + 4$，$\omega_0 = 2$，$Q = 2/0.5 = 4$。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[谐振]{谐振：串联和并联 RLC}\label{sec:ac-resonance}
+
+一个含 L 和 C 的电路，在某个频率下 L 和 C 的 reactance 正好抵消，从外面看 impedance 是纯实数。
+这叫 \term{resonance}（谐振），这个频率叫 \term{resonant frequency}（谐振频率）$\omega_0$。
+例如上一节的串联 RLC：$Z = 2 + j(\omega - 4/\omega)$，在 $\omega = 2$ 时虚部为 0，$Z = 2\ohm$。
+
+把 impedance 或 admittance 整理成标准形式 $s^2 + (\omega_0/Q)s + \omega_0^2$ 后，$\omega_0$、$Q$、bandwidth 和 half-power frequency 都可以直接读出。
+
+\subsection{串联 RLC}
+
+电压源 $v_s$ 驱动串联的 R、L、C（图 \ref{fig:ac-series-res}）。电流 $\ph{I} = Y\ph{V}_s$，其中
+\[
+Y(s) = \frac{1}{R + sL + \frac{1}{sC}} = \frac{sC}{LCs^2 + RCs + 1} = \frac{s/L}{s^2 + \frac{R}{L}s + \frac{1}{LC}}.
+\]
+（第二步上下同乘 $sC$，第三步上下同除以 $LC$，让 $s^2$ 的系数为 1。）对照标准形式：
+\[
+\omega_0 = \frac{1}{\sqrt{LC}},\qquad \frac{\omega_0}{Q} = \frac{R}{L}
+\;\Longrightarrow\;
+Q = \frac{\omega_0 L}{R} = \frac{1}{\omega_0 RC}.
+\]
+分子是 $s$ 乘一个常数，所以 $Y$ 是一个 bandpass。把分子写成 $\frac1R\cdot\frac{R}{L}s$，就是表 \ref{tab:ac-second-order} 的 bandpass，$K = 1/R$。
+所以电流在 $\omega_0$ 处最大，等于 $\ph{V}_s/R$：L 和 C 互相抵消，只剩 R。
+
+\paragraph{L 和 C 上的电压是 $Q$ 倍。}
+在 $\omega_0$ 处 $\ph{I} = \ph{V}_s/R$，于是
+\[
+\ph{V}_L = \jw_0 L\,\ph{I} = j\frac{\omega_0 L}{R}\ph{V}_s = jQ\,\ph{V}_s,
+\qquad
+\ph{V}_C = \frac{\ph{I}}{\jw_0 C} = -jQ\,\ph{V}_s .
+\]
+两个电压一样大、方向相反，加起来是 0。$Q = 10$ 时，1 V 的电源能在 L 上产生 10 V 的电压。
+
+\subsection{bandwidth 和 half-power frequency}
+
+把 $Y$ 除以它在 $\omega_0$ 处的值 $1/R$，得到一个标准的 bandpass：
+\[
+\frac{Y(\jw)}{1/R} = \frac{(\omega_0/Q)\,\jw}{\omega_0^2 - \omega^2 + (\omega_0/Q)\,\jw}
+= \frac{1}{1 + jQ\Bigl(\dfrac{\omega}{\omega_0} - \dfrac{\omega_0}{\omega}\Bigr)}.
+\]
+（第二步上下同除以 $(\omega_0/Q)\jw$。）这个式子只和 $Q$、$\omega/\omega_0$ 有关：任何 bandpass 只要 $Q$ 相同，曲线形状就相同。
+
+功率和 $|\ph{I}|^2$ 成正比。$|\ph{I}|$ 降到最大值的 $1/\sqrt2$ 时，功率降到一半，这两个频率叫 \term{half-power frequency}（半功率频率），
+也就是 $-3$ dB 频率。从上式看，这时分母的虚部等于 $\pm 1$：
+\[
+Q\Bigl(\frac{\omega}{\omega_0} - \frac{\omega_0}{\omega}\Bigr) = \pm 1
+\;\Longrightarrow\;
+\omega^2 \mp \frac{\omega_0}{Q}\,\omega - \omega_0^2 = 0 .
+\]
+（两边同乘 $\omega\omega_0/Q$。）记 $B = \omega_0/Q$，只取正根：
+\[
+\omega_{1} = \sqrt{\omega_0^2 + \frac{B^2}{4}} - \frac{B}{2},
+\qquad
+\omega_{2} = \sqrt{\omega_0^2 + \frac{B^2}{4}} + \frac{B}{2}.
+\]
+由此马上得到：
+\begin{itemize}
+\item \term{bandwidth}（带宽）$\omega_2 - \omega_1 = B = \dfrac{\omega_0}{Q}$，正好是标准形式中 $s$ 的系数。串联 RLC 中 $B = R/L$。
+\item $\omega_1\omega_2 = \omega_0^2 + \frac{B^2}{4} - \frac{B^2}{4} = \omega_0^2$：$\omega_0$ 是两者的几何平均。在 log 横轴上，曲线关于 $\omega_0$ 左右对称。
+\item $Q$ 大时 $B^2/4$ 比 $\omega_0^2$ 小得多，根号近似等于 $\omega_0$：$\omega_{1,2} \approx \omega_0 \mp \dfrac{B}{2}$。
+例如 $\omega_0 = 1000$，$Q = 10$，$B = 100$：精确值 $951.25$ 和 $1051.25$，近似值 $950$ 和 $1050$。
+\end{itemize}
+$Q$ 越大，$B$ 越窄，选择性越好。所以 $Q$ 又叫 quality factor（品质因数）。
+
+\subsection{并联 RLC}
+
+电流源 $i_s$ 驱动并联的 R、L、C。这次 admittance 相加，电压 $\ph{V} = Z\ph{I}_s$：
+\[
+Y(s) = \frac1R + sC + \frac{1}{sL},
+\qquad
+Z(s) = \frac{1}{Y} = \frac{s/C}{s^2 + \frac{1}{RC}s + \frac{1}{LC}}.
+\]
+（上下同乘 $s/C$。）对照标准形式：
+\[
+\omega_0 = \frac{1}{\sqrt{LC}},\qquad \frac{\omega_0}{Q} = \frac{1}{RC}
+\;\Longrightarrow\;
+Q = \omega_0 RC = \frac{R}{\omega_0 L},\qquad B = \frac{1}{RC}.
+\]
+在 $\omega_0$ 处 L 和 C 的 admittance 抵消，$Z = R$ 最大，电压 $\ph{V} = R\ph{I}_s$；
+C 和 L 上的电流是 $\ph{I}_C = \jw_0 C R\,\ph{I}_s = jQ\,\ph{I}_s$，$\ph{I}_L = -jQ\,\ph{I}_s$，在 L、C 之间来回流，不经过电源。
+half-power frequency 的公式和串联完全一样，因为标准形式一样。
+
+\begin{table}
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & 串联 RLC & 并联 RLC \\
+\midrule
+驱动 & 电压源 & 电流源 \\
+$\omega_0$ & $1/\sqrt{LC}$ & $1/\sqrt{LC}$ \\
+$Q$ & $\omega_0 L/R$ & $R/(\omega_0 L) = \omega_0 RC$ \\
+$B = \omega_0/Q$ & $R/L$ & $1/(RC)$ \\
+$\omega_0$ 处 & $Z = R$ 最小，电流最大 & $Z = R$ 最大，电压最大 \\
+$Q$ 倍放大的量 & L、C 上的电压 & L、C 中的电流 \\
+$Q$ 大需要 & $R$ 小 & $R$ 大 \\
+\bottomrule
+\end{tabular}
+\caption{串联和并联谐振对照。两列一一对应：电压换电流，$R$ 换 $1/R$。}\label{tab:ac-res-compare}
+\end{table}
+
+\paragraph{实际的线圈。}
+真实的 inductor 有导线电阻 $r$，和 L 串联。和 C 并联以后，它不是一个标准的并联 RLC。
+办法是用第 \ref{sec:ac-impedance} 节的串并联等效：在 $\omega_0$ 附近，把 $r$ 和 $L$ 换成并联的
+$R_p = r(1 + Q_c^2) \approx Q_c^2\,r$ 和 $L_p \approx L$，其中 $Q_c = \omega_0 L/r$ 是线圈的 $Q$。之后就是标准的并联 RLC。
+
+\begin{recipe}[谐振电路]
+\begin{enumerate}
+\item 线圈带串联电阻 $r$ 时，先换成并联的 $R_p \approx Q_c^2 r$ 和 $L_p \approx L$。
+\item 写出 $Z(s)$（串联）或 $Y(s)$（并联），整理成 $s^2 + (\omega_0/Q)s + \omega_0^2$，读出 $\omega_0$ 和 $Q$。
+\item bandwidth $B = \omega_0/Q$，就是标准形式中 $s$ 的系数。
+\item 在 $\omega_0$ 处 L 和 C 抵消，只剩 R：先算这时的电流或电压，L、C 上的电压（串联）或电流（并联）再乘 $Q$。
+\item half-power frequency：$\omega_{1,2} = \sqrt{\omega_0^2 + B^2/4} \mp B/2$；$Q$ 大于 5 左右时用 $\omega_0 \mp B/2$ 就够了。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[串联谐振]\label{ex:ac-series-res}
+图 \ref{fig:ac-series-res} 中 $v_s = 10\cos\omega t$ V，$R = 0.5\ohm$，$L = 1$ H，$C = 0.25$ F。
+(a) 求 $\omega_0$、$Q$、$B$。
+(b) 求谐振时的 $\ph{I}$、$\ph{V}_L$、$\ph{V}_C$，画 phasor 图。
+(c) 求两个 half-power frequency，并和近似值比较。
+(d) 求 $\omega = 1$ 和 $\omega = 4$ rad/s 时的电流振幅。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.6) to[R, l=$0.5\,\Omega$, i>^=$i$] (2.8,2.6) to[L, l=$1\,\mathrm{H}$, v_=$v_L$] (5.2,2.6) to[C, l_=$0.25\,\mathrm{F}$, v^=$v_C$] (5.2,0) -- (0,0);
+\end{circuitikz}
+
+\begin{tikzpicture}[>={Stealth[length=5pt]}]
+\draw[->, ngray] (-0.4,0) -- (2.2,0) node[right, font=\small] {Re};
+\draw[->, ngray] (0,-2.3) -- (0,2.4) node[above, font=\small] {Im};
+\draw[->, nred, thick] (0,0) -- (1.5,0) node[below, font=\small] {$\mathbf{I} = 20$ A};
+\draw[->, nblue, very thick] (0,0) -- (0.5,0) node[above, font=\small] {$\mathbf{V}_s$};
+\draw[->, ngreen, very thick] (0,0) -- (0,2.0) node[right, font=\small] {$\mathbf{V}_L = j40$ V};
+\draw[->, norange, very thick] (0,0) -- (0,-2.0) node[right, font=\small] {$\mathbf{V}_C = -j40$ V};
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-series-res} 的电路，以及 $\omega = \omega_0 = 2$ 时的 phasor 图。$\mathbf{V}_s = 10$ V 全部加在 R 上，$\mathbf{I}$ 和 $\mathbf{V}_s$ 同相；$\mathbf{V}_L$ 和 $\mathbf{V}_C$ 都是 $\mathbf{V}_s$ 的 4 倍，方向相反（电压用同一个比例画，电流用另一个比例）。}\label{fig:ac-series-res}
+\end{figure}
+\begin{solution}
+(a) 第 1 步：线圈是理想的，跳过。
+第 2 步：串联，$Z = 0.5 + s + \frac{4}{s} = \frac{s^2 + 0.5s + 4}{s}$。分母（也就是 $Y$ 的分母）是 $s^2 + 0.5s + 4$：
+$\omega_0 = \sqrt4 = 2$ rad/s，$\omega_0/Q = 0.5$，$Q = 4$。
+第 3 步：$B = 0.5$ rad/s。
+
+(b) 第 4 步：在 $\omega_0 = 2$ 处 $j\omega L = j2$，$\frac{1}{j\omega C} = -j2$，抵消。只剩 R：
+$\ph{I} = 10/0.5 = 20\angle 0^\circ$ A。
+$\ph{V}_L = j2 \times 20 = j40 = 40\angle 90^\circ$ V，$\ph{V}_C = -j40 = 40\angle{-90^\circ}$ V。
+检查：$Q\,|\ph{V}_s| = 4 \times 10 = 40$。对。phasor 图见图 \ref{fig:ac-series-res}。
+
+(c) 第 5 步：$\sqrt{\omega_0^2 + B^2/4} = \sqrt{4 + 0.0625} = 2.0156$，
+\[
+\omega_1 = 2.0156 - 0.25 = 1.766,\qquad \omega_2 = 2.0156 + 0.25 = 2.266\ \text{rad/s}.
+\]
+近似值 $2 \mp 0.25 = 1.75$ 和 $2.25$，误差不到 1\%。
+在 $\omega_1$ 处 $|\ph{I}| = 20/\sqrt2 = 14.14$ A，电流超前 $45^\circ$（C 占上风）；在 $\omega_2$ 处落后 $45^\circ$（L 占上风）。
+
+(d) 直接算 $Z$：$\omega = 1$ 时 $Z = 0.5 + j(1 - 4) = 0.5 - j3$，$|Z| = 3.041$，$|\ph{I}| = 10/3.041 = 3.29$ A。
+$\omega = 4$ 时 $Z = 0.5 + j(4 - 1) = 0.5 + j3$，$|\ph{I}|$ 也是 $3.29$ A。
+两个答案一样，因为 $1 \times 4 = \omega_0^2$：它们关于 $\omega_0$ 几何对称。
+离开 $\omega_0$ 一倍，电流就只剩峰值的 $16\%$，这就是 $Q = 4$ 的选择性（图 \ref{fig:ac-series-curve}）。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=9.5cm, height=5cm, axis lines=left, xmin=0, xmax=5, ymin=0, ymax=23, xtick={0,1,2,3,4,5}, ytick={0,5,10,14.14,20}, yticklabels={0,5,10,14.14,20}, xlabel={$\omega$}, ylabel={$|\mathbf{I}|$ (A)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}]
+\addplot[nblue, thick, domain=0.15:5, samples=400] {10/sqrt(0.25 + (x - 4/x)^2)};
+\draw[ngray, densely dashed] (axis cs:0,14.142) -- (axis cs:2.266,14.142);
+\draw[ngray, densely dashed] (axis cs:1.766,0) -- (axis cs:1.766,14.142);
+\draw[ngray, densely dashed] (axis cs:2.266,0) -- (axis cs:2.266,14.142);
+\draw[<->, >={Stealth[length=4pt]}] (axis cs:1.766,6) -- (axis cs:2.266,6);
+\node[font=\small, anchor=west] at (axis cs:3.0,10) {$B = \omega_2 - \omega_1 = 0.5$};
+\node[font=\small, anchor=east] at (axis cs:1.766,2) {$\omega_1$};
+\node[font=\small, anchor=west] at (axis cs:2.266,2) {$\omega_2$};
+\end{axis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-series-res} 的电流振幅。峰在 $\omega_0 = 2$，高 20 A；在 $14.14$ A（峰值的 $1/\sqrt2$）处的宽度就是 $B = 0.5$ rad/s。}\label{fig:ac-series-curve}
+\end{figure}
+
+\begin{example}[实际线圈的并联谐振]\label{ex:ac-tank}
+图 \ref{fig:ac-tank} 左边：电流源 $i_s = \cos\omega t$ mA 驱动 $10$ nF 的 capacitor，和它并联的线圈是 $1$ mH 串 $10\ohm$。
+求 $\omega_0$、谐振时的 $Q$、$B$、两个 half-power frequency，以及谐振时 $v$ 的振幅和线圈电流的振幅。
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.6) -- (4,2.6);
+\draw (2,2.6) to[C, l_=$10\,\mathrm{nF}$, *-*] (2,0);
+\draw (4,2.6) to[L, l=$1\,\mathrm{mH}$] (4,1.3) to[R, l=$10\,\Omega$] (4,0) -- (0,0);
+\draw (4,2.6) -- (5.8,2.6) node[ocirc]{};
+\draw (4,0) -- (5.8,0) node[ocirc]{};
+\draw (5.8,2.6) to[open, v^=$v$] (5.8,0);
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.6) -- (6,2.6);
+\draw (2,2.6) to[C, l_=$10\,\mathrm{nF}$, *-*] (2,0);
+\draw (4,2.6) to[R, l_=$10\,\mathrm{k}\Omega$, *-*] (4,0);
+\draw (6,2.6) to[L, l_=$1\,\mathrm{mH}$] (6,0) -- (0,0);
+\end{circuitikz}
+\end{sidebyside}
+\caption{例题 \ref{ex:ac-tank}：左边是原电路，线圈是 L 串 $r = 10\,\Omega$；右边是把线圈换成并联等效以后的标准并联 RLC（$\omega_0$ 附近有效）。}\label{fig:ac-tank}
+\end{figure}
+\begin{solution}
+第 1 步：先用理想元件估计 $\omega_0 = 1/\sqrt{LC} = 1/\sqrt{10^{-3}\times 10^{-8}} = 316.2$ krad/s。
+线圈的 $Q_c = \omega_0 L/r = 316.2/10 = 31.6$。并联等效：
+\[
+R_p = r(1 + Q_c^2) = 10 \times 1001 = 10.01\kohm \approx 10\kohm,\qquad L_p = L\Bigl(1 + \frac{1}{Q_c^2}\Bigr) = 1.001\ \mathrm{mH} \approx 1\ \mathrm{mH}.
+\]
+得到图 \ref{fig:ac-tank} 右边的并联 RLC。
+
+第 2 步：$\omega_0 = 316.2$ krad/s（不变），$Q = \omega_0 R_p C = 316.2\times 10^3 \times 10^4 \times 10^{-8} = 31.6$。
+线圈是唯一的损耗，所以整个电路的 $Q$ 就等于线圈的 $Q_c$。
+
+第 3 步：$B = 1/(R_pC) = 1/(10^4 \times 10^{-8}) = 10^4$ rad/s。
+
+第 4 步：谐振时只剩 $R_p$：$|\ph{V}| = 10\kohm \times 1\ \mathrm{mA} = 10$ V。
+线圈电流 $|\ph{I}_L| = Q|\ph{I}_s| = 31.6$ mA，比电源电流大 31.6 倍；C 中的电流一样大、方向相反。
+
+第 5 步：$B/2 = 5$ krad/s，比 $\omega_0$ 小得多，用近似：$\omega_{1,2} \approx 316.2 \mp 5 = 311.2$ 和 $321.2$ krad/s。
+（精确公式给出 $311.27$ 和 $321.27$ krad/s，几乎一样。）
+
+用原电路直接数值计算（不做任何近似）：$|\ph{V}|$ 的最大值是 $10.005$ V，half-power frequency 是 $311.27$ 和 $321.27$ krad/s。近似的结果都对。
+
+\begin{circuitsteps}[有损耗线圈的串并联等效与谐振]
+\stepframe[原电路]{电流源 $i_s$ 驱动 $10$ nF 电容和有损耗线圈（$1$ mH 串 $10\ohm$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.35) rectangle (9.1,3.85);
+\draw (0,0) to[I, l={$i_s$}] (0,2.8) -- (8.0,2.8) node[ocirc]{};
+\draw (2.0,2.8) to[C, l_={$10\,\mathrm{nF}$}, *-*] (2.0,0);
+\draw (5.0,2.8) to[L, l={$1\,\mathrm{mH}$}, *-] (5.0,1.4) to[R, l={$10\,\Omega$}, -*] (5.0,0);
+\draw (0,0) -- (8.0,0) node[ocirc]{};
+\draw (8.0,2.8) to[open, v^={$v$}] (8.0,0);
+\end{circuitikz}
+\stepframe[圈出串联支路]{在 $\omega_0 \approx 316.2$ krad/s 处线圈 $Q_c = \omega_0 L/r = 31.6$，圈出串联支路做 Series $\to$ Parallel 变换。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.35) rectangle (9.1,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.0,-0.45) rectangle (7.15,3.4);
+\end{scope}
+\draw (0,0) to[I, l={$i_s$}] (0,2.8) -- (8.0,2.8) node[ocirc]{};
+\draw (2.0,2.8) to[C, l_={$10\,\mathrm{nF}$}, *-*] (2.0,0);
+\draw (5.0,2.8) to[L, l={$1\,\mathrm{mH}$}, *-] (5.0,1.4) to[R, l={$10\,\Omega$}, -*] (5.0,0);
+\draw (0,0) -- (8.0,0) node[ocirc]{};
+\draw (8.0,2.8) to[open, v^={$v$}] (8.0,0);
+\node[norange, font=\small] at (5.05,-0.95) {Series $\to$ Parallel ($Q_c = 31.6$)};
+\end{circuitikz}
+\stepframe[并联等效与谐振]{原地替换为 $R_p = 10\kohm \parallelop L_p = 1$ mH（蓝色）；谐振时 $\ph{I}_C$ 与 $\ph{I}_L$ 大小相等方向相反并互相抵消，电源电流全部流过 $R_p$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.35) rectangle (9.1,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.0,-0.45) rectangle (7.15,3.4);
+\end{scope}
+\draw (0,0) to[I, l={$i_s$}] (0,2.8) -- (8.0,2.8) node[ocirc]{};
+\draw (2.0,2.8) to[C, l_={$10\,\mathrm{nF}$}, i>^={$\ph{I}_C$}, *-*] (2.0,0);
+\draw[nblue] (4.4,2.8) to[R, l_={$10\,\mathrm{k}\Omega$}, *-*] (4.4,0);
+\draw[nblue] (5.75,2.8) to[L, l={$1\,\mathrm{mH}$}, i>^={$\ph{I}_L$}, *-*] (5.75,0);
+\draw (0,0) -- (8.0,0) node[ocirc]{};
+\draw (8.0,2.8) to[open, v^={$\ph{V}$}] (8.0,0);
+\node[nblue, font=\small] at (4.2,-0.95) {$\omega_0:\;\; \ph{I}_C + \ph{I}_L = 0\;(\pm j31.6\,\mathrm{mA}) \;\Rightarrow\; |\ph{V}| = R_p|\ph{I}_s| = 10\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=9.5cm, height=4.8cm, axis lines=left, xmin=290, xmax=342, ymin=0, ymax=11.5, ytick={0,5,7.07,10}, yticklabels={0,5,7.07,10}, xtick={290,300,311.2,321.2,330,340}, xticklabels={290,300,311.2,321.2,330,340}, x tick label style={font=\scriptsize}, xlabel={$\omega$ (krad/s)}, ylabel={$|\mathbf{V}|$ (V)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}, every axis x label/.style={at={(axis description cs:1,0)}, anchor=north east, yshift=-12pt, font=\small}]
+\addplot[nblue, thick, domain=290:342, samples=300] {10/sqrt(1 + 1000*(x/316.23 - 316.23/x)^2)};
+\draw[ngray, densely dashed] (axis cs:290,7.071) -- (axis cs:321.2,7.071);
+\draw[ngray, densely dashed] (axis cs:311.2,0) -- (axis cs:311.2,7.071);
+\draw[ngray, densely dashed] (axis cs:321.2,0) -- (axis cs:321.2,7.071);
+\end{axis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-tank}：$|\mathbf{V}|$ 在 $316.2$ krad/s 处达到 10 V；在 7.07 V 处的宽度是 $B = 10$ krad/s，只有 $\omega_0$ 的 $1/31.6$。}\label{fig:ac-tank-curve}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 串联和并联的 $Q$ 公式正好相反：串联 $\omega_0 L/R$，并联 $R/(\omega_0 L)$。记不住就从标准形式重新读：$\omega_0/Q$ 是 $s$ 的系数。
+\item $\omega_0 \mp B/2$ 只是 $Q$ 大时的近似。$Q$ 小（例如 $Q = 1$）时要用精确公式：$\omega_0 = 2$、$Q = 1$ 时精确值是 $1.24$ 和 $3.24$，近似值 $1$ 和 $3$ 差得很多。
+\item 串联 RLC 的 $Q$ 大要求 $R$ 小，并联的要求 $R$ 大。线圈的电阻 $r$ 变成 $R_p \approx Q_c^2 r$ 后，$r$ 越小 $R_p$ 越大。
+\end{itemize}
+\end{warn}
+
+\begin{deeper}[$Q$ 的能量意义]
+$Q$ 还有一个只和能量有关的定义：
+\[
+Q = \omega_0\,\frac{\text{谐振时储存的能量}}{\text{平均消耗的功率}} = 2\pi\,\frac{\text{储存的能量}}{\text{每个周期消耗的能量}}.
+\]
+用串联 RLC 验证。谐振时 $i = I_m\cos\omega_0 t$，$v_C$ 落后 $90^\circ$，振幅 $I_m/(\omega_0 C)$。储存的能量是
+$\frac12 L i^2 + \frac12 C v_C^2 = \frac12 L I_m^2\cos^2\omega_0 t + \frac12 \frac{I_m^2}{\omega_0^2 C}\sin^2\omega_0 t$。
+因为 $\frac{1}{\omega_0^2 C} = L$，它等于 $\frac12 L I_m^2$，不随时间变化：能量在 L 和 C 之间来回交换，总量不变。
+R 消耗的平均功率是 $\frac12 R I_m^2$。比值乘 $\omega_0$：$\omega_0 \frac{L}{R} = Q$，和前面一样。
+
+这给出 $Q$ 的另一种理解：去掉电源以后，电路自由振荡，振幅按 $e^{-\omega_0 t/(2Q)}$ 衰减。
+振荡 $Q$ 个周期（$t \approx 2\pi Q/\omega_0$）后，振幅只剩 $e^{-\pi} \approx 4\%$。所以 $Q$ 大约是“自由振荡还能振几圈”。
+\end{deeper}
+
+% ======================================================================
+\section[op amp 滤波器]{op amp 有源滤波器}\label{sec:ac-active}
+
+只用 R、L、C 做的 filter 叫 \term{passive filter}（无源滤波器）。它有两个缺点：
+\begin{itemize}
+\item gain 不会超过 1（除了谐振附近的峰）。
+\item 后面接上负载，或者两级串起来，负载电流会改变前一级的 $H(s)$。例如 RC lowpass 后面接一个 $1\kohm$ 的负载，cutoff 就变了。
+\end{itemize}
+加上 op amp 的叫 \term{active filter}（有源滤波器）。op amp 的输出像一个理想电压源，后面接什么都不影响 $H(s)$，所以每一级可以分开设计、直接串起来；还可以有 gain。
+
+\paragraph{inverting 与 non-inverting 结构。}
+把第 4 章 inverting 和 non-inverting amplifier 中的电阻换成 impedance，增益公式照样成立（推导只用到 KCL 和理想 op amp 的两条规则）：
+\[
+\text{inverting: } H = -\frac{Z_f}{Z_{in}},
+\qquad
+\text{non-inverting: } H = 1 + \frac{Z_f}{Z_g}.
+\]
+$Z_{in}$ 是输入到 $-$ 端的 impedance，$Z_f$ 是跨在 $-$ 端和输出之间的 impedance，$Z_g$ 是 $-$ 端到地的 impedance。
+
+\paragraph{一个电路包含三种 filter。}
+图 \ref{fig:ac-active-general} 中 $Z_{in} = R_1 + \frac{1}{sC_1}$，$Z_f = R_f \parallelop \frac{1}{sC_f} = \frac{R_f}{1 + sR_fC_f}$。代进去：
+\[
+H(s) = -\frac{R_f}{1 + sR_fC_f}\cdot\frac{sC_1}{1 + sR_1C_1} = -\frac{sR_fC_1}{(1 + sR_1C_1)(1 + sR_fC_f)}.
+\]
+（$Z_{in}$ 通分得 $\frac{1 + sR_1C_1}{sC_1}$，取倒数。）去掉其中一个 capacitor 就得到一阶 filter：
+
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+电路 & $H(s)$ & 类型 & corner \\
+\midrule
+去掉 $C_1$（短路） & $-(R_f/R_1)/(1 + sR_fC_f)$ & lowpass & $1/(R_fC_f)$ \\
+去掉 $C_f$（开路） & $-(R_f/R_1)\,sR_1C_1/(1 + sR_1C_1)$ & highpass & $1/(R_1C_1)$ \\
+两个都在，$\frac{1}{R_1C_1} < \frac{1}{R_fC_f}$ & 上面的完整式子 & bandpass & 两个 \\
+\bottomrule
+\end{tabular}
+\caption{图 \ref{fig:ac-active-general} 的三种特殊情况。passband 的 gain 都是 $-R_f/R_1$。}\label{tab:ac-active-cases}
+\end{table}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[ground]{} to[V, l=$v_{in}$, invert] (0,2) to[R, l=$R_1$] (1.8,2) to[C, l=$C_1$] (3.4,2) -- (4,2);
+\draw (4,2) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw (3.8,2) node[circ]{} -- (3.8,3.2) to[R, l_=$R_f$] (OA.out |- 0,3.2) -- (OA.out) node[circ]{};
+\draw (3.8,3.2) -- (3.8,4.4) to[C, l=$C_f$] (OA.out |- 0,4.4) -- (OA.out |- 0,3.2);
+\draw (OA.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{out}$};
+\end{circuitikz}
+\caption{一个 inverting op amp 电路：输入是 $R_1$ 串 $C_1$，反馈是 $R_f$ 并 $C_f$。}\label{fig:ac-active-general}
+\end{figure}
+
+为什么 bandpass 要求 $\frac{1}{R_1C_1} < \frac{1}{R_fC_f}$：低频时 $C_1$ 开路，输入进不来；高频时 $C_f$ 短路，输出被拉到 $-$ 端的 0 V。
+中间一段 $C_1$ 已经短路、$C_f$ 还开路，电路就是 $-R_f/R_1$ 的 inverting amplifier。
+这一段存在，需要 $C_1$ 先短路（它的 corner 低），$C_f$ 后短路（它的 corner 高）。
+
+\paragraph{non-inverting 的例子。}
+RC lowpass 后面接一个 voltage follower（输出直接连 $-$ 端），叫 buffered RC：$H = \frac{1}{1 + sRC}$，后面接什么负载都不变。
+follower 换成 gain 为 $1 + R_f/R_g$ 的 non-inverting amplifier，就是 $H = \frac{1 + R_f/R_g}{1 + sRC}$。
+
+\begin{recipe}[op amp filter]
+\begin{enumerate}
+\item 认出结构：输入经过 $Z_{in}$ 进 $-$ 端是 inverting；输入直接进 $+$ 端是 non-inverting。
+\item 把每一块写成 impedance：串联相加，R 并 C 写成 $\frac{R}{1 + sRC}$。
+\item 代 $H = -Z_f/Z_{in}$ 或 $H = 1 + Z_f/Z_g$。
+\item 整理成 Bode form：常数 $\times\, s^n \times \prod(1 + s/a)^{\pm 1}$，读出 corner。
+\item 按第 \ref{sec:ac-bode-recipe} 节画 Bode 图；负号让 phase 整体移动 $180^\circ$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[inverting highpass]\label{ex:ac-active-hp}
+图 \ref{fig:ac-active-hp} 中 $R_1 = 2\kohm$，$C_1 = 5\ \mu$F，$R_f = 20\kohm$。求 $H(s)$，画 Bode 图，并求 $\omega = 100$ rad/s 处的精确 gain 和 phase。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[ground]{} to[V, l=$v_{in}$, invert] (0,2) to[R, l=$2\,\mathrm{k}\Omega$] (1.8,2) to[C, l=$5\,\mu\mathrm{F}$] (3.4,2) -- (4,2);
+\draw (4,2) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw (3.8,2) node[circ]{} -- (3.8,3.2) to[R, l=$20\,\mathrm{k}\Omega$] (OA.out |- 0,3.2) -- (OA.out) node[circ]{};
+\draw (OA.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{out}$};
+\end{circuitikz}
+\caption{例题 \ref{ex:ac-active-hp} 的 inverting highpass。}\label{fig:ac-active-hp}
+\end{figure}
+\begin{solution}
+第 1 步：输入经过 $R_1$ 和 $C_1$ 进 $-$ 端，是 inverting。
+
+第 2 步：$Z_{in} = 2000 + \frac{1}{5\times 10^{-6}s} = \frac{1 + 0.01s}{5\times 10^{-6}s}$，$Z_f = 20\,000$。
+
+第 3 步：
+\[
+H(s) = -\frac{20\,000 \times 5\times 10^{-6}s}{1 + 0.01s} = -\frac{0.1s}{1 + s/100}.
+\]
+
+第 4 步：Bode form 已经有了：$K = -0.1$，一个 origin zero，一个 pole 在 100 rad/s。
+高频时 $H \to -0.1s/(s/100) = -10$，即 $20$ dB：这就是 $-R_f/R_1$。
+电路上也一样：高频时 $C_1$ 短路，剩下 $-20\kohm/2\kohm = -10$；低频时 $C_1$ 开路，输出为 0。
+
+第 5 步：gain 直线：$\omega = 1$ 时 $|0.1s| = 0.1$，即 $-20$ dB，以 $+20$ dB/dec 上升，到 $\omega = 100$ 正好 $20$ dB，之后平的。
+phase：$-0.1s$ 的角度是 $-90^\circ$（$-1$ 贡献 $\pm 180^\circ$，$s$ 贡献 $+90^\circ$，取 $-90^\circ$），pole 再减去 $0^\circ$ 到 $90^\circ$：从 $-90^\circ$ 降到 $-180^\circ$。
+
+$\omega = 100$ 处：$H(j100) = \frac{-j10}{1 + j} = \frac{10\angle{-90^\circ}}{\sqrt2\angle 45^\circ} = 7.07\angle{-135^\circ}$，
+gain $16.99$ dB（比直线低 3 dB），phase $-135^\circ$。图 \ref{fig:ac-active-hp-bode}。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=1, xmax=1e4, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-25, ymax=25, ytick={-20,0,20}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(1,-20) (100,20) (1e4,20)};
+\addplot[nblue, thick, domain=0:4, samples=161] ({10^x},{20*log10(0.1*10^x) - 10*log10(1 + (10^x/100)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(100,16.99)};
+\node[font=\scriptsize, anchor=north west] at (axis cs:110,16) {$16.99$ dB};
+\node[font=\scriptsize, anchor=north west] at (axis cs:6,-8) {$+20$ dB/dec};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-190, ymax=-80, ytick={-180,-135,-90}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(1,-90) (10,-90) (1000,-180) (1e4,-180)};
+\addplot[nblue, thick, domain=0:4, samples=161] ({10^x},{-90 - atan(10^x/100)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(100,-135)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-active-hp}：$H = -0.1s/(1 + s/100)$。passband gain 是 $20$ dB $= 20\log_{10}(R_f/R_1)$。}\label{fig:ac-active-hp-bode}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item passband gain 是 $-R_f/R_1$ 有一个前提：$C_1$ 的 corner 比 $C_f$ 的低。两个 corner 反过来时，中间一段 $C_1$ 还开路、$C_f$ 已经短路，gain 变成两个 capacitor 的比 $-C_1/C_f$（练习 \ref{prob:ac-davis-12-7-2}）。
+\item inverting 电路的负号不要丢：它让 phase 多出 $180^\circ$。$-90^\circ$ 和 $+270^\circ$ 是同一个角度，用哪个都行，但整张图要一致。
+\item 公式 $-Z_f/Z_{in}$ 要求 $+$ 端接地。$+$ 端接的不是地时，用 nodal analysis 从头写（下一节的 Sallen-Key 就是这样）。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[Sallen-Key 低通]{Sallen-Key 低通滤波器}\label{sec:ac-sallen-key}
+\optionalsection
+
+本节和下一节讨论如何只用 R、C 和 op amp 做出 $Q$ 可任意选取的二阶及高阶 filter。
+
+\paragraph{为什么需要它。}
+二阶 lowpass 要想又平又陡，$Q$ 要在 $0.7$ 左右，pole 必须是一对复数（第 \ref{sec:ac-bode-second} 节）。
+用 L 和 C 可以做到（例如练习 \ref{prob:ac-pset8-p4}），但低频时 inductor 又大又重、损耗也大。
+只用 R 和 C 的 passive 电路，pole 全在负实轴上，$Q$ 不会超过 $\frac12$。
+例如两级一样的 RC，中间加一个 voltage follower 隔开，得到 $(1 + s/\omega_0)^2$，$Q = \frac12$；不加 follower，两级互相影响，$Q$ 更小。
+\term{Sallen-Key filter} 加一个 op amp，把输出的一部分送回中间节点，就能得到任意的 $Q$。
+
+\paragraph{电路。}
+图 \ref{fig:ac-sallen-key} 是单位 gain 的 Sallen-Key lowpass。输入经过 $R_1$、$R_2$ 到 op amp 的 $+$ 端；
+$C_2$ 从 $+$ 端接地；$C_1$ 从中间节点 X 接到\emph{输出}（不是接地）；op amp 接成 voltage follower，所以 $v_{out} = v_Y$。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[ground]{} to[V, l=$v_{in}$, invert] (0,2) to[R, l=$R_1$] (2.2,2) node[circ]{} node[below]{X} to[R, l=$R_2$] (4.4,2) node[circ]{} node[above]{Y} -- (5.2,2);
+\draw (5.2,2) node[op amp, noinv input up, anchor=+] (OA) {};
+\draw (4.4,2) to[C, l_=$C_2$] (4.4,0) node[ground]{};
+\draw (2.2,2) -- (2.2,3.6) to[C, l=$C_1$] (OA.out |- 0,3.6) -- (OA.out) node[circ]{};
+\draw (OA.-) -- ++(-0.3,0) -- ++(0,-0.8) -| (OA.out);
+\draw (OA.out) -- ++(0.9,0) node[ocirc]{} node[right]{$v_{out}$};
+\end{circuitikz}
+\caption{单位 gain 的 Sallen-Key lowpass。op amp 接成 voltage follower（输出连 $-$ 端），所以 $v_{out} = v_Y$。$C_1$ 接到输出，这是它能产生复数 pole 的原因。}\label{fig:ac-sallen-key}
+\end{figure}
+
+\paragraph{推导。}
+用 nodal analysis，在两个节点各写一个方程（从节点流出去的电流记正）。
+
+节点 Y：op amp 的输入电流为 0，所以流过 $R_2$ 的电流全部流进 $C_2$。又因为 $\ph{V}_Y = \ph{V}_{out}$：
+\[
+\frac{\ph{V}_X - \ph{V}_{out}}{R_2} = sC_2\ph{V}_{out}
+\;\Longrightarrow\;
+\ph{V}_X = (1 + sR_2C_2)\,\ph{V}_{out}.
+\]
+节点 X：三个电流流出去，分别经过 $R_1$、$R_2$、$C_1$：
+\[
+\frac{\ph{V}_X - \ph{V}_{in}}{R_1} + \frac{\ph{V}_X - \ph{V}_{out}}{R_2} + sC_1(\ph{V}_X - \ph{V}_{out}) = 0 .
+\]
+由第一个方程，$\ph{V}_X - \ph{V}_{out} = sR_2C_2\ph{V}_{out}$。代进第二个方程，两边乘 $R_1$：
+\[
+\ph{V}_X - \ph{V}_{in} + sR_1C_2\ph{V}_{out} + s^2R_1R_2C_1C_2\ph{V}_{out} = 0 .
+\]
+再把 $\ph{V}_X = (1 + sR_2C_2)\ph{V}_{out}$ 代进去，整理：
+\[
+H(s) = \frac{\ph{V}_{out}}{\ph{V}_{in}} = \frac{1}{R_1R_2C_1C_2\,s^2 + (R_1 + R_2)C_2\,s + 1}.
+\]
+检查两头：$s = 0$ 时 $H = 1$（直流时 C 开路，follower 直接输出 $v_{in}$）；$s \to \infty$ 时 $H \to 0$（$C_2$ 把 Y 短路到地）。是 lowpass。
+
+\paragraph{标准形式。}
+上下同除以 $R_1R_2C_1C_2$，和 $\frac{\omega_0^2}{s^2 + (\omega_0/Q)s + \omega_0^2}$ 对照：
+\[
+\omega_0 = \frac{1}{\sqrt{R_1R_2C_1C_2}},
+\qquad
+Q = \frac{\sqrt{R_1R_2C_1C_2}}{(R_1 + R_2)\,C_2}.
+\]
+$C_1$ 只出现在 $Q$ 的分子里：$C_1$ 越大，从输出送回来的电流越多，$Q$ 越大。
+
+\paragraph{等电阻设计。}
+取 $R_1 = R_2 = R$，公式变得很简单：
+\[
+\omega_0 = \frac{1}{R\sqrt{C_1C_2}},\qquad Q = \frac12\sqrt{\frac{C_1}{C_2}}.
+\]
+反过来解出两个 capacitor：
+\[
+C_1 = \frac{2Q}{\omega_0 R},\qquad C_2 = \frac{1}{2Q\,\omega_0 R}.
+\]
+验证：$C_1C_2 = \frac{1}{\omega_0^2R^2}$，$C_1/C_2 = 4Q^2$。都对。
+
+\begin{recipe}[等电阻 Sallen-Key lowpass 设计]
+\begin{enumerate}
+\item 由要求定出 $\omega_0$ 和 $Q$（二阶 Butterworth 取 $Q = 1/\sqrt2$）。
+\item 选一个方便的 $R$（几 k$\Omega$ 到几百 k$\Omega$），$R_1 = R_2 = R$。
+\item 接到输出的 capacitor：$C_1 = 2Q/(\omega_0 R)$。
+\item 接地的 capacitor：$C_2 = 1/(2Q\,\omega_0 R)$。
+\item 验算：$\omega_0 = 1/(R\sqrt{C_1C_2})$，$Q = \frac12\sqrt{C_1/C_2}$，$|H(\jw_0)| = Q$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[设计一个 Sallen-Key lowpass]\label{ex:ac-sk}
+设计一个单位 gain 的 Sallen-Key lowpass：$\omega_0 = 1000$ rad/s，$Q = 1/\sqrt2$，用 $R = 10\kohm$。
+画 Bode 图，求 $\omega = 100$、$1000$、$10^4$ rad/s 的 gain。
+\begin{solution}
+第 1 步：$\omega_0 = 1000$，$Q = 0.7071$。
+
+第 2 步：$R_1 = R_2 = 10\kohm$，$\omega_0 R = 10^7$。
+
+第 3 步：$C_1 = \dfrac{2 \times 0.7071}{10^7} = 141.4$ nF。
+
+第 4 步：$C_2 = \dfrac{1}{2 \times 0.7071 \times 10^7} = 70.71$ nF。
+
+第 5 步：$\sqrt{C_1C_2} = \sqrt{141.4 \times 70.71}$ nF $= 100$ nF，$\omega_0 = 1/(10^4 \times 10^{-7}) = 1000$。
+$Q = \frac12\sqrt{141.4/70.71} = \frac12\sqrt2 = 0.7071$。都对。
+
+$H(s) = \dfrac{10^6}{s^2 + 1414s + 10^6}$。令 $r = \omega/1000$，$|H| = 1/\sqrt{(1 - r^2)^2 + 2r^2} = 1/\sqrt{1 + r^4}$
+（展开 $(1 - r^2)^2 + 2r^2 = 1 + r^4$）：
+\begin{itemize}
+\item $\omega = 100$：$1/\sqrt{1.0001}$，$0.00$ dB；phase $-8.13^\circ$。
+\item $\omega = 1000$：$1/\sqrt2$，$-3.01$ dB；phase $-90^\circ$。
+\item $\omega = 10^4$：$1/\sqrt{10^4 + 1}$，$-40.0$ dB；phase $-171.87^\circ$。
+\end{itemize}
+曲线在 $\omega_0$ 以前几乎完全平，没有峰，之后 $-40$ dB/dec（图 \ref{fig:ac-sk-bode}）。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=10, xmax=1e5, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-85, ymax=8, ytick={-80,-60,-40,-20,0}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(10,0) (1000,0) (1e5,-80)};
+\addplot[nblue, thick, domain=1:5, samples=161] ({10^x},{-10*log10(1 + (10^x/1000)^4)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(100,0) (1000,-3.01) (1e4,-40)};
+\node[font=\scriptsize, anchor=north east] at (axis cs:900,-4) {$-3.01$ dB};
+\node[font=\scriptsize, anchor=south west] at (axis cs:1.2e4,-40) {$-40$ dB/dec};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-190, ymax=10, ytick={-180,-90,0}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(10,0) (100,0) (1e4,-180) (1e5,-180)};
+\addplot[nblue, thick, domain=1:5, samples=161] ({10^x},{-atan2(1.41421*10^x/1000, 1-(10^x/1000)^2)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-sk}：$\omega_0 = 1000$、$Q = 1/\sqrt2$ 的 Sallen-Key lowpass。精确曲线在 $\omega_0$ 处比直线低 3 dB，没有峰。}\label{fig:ac-sk-bode}
+\end{figure}
+
+\begin{note}
+实际的 capacitor 只有一些标准值。例题 \ref{ex:ac-sk} 用最接近的 $150$ nF 和 $68$ nF：
+$\omega_0 = 1/(10^4\sqrt{150 \times 68}\times 10^{-9}) = 990$ rad/s，$Q = \frac12\sqrt{150/68} = 0.743$。
+$\omega_0$ 差 1\%，$Q$ 差 5\%，通常可以接受。
+把电路里的 R 和 C 位置对调（输入经过两个 C，R 接到输出和地），就得到 Sallen-Key highpass，分子变成 $s^2$，设计方法一样。
+\end{note}
+
+\begin{warn}
+\begin{itemize}
+\item 两个 capacitor 不要放反：$C_1$（接输出）是大的那个，$C_2$（接地）是小的那个，比值是 $4Q^2$。
+\item 公式 $-Z_f/Z_{in}$ 在这里不能用：$+$ 端没有接地。要从 nodal analysis 写起。
+\item Sallen-Key 的输入端要由一个低输出 impedance 的电路驱动（例如前一级 op amp 的输出），否则前一级的输出 impedance 会加到 $R_1$ 上。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[Butterworth 滤波器]{Butterworth 滤波器：最平的通带}\label{sec:ac-butterworth}
+\optionalsection
+
+练习 \ref{prob:ac-pset8-p4} 中 $Q = 1/\sqrt2$ 的 LC 电路就是一个二阶 Butterworth 滤波器。
+
+\paragraph{要解决的问题。}
+想要一个 lowpass：passband 里 gain 尽量平，过了 cutoff 尽量陡。阶数 $n$ 越高越陡（最终 $-20n$ dB/dec）。
+但简单地把 $n$ 个一样的一阶 RC 串起来不行：每一级在 cutoff 处都低 3 dB，$n$ 级就低 $3n$ dB，拐弯又钝又早。
+\term{Butterworth filter} 选择 pole 的位置，让 gain 满足
+\[
+|H(\jw)|^2 = \frac{1}{1 + (\omega/\omega_0)^{2n}} .
+\]
+
+\paragraph{它的性质。}
+\begin{itemize}
+\item $H(0) = 1$；$\omega = \omega_0$ 时不论 $n$ 多大，都是 $|H|^2 = \frac12$，即 $-3.01$ dB。$\omega_0$ 就是 cutoff。
+\item $\omega \gg \omega_0$ 时 $|H| \approx (\omega_0/\omega)^n$，斜率 $-20n$ dB/dec。
+\item passband 最平：$\omega \ll \omega_0$ 时 $|H|^2 \approx 1 - (\omega/\omega_0)^{2n}$，偏离 1 的部分是 $\omega$ 的 $2n$ 次方，非常小。所以又叫 \term{maximally flat}（最平）。
+例如 $n = 4$、$\omega = \omega_0/2$：$10\log_{10}(1 + 2^{-8}) = 0.017$ dB，几乎看不出来。
+\end{itemize}
+
+\paragraph{pole 在哪里。}
+$s = \jw$ 时 $(\omega/\omega_0)^2 = -(s/\omega_0)^2$，所以 $|H|^2$ 的分母是 $1 + (-1)^n (s/\omega_0)^{2n}$。
+它的 $2n$ 个根均匀分布在半径为 $\omega_0$ 的圆上，相邻两个相差 $180^\circ/n$。
+取左半平面的 $n$ 个作为 $H(s)$ 的 pole（stable）。具体位置：
+\begin{itemize}
+\item $n$ 个 pole 在左半圆上，关于实轴对称，相邻间隔 $180^\circ/n$，最上和最下的两个离 $\jw$ 轴各 $90^\circ/n$。
+\item $n$ 是奇数时，有一个 pole 正好在 $-\omega_0$。
+\end{itemize}
+例如 $n = 2$：间隔 $90^\circ$，pole 在 $135^\circ$ 和 $225^\circ$，即 $\omega_0\frac{-1 \pm j}{\sqrt2}$，分母 $s^2 + \sqrt2\,\omega_0 s + \omega_0^2$，$Q = 1/\sqrt2$。
+
+\paragraph{每一对 pole 是一级二阶 filter。}
+第 \ref{sec:ac-bode-second} 节说过，一对复数 pole 和负实轴的夹角是 $\theta$ 时，$Q = \frac{1}{2\cos\theta}$。
+所以 Butterworth 只是几个不同 $Q$、相同 $\omega_0$ 的二阶 filter（再加一个一阶，如果 $n$ 是奇数）串起来：
+
+\begin{table}
+\centering
+\begin{tabular}{ccl}
+\toprule
+$n$ & pole 和负实轴的夹角 & 各级 \\
+\midrule
+2 & $45^\circ$ & $Q = 0.707$ \\
+3 & $0^\circ$，$60^\circ$ & 一阶 $+$ $Q = 1.000$ \\
+4 & $22.5^\circ$，$67.5^\circ$ & $Q = 0.541$，$Q = 1.307$ \\
+5 & $0^\circ$，$36^\circ$，$72^\circ$ & 一阶 $+$ $Q = 0.618$，$Q = 1.618$ \\
+\bottomrule
+\end{tabular}
+\caption{Butterworth 各级的 $Q$（所有级的 $\omega_0$ 都相同）。}\label{tab:ac-butterworth-q}
+\end{table}
+
+\paragraph{阶数怎么选。}
+要求在 $\omega_s$ 处至少衰减 $A$ dB：$10\log_{10}\bigl(1 + (\omega_s/\omega_0)^{2n}\bigr) \ge A$，解出
+\[
+n \ge \frac{\log_{10}\bigl(10^{A/10} - 1\bigr)}{2\log_{10}(\omega_s/\omega_0)},
+\]
+再向上取整。
+
+\begin{recipe}[Butterworth lowpass 设计]
+\begin{enumerate}
+\item 由衰减要求用上式算出阶数 $n$，向上取整。
+\item 在左半平面画 $n$ 个 pole：半径 $\omega_0$，相邻间隔 $180^\circ/n$，关于实轴对称。
+\item 每一对 pole 量出和负实轴的夹角 $\theta$，$Q = \frac{1}{2\cos\theta}$（或查表 \ref{tab:ac-butterworth-q}）；$n$ 为奇数时还有一个在 $-\omega_0$ 的实数 pole。
+\item 每一对 pole 用一级 Sallen-Key 实现（第 \ref{sec:ac-sallen-key} 节的步骤）；实数 pole 用一级 buffered RC，$RC = 1/\omega_0$。
+\item 把各级串起来（op amp 输出可以直接驱动下一级），验算总 gain 在 $\omega_0$ 处是 $-3.01$ dB。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[四阶 Butterworth lowpass]\label{ex:ac-bw4}
+设计一个 Butterworth lowpass：cutoff $\omega_0 = 1000$ rad/s，在 $\omega = 2000$ rad/s 处至少衰减 20 dB。所有电阻用 $10\kohm$。
+\begin{solution}
+第 1 步：$\omega_s/\omega_0 = 2$，$A = 20$：
+\[
+n \ge \frac{\log_{10}(10^2 - 1)}{2\log_{10}2} = \frac{1.996}{0.602} = 3.31,
+\]
+取 $n = 4$。（检查：$n = 3$ 时 $10\log_{10}(1 + 2^6) = 18.1$ dB，不够；$n = 4$ 时 $10\log_{10}(1 + 2^8) = 24.1$ dB，够了。）
+
+第 2 步：4 个 pole，间隔 $45^\circ$，在 $112.5^\circ$、$157.5^\circ$、$202.5^\circ$、$247.5^\circ$（图 \ref{fig:ac-bw4-poles}）。
+
+第 3 步：$157.5^\circ$ 和 $202.5^\circ$ 那一对和负实轴夹 $22.5^\circ$：$Q_A = \frac{1}{2\cos 22.5^\circ} = 0.541$。
+$112.5^\circ$ 和 $247.5^\circ$ 那一对夹 $67.5^\circ$：$Q_B = \frac{1}{2\cos 67.5^\circ} = 1.307$。$n$ 是偶数，没有实数 pole。
+
+第 4 步：两级等电阻 Sallen-Key，$\omega_0 R = 10^7$：
+\begin{itemize}
+\item A 级（$Q_A = 0.541$）：$C_1 = 2(0.541)/10^7 = 108.2$ nF，$C_2 = 1/(2 \times 0.541 \times 10^7) = 92.4$ nF。
+\item B 级（$Q_B = 1.307$）：$C_1 = 261.3$ nF，$C_2 = 38.3$ nF。
+\end{itemize}
+
+第 5 步：在 $\omega_0$ 处每一级的 gain 是它的 $Q$：A 级 $20\log_{10}0.541 = -5.33$ dB，B 级 $20\log_{10}1.307 = +2.32$ dB，
+总共 $-3.01$ dB。对。
+在 $2000$ rad/s 处：A 级 $-13.55$ dB，B 级 $-10.55$ dB，总共 $-24.10$ dB，满足要求。
+作为对比，二阶 Butterworth 在 $2000$ rad/s 处只有 $-12.30$ dB。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=1.1]
+\draw[->, ngray] (-2.6,0) -- (1,0) node[right, font=\small] {$\sigma$};
+\draw[->, ngray] (0,-2.6) -- (0,2.6) node[above, font=\small] {$j\omega$};
+\draw[ngray, densely dashed] (90:2) arc (90:270:2);
+\foreach \a in {112.5,157.5,202.5,247.5} { \draw[ngray] (0,0) -- (\a:2); }
+\foreach \a in {157.5,202.5} { \node[nblue, font=\large] at (\a:2) {$\times$}; }
+\foreach \a in {112.5,247.5} { \node[nred, font=\large] at (\a:2) {$\times$}; }
+\node[nblue, font=\small, anchor=east] at (157.5:2.15) {$Q_A$};
+\node[nred, font=\small, anchor=south east] at (112.5:2.1) {$Q_B$};
+\draw (180:0.8) arc (180:157.5:0.8);
+\node[font=\scriptsize] at (169:1.15) {$22.5^\circ$};
+\draw (180:1.2) arc (180:247.5:1.2);
+\node[font=\scriptsize, anchor=north] at (225:1.3) {$67.5^\circ$};
+\end{tikzpicture}
+
+\begin{tikzpicture}[>={Stealth[length=5pt]}, box/.style={draw, thick, minimum width=2.4cm, minimum height=1.1cm, align=center, font=\small}]
+\node (in) at (0,0) {$v_{in}$};
+\node[box] (A) at (2.4,0) {Sallen-Key\\$Q_A = 0.541$};
+\node[box] (B) at (5.6,0) {Sallen-Key\\$Q_B = 1.307$};
+\node (out) at (8,0) {$v_{out}$};
+\draw[->] (in) -- (A);
+\draw[->] (A) -- (B);
+\draw[->] (B) -- (out);
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-bw4} 的 4 个 pole（在半径为 $\omega_0$ 的虚线圆上，间隔 $45^\circ$），蓝色一对离实轴近，$Q$ 小；红色一对离 $j\omega$ 轴近，$Q$ 大。方框图是两级 Sallen-Key 串联，每级用图 \ref{fig:ac-sallen-key} 的电路，$\omega_0$ 都是 1000 rad/s。}\label{fig:ac-bw4-poles}
+\end{figure}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=9cm, height=6cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=100, xmax=1e4, ymin=-60, ymax=8, ytick={-60,-40,-20,-3,0}, yticklabels={$-60$,$-40$,$-20$,,0}, xlabel={$\omega$}, ylabel={gain (dB)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}, legend pos=outer north east, legend style={font=\scriptsize}]
+\addplot[nblue, thin, domain=2:4, samples=201] ({10^x},{-10*log10((1-(10^x/1000)^2)^2 + (10^x/1000/0.5412)^2)});
+\addlegendentry{stage A}
+\addplot[norange, thin, domain=2:4, samples=201] ({10^x},{-10*log10((1-(10^x/1000)^2)^2 + (10^x/1000/1.3066)^2)});
+\addlegendentry{stage B}
+\addplot[nblue, very thick, domain=2:4, samples=201] ({10^x},{-10*log10(1 + (10^x/1000)^8)});
+\addlegendentry{total ($n = 4$)}
+\addplot[ngray, thick, densely dotted, domain=2:4, samples=201] ({10^x},{-10*log10(1 + (10^x/1000)^4)});
+\addlegendentry{$n = 2$}
+\addplot[nred, dashed, thick] coordinates {(100,0) (1000,0) (1e4,-80)};
+\addlegendentry{asymptote}
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(1000,-3.01) (2000,-24.1)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ac-bw4}：A 级（$Q = 0.541$）在 $\omega_0$ 处低 $5.33$ dB，B 级（$Q = 1.307$）高 $2.32$ dB，加起来正好 $-3.01$ dB，而且 passband 几乎完全平。点是 $\omega_0$ 和 $2000$ rad/s 处的总 gain。}\label{fig:ac-bw4-bode}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 四阶 Butterworth \hot{不是}两个二阶 Butterworth（$Q = 0.707$）串起来。那样在 $\omega_0$ 处是 $-6.02$ dB，拐弯更钝。各级的 $Q$ 必须按表 \ref{tab:ac-butterworth-q} 取。
+\item 所有级的 $\omega_0$ 都等于 cutoff；不同的只是 $Q$。
+\item 习惯上 $Q$ 小的一级放在前面，这样 $Q$ 大的那一级的峰不容易让 op amp 的输出超出范围。
+\end{itemize}
+\end{warn}
+
+% ======================================================================
+\section[练习]{本章练习}\label{sec:ac-practice}
+
+\begin{problem}[Davis 11.2-6（PSet 8）：mesh analysis]\label{prob:ac-davis-11-2-6}
+用 mesh analysis 求图 \ref{fig:ac-p-11-2-6} 中 $i(t)$ 的正弦稳态响应，$i_s(t) = 6\cos 2t$ A。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.6) -- (2,2.6) to[L, l=$1\,\mathrm{H}$] (4.4,2.6) to[R, l=$1\,\Omega$] (6,2.6) to[C, l=$0.25\,\mathrm{F}$] (7.8,2.6) to[L, l=$0.5\,\mathrm{H}$] (7.8,0) -- (0,0);
+\draw (2,2.6) to[R, l_=$3\,\Omega$, *-*] (2,0);
+\draw (4.4,2.6) to[R, l_=$1\,\Omega$, i>^=$i$, *-*] (4.4,0);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-davis-11-2-6} 的电路。}\label{fig:ac-p-11-2-6}
+\end{figure}
+\begin{hint}
+current source 只在最左边那个 mesh 的外边，所以那个 mesh 电流直接就是 $6$ A，只剩两个未知数。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[相量变换与三网孔法求解步骤]
+\stepframe[原电路与节点]{标出节点 $a,b,c$ 与参考地；单频率电源 $i_s(t) = 6\cos 2t$ A（$\omega = 2$ rad/s）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,3.85);
+\draw (0,0) to[I, l={$i_s$}] (0,2.6) -- (2.0,2.6) to[L, l={$1\,\mathrm{H}$}] (4.4,2.6) to[R, l={$1\,\Omega$}] (6.0,2.6) to[C, l={$0.25\,\mathrm{F}$}] (7.8,2.6) to[L, l={$0.5\,\mathrm{H}$}] (7.8,0) -- (0,0);
+\draw (2.0,2.6) to[R, l_={$3\,\Omega$}] (2.0,0);
+\draw (4.4,2.6) to[R, l_={$1\,\Omega$}, i>^={$i$}] (4.4,0);
+\fill[nblue] (2.0,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$a$};
+\fill[norange] (4.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$b$};
+\fill[ngreen] (7.8,2.6) circle (2.4pt) node[above right=2pt, font=\footnotesize] {$c$};
+\fill[ngray] (2.0,0) circle (2.0pt); \fill[ngray] (4.4,0) circle (2.0pt);
+\node[ngray, font=\footnotesize, below=2pt] at (3.2,0) {ref ($0$)};
+\node[ngray, font=\footnotesize] at (3.9,-0.8) {$i_s(t) = 6\cos 2t\,\mathrm{A},\quad \omega = 2\,\mathrm{rad/s}$};
+\end{circuitikz}
+\stepframe[$j\omega$ 相量阻抗电路]{代入 $\omega = 2$：$\ph{I}_s = 6\angle 0^\circ$ A，$1$ H $\to j2\ohm$，$0.25$ F $\to -j2\ohm$，$0.5$ H $\to j1\ohm$（蓝色）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,3.85);
+\draw[nblue] (0,0) to[I, l={$6\angle 0^\circ$}] (0,2.6);
+\draw (0,2.6) -- (2.0,2.6);
+\draw[nblue] (2.0,2.6) to[L, l={$j2\,\Omega$}] (4.4,2.6);
+\draw (4.4,2.6) to[R, l={$1\,\Omega$}] (6.0,2.6);
+\draw[nblue] (6.0,2.6) to[C, l={$-j2\,\Omega$}] (7.8,2.6) to[L, l={$j1\,\Omega$}] (7.8,0);
+\draw (7.8,0) -- (0,0);
+\draw (2.0,2.6) to[R, l_={$3\,\Omega$}] (2.0,0);
+\draw (4.4,2.6) to[R, l_={$1\,\Omega$}, i>^={$\ph{I}$}] (4.4,0);
+\fill[nblue] (2.0,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$a$};
+\fill[norange] (4.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$b$};
+\fill[ngreen] (7.8,2.6) circle (2.4pt) node[above right=2pt, font=\footnotesize] {$c$};
+\fill[ngray] (2.0,0) circle (2.0pt); \fill[ngray] (4.4,0) circle (2.0pt);
+\node[nblue, font=\footnotesize] at (3.9,-0.8) {$Z_L = j\omega L,\quad Z_C = \frac{1}{j\omega C}$};
+\end{circuitikz}
+\stepframe[设定三个网孔电流]{最左电流源直接定出 $\ph{I}_1 = 6$ A（绿色）；右侧串联支路合为 $1-j\ohm$（橙色框），对 $\ph{I}_2, \ph{I}_3$ 列 KVL。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.7,0.18) rectangle (8.75,3.45);
+\end{scope}
+\draw[ngreen] (0,0) to[I, l={$6\angle 0^\circ$}] (0,2.6);
+\draw (0,2.6) -- (2.0,2.6) to[L, l={$j2\,\Omega$}] (4.4,2.6) to[R, l={$1\,\Omega$}] (6.0,2.6) to[C, l={$-j2\,\Omega$}] (7.8,2.6) to[L, l={$j1\,\Omega$}] (7.8,0) -- (0,0);
+\draw (2.0,2.6) to[R, l_={$3\,\Omega$}] (2.0,0);
+\draw (4.4,2.6) to[R, l_={$1\,\Omega$}, i>^={$\ph{I}$}] (4.4,0);
+\draw[ngreen, thick, -{Stealth[length=5pt]}] (0.65,1.65) arc (145:-145:0.45);
+\node[ngreen, font=\footnotesize] at (1.02,1.35) {$\ph{I}_1=6$};
+\draw[nblue, thick, -{Stealth[length=5pt]}] (2.85,1.65) arc (145:-145:0.45);
+\node[nblue, font=\footnotesize] at (3.22,1.35) {$\ph{I}_2$};
+\draw[nred, thick, -{Stealth[length=5pt]}] (5.75,1.65) arc (145:-145:0.45);
+\node[nred, font=\footnotesize] at (6.12,1.35) {$\ph{I}_3$};
+\node[norange, font=\footnotesize] at (6.8,-0.8) {$Z_{\text{right}} = 1 - j2 + j1 = 1 - j\,\Omega$};
+\node[nblue, font=\footnotesize] at (2.1,-0.8) {$\ph{I} = \ph{I}_2 - \ph{I}_3$};
+\end{circuitikz}
+\stepframe[化简核对与求解]{将右侧并联 $(1-j)\parallelop 1 = 0.6 - j0.2\ohm$ 合并（紫色），解得 $\ph{I}_2 = 4-j2$ A、$\ph{I}_3 = 2$ A，故 $\ph{I} = 2-j2 = 2\sqrt{2}\angle{-45^\circ}$ A。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,3.85);
+\draw (0,0) to[I, l={$6\angle 0^\circ$}] (0,2.6) -- (2.0,2.6) to[L, l={$j2\,\Omega$}, i>^={$\ph{I}_2$}] (4.4,2.6);
+\draw (2.0,2.6) to[R, l_={$3\,\Omega$}] (2.0,0);
+\draw[npurple] (4.4,2.6) to[generic, l={$0.6-j0.2\,\Omega$}] (4.4,0);
+\draw (4.4,0) -- (0,0);
+\begin{scope}[color=ngray!30]
+\draw (4.4,2.6) to[R, l={$1\,\Omega$}] (6.0,2.6) to[C, l={$-j2\,\Omega$}] (7.8,2.6) to[L, l={$j1\,\Omega$}] (7.8,0) -- (4.4,0);
+\end{scope}
+\fill[nblue] (2.0,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$a$};
+\fill[norange] (4.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$b$};
+\node[nblue, font=\footnotesize] at (3.9,-0.8) {$\ph{I}_2=4-j2,\;\; \ph{I}_3=2 \;\Rightarrow\; \ph{I} = 2-j2 = 2\sqrt{2}\angle{-45^\circ}\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“phasor 电路分析”的步骤。
+
+第 1 步：只有一个电源，$\omega = 2$ rad/s。
+
+第 2 步：$\ph{I}_s = 6\angle 0^\circ$；$1$ H $\to j2\ohm$；$0.25$ F $\to \frac{1}{j2\times 0.25} = -j2\ohm$；$0.5$ H $\to j1\ohm$。
+
+第 3 步：题目要求 mesh。三个 mesh 都取顺时针：$\ph{I}_1$（电源和 $3\ohm$）、$\ph{I}_2$（$3\ohm$、$j2$、中间的 $1\ohm$）、$\ph{I}_3$（中间的 $1\ohm$ 和右边的 $1 - j2 + j1$）。
+电源只属于 mesh 1，方向和顺时针相同，所以 $\ph{I}_1 = 6$。
+用“正在写的 mesh 当作电源”的办法写另外两个 KVL：
+\[
+\text{mesh 2: } 3(\ph{I}_2 - 6) + j2\ph{I}_2 + 1(\ph{I}_2 - \ph{I}_3) = 0,
+\qquad
+\text{mesh 3: } 1(\ph{I}_3 - \ph{I}_2) + (1 - j2 + j1)\ph{I}_3 = 0 .
+\]
+
+第 4 步：mesh 3 给出 $\ph{I}_3(2 - j) = \ph{I}_2$，$\ph{I}_3 = \frac{\ph{I}_2}{2 - j} = (0.4 + j0.2)\ph{I}_2$。代入 mesh 2：
+\[
+\ph{I}_2(4 + j2) - (0.4 + j0.2)\ph{I}_2 = 18
+\;\Longrightarrow\;
+\ph{I}_2 = \frac{18}{3.6 + j1.8} = 4 - j2 .
+\]
+$i$ 向下流过中间的 $1\ohm$：mesh 2 在这里向下，mesh 3 在这里向上，所以
+$\ph{I} = \ph{I}_2 - \ph{I}_3 = (4 - j2)(0.6 - j0.2) = 2 - j2 = 2\sqrt2\angle{-45^\circ}$ A。
+
+检查（最短的路）：右边支路 $1 - j$ 并 $1\ohm$ 是 $\frac{1 - j}{2 - j} = 0.6 - j0.2$，再串 $j2$ 得 $0.6 + j1.8$。
+分流：$\ph{I}_2 = 6\times\frac{3}{3 + 0.6 + j1.8} = 4 - j2$。一样。
+
+第 5 步：$i(t) = 2\sqrt2\cos(2t - 45^\circ) = 2.83\cos(2t - 45^\circ)$ A。
+\end{solution}
+\begin{answer}
+$i(t) = 2\sqrt2\cos(2t - 45^\circ) \approx 2.83\cos(2t - 45^\circ)$ A。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis RQ12.3（PSet 8）：有损耗的 inductor]\label{prob:ac-rq12-3}
+一个线圈的模型是 $2$ mH 串 $2\ohm$（图 \ref{fig:ac-p-rq12-3} 左）。
+(a) 求它在 $\omega = 100$ krad/s 时的并联等效电路和它的 $Q$。
+(b) 并联一个 capacitor，让电路在 $100$ krad/s 谐振。求 $C$、谐振时两端的 impedance 和 bandwidth $B$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.6) node[ocirc]{} -- (1,2.6) to[L, l=$2\,\mathrm{mH}$] (1,1.3) to[R, l=$2\,\Omega$] (1,0) -- (0,0) node[ocirc]{};
+\node[font=\large] at (3,1.3) {$\Longleftrightarrow$};
+\draw (4.2,2.6) node[ocirc]{} -- (6.6,2.6);
+\draw (5.2,2.6) to[R, l=$R_p$, *-*] (5.2,0);
+\draw (6.6,2.6) to[L, l=$L_p$] (6.6,0) -- (4.2,0) node[ocirc]{};
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-rq12-3}：线圈的串联模型（左）和一个频率下的并联等效（右）。}\label{fig:ac-p-rq12-3}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[有损耗线圈：串并联等效变换与并联谐振]
+\stepframe[串联线圈模型]{原线圈由 $2$ mH 与 $2\ohm$ 串联构成，标出端口节点 $a,b$ 及中间节点，工作频率 $\omega = 100$ krad/s。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,3.85);
+\draw (0,2.6) to[short, o-] (2.0,2.6) to[L, l={$2\,\mathrm{mH}$}] (2.0,1.3) to[R, l={$2\,\Omega$}] (2.0,0) to[short, -o] (0,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[left=3pt, font=\footnotesize] {$a$};
+\fill[ngray] (0,0) circle (2.4pt) node[left=3pt, font=\footnotesize] {$b$};
+\fill[norange] (2.0,1.3) circle (2.2pt);
+\node[ngray, font=\footnotesize] at (3.6,-0.82) {$\omega = 100\,\mathrm{krad/s}:\quad R_s = 2\,\Omega,\;\; L = 2\,\mathrm{mH}$};
+\end{circuitikz}
+\stepframe[$j\omega$ 阻抗与 $Q$ 值]{在 $\omega = 100$ krad/s 下 $jX_s = j200\ohm$（蓝色），线圈品质因数 $Q = X_s/R_s = 100 \gg 1$，圈出串联支路做等效变换。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.0,-0.32) rectangle (3.7,2.98);
+\end{scope}
+\draw (0,2.6) to[short, o-] (2.0,2.6);
+\draw[nblue] (2.0,2.6) to[L, l={$j200\,\Omega$}] (2.0,1.3);
+\draw (2.0,1.3) to[R, l={$2\,\Omega$}] (2.0,0) to[short, -o] (0,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[left=3pt, font=\footnotesize] {$a$};
+\fill[ngray] (0,0) circle (2.4pt) node[left=3pt, font=\footnotesize] {$b$};
+\node[norange, font=\footnotesize] at (3.6,-0.82) {$Q = \frac{X_s}{R_s} = \frac{200}{2} = 100 \;\Rightarrow\; \text{Series} \to \text{Parallel}$};
+\end{circuitikz}
+\stepframe[并联等效模型]{原地替换为 $R_p = R_s(1+Q^2) = 20\,002\ohm \approx 20\kohm$ 与 $L_p = 2.0002$ mH（$j200.02\ohm$）并联（蓝色）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,3.85);
+\draw (0,2.6) to[short, o-] (4.6,2.6);
+\draw[nblue] (2.2,2.6) to[R, l_={$R_p \approx 20\,\mathrm{k}\Omega$}, *-*] (2.2,0);
+\draw[nblue] (4.6,2.6) to[L, l={$j200\,\Omega$}] (4.6,0);
+\draw (4.6,0) to[short, -o] (0,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[left=3pt, font=\footnotesize] {$a$};
+\fill[ngray] (0,0) circle (2.4pt) node[left=3pt, font=\footnotesize] {$b$};
+\node[nblue, font=\footnotesize] at (3.6,-0.82) {$R_p = 20\,002\,\Omega,\quad L_p = 2.0002\,\mathrm{mH} \;\;(Q=100)$};
+\end{circuitikz}
+\stepframe[并联 $C$ 谐振抵消]{并入 $C = 50$ nF（$-j200\ohm$，绿色）；谐振时 $L_p \parallelop C$ 导纳抵消等效开路（橙色框），端口仅剩纯电阻 $Z = R_p \approx 20\kohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.95,-0.32) rectangle (8.15,2.98);
+\end{scope}
+\draw (0,2.6) to[short, o-] (6.8,2.6);
+\draw[nblue, thick] (2.2,2.6) to[R, l_={$20\,\mathrm{k}\Omega$}, *-*] (2.2,0);
+\draw[ngray!55] (4.6,2.6) to[L, l_={$j200\,\Omega$}, *-*] (4.6,0);
+\draw[ngreen, thick] (6.8,2.6) to[C, l={$-j200\,\Omega$}] (6.8,0);
+\draw (6.8,0) to[short, -o] (0,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[left=3pt, font=\footnotesize] {$a$};
+\fill[ngray] (0,0) circle (2.4pt) node[left=3pt, font=\footnotesize] {$b$};
+\node[norange, font=\scriptsize, anchor=south] at (6.05,3.05) {$Y_L + Y_C = 0\text{ (open)}$};
+\node[ngreen, font=\footnotesize] at (3.6,-0.82) {$C = 50\,\mathrm{nF}:\;\; Z(\jw_0) = 20\,\mathrm{k}\Omega,\;\; B = \omega_0/Q = 1000\,\mathrm{rad/s}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) $X_s = \omega L = 10^5 \times 2\times 10^{-3} = 200\ohm$，$Q = X_s/R_s = 200/2 = 100$。
+用第 \ref{sec:ac-impedance} 节的公式：
+\[
+R_p = R_s(1 + Q^2) = 2 \times 10\,001 = 20\,002\ohm,
+\qquad
+X_p = X_s\Bigl(1 + \frac{1}{Q^2}\Bigr) = 200.02\ohm,
+\]
+$L_p = X_p/\omega = 2.0002$ mH。$Q$ 很大，所以 $R_p \approx Q^2R_s = 20\kohm$，$L_p \approx L$。
+
+(b) 按“谐振电路”的步骤。第 1 步已经做完：并联模型是 $20\kohm$ 并 $2$ mH。
+第 2 步：并联 RLC，$\omega_0 = 1/\sqrt{L_pC} = 10^5$，所以 $C = \frac{1}{\omega_0^2 L_p} = \frac{1}{10^{10}\times 2\times 10^{-3}} = 50$ nF。
+$Q = R_p/(\omega_0 L_p) = 20\,000/200 = 100$，就是线圈的 $Q$。
+第 3 步：$B = \omega_0/Q = 1000$ rad/s（也等于 $1/(R_pC) = 1/(20\,000 \times 5\times 10^{-8})$）。
+第 4 步：谐振时 L 和 C 抵消，只剩 $R_p$：$Z = 20\kohm$，纯电阻。
+线圈本身只有 $2\ohm$ 的电阻，并上 C 以后却在谐振时呈现 $20\kohm$：这就是 $Q^2$ 倍的放大。
+
+用原电路（$2\ohm$ 串 $2$ mH，并 $50$ nF）直接计算：$|Z(\jw_0)| = 20.001\kohm$，half-power 宽度 $999.99$ rad/s。
+\end{solution}
+\begin{answer}
+(a) $Q = 100$，$R_p = 20\,002\ohm \approx 20\kohm$，$L_p = 2.0002$ mH。(b) $C = 50$ nF，$Z = 20\kohm$，$B = 1000$ rad/s。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 12.2-2（PSet 8）：RL highpass]\label{prob:ac-davis-12-2-2}
+求图 \ref{fig:ac-p-12-2-2} 中 $v_o/v_i$ 的 gain 和 phase，并画出草图。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.6) to[R, l=$R$] (2.6,2.6) to[L, l_=$L$, *-*] (2.6,0) -- (0,0);
+\draw (2.6,2.6) -- (3.6,2.6) node[ocirc]{};
+\draw (2.6,0) -- (3.6,0) node[ocirc]{};
+\draw (3.6,2.6) to[open, v^=$v_o$] (3.6,0);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-davis-12-2-2} 的电路。}\label{fig:ac-p-12-2-2}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[RL 高通滤波器：直流/高频极限与 $j\omega$ 域分压]
+\stepframe[原电路与节点]{串联 $R$、并联 $L$ 构成一阶 RL 网络；标出输入节点 $v_i$（蓝）、输出节点 $v_o$（红）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.2,3.65);
+\draw (0,0) to[V, l={$v_i$}, invert] (0,2.6) to[R, l={$R$}] (2.8,2.6) to[L, l_={$L$}] (2.8,0) -- (0,0);
+\draw (2.8,2.6) -- (4.2,2.6) node[ocirc]{};
+\draw (2.8,0) -- (4.2,0) node[ocirc]{};
+\draw (4.2,2.6) to[open, v^={$v_o$}] (4.2,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[above left=2pt, font=\footnotesize] {$v_i$};
+\fill[nred] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$v_o$};
+\fill[ngray] (2.8,0) circle (2.0pt) node[below=2pt, font=\footnotesize] {ref ($0$)};
+\node[ngray, font=\footnotesize] at (2.2,-0.85) {$H(\jw) = \ph{V}_o/\ph{V}_i$};
+\end{circuitikz}
+\stepframe[$\omega \to 0$ 直流极限]{直流时 $L$ 短路（蓝色），直接把输出节点拉到地，得 $v_o = 0 \Rightarrow H(0)=0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.35,0.35) rectangle (3.35,2.2);
+\end{scope}
+\draw (0,0) to[V, l={$v_i$}, invert] (0,2.6) to[R, l={$R$}] (2.8,2.6);
+\draw[nblue, very thick] (2.8,2.6) -- (2.8,0);
+\node[nblue, font=\footnotesize, anchor=east] at (2.65,1.3) {$L$ short};
+\draw (2.8,2.6) -- (4.2,2.6) node[ocirc]{};
+\draw (0,0) -- (4.2,0) node[ocirc]{};
+\draw (4.2,2.6) to[open, v^={$v_o=0$}] (4.2,0);
+\fill[nred] (2.8,2.6) circle (2.4pt);
+\node[nblue, font=\footnotesize] at (2.2,-0.85) {$\omega \to 0:\;\; v_o = 0 \;\Rightarrow\; H(0) = 0$};
+\end{circuitikz}
+\stepframe[$\omega \to \infty$ 高频极限]{高频时 $L$ 开路（绿色），$R$ 中无电流，$v_o = v_i \Rightarrow H(\infty) = 1$（高通滤波器）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.35,0.35) rectangle (3.35,2.2);
+\end{scope}
+\draw (0,0) to[V, l={$v_i$}, invert] (0,2.6) to[R, l={$R$}] (2.8,2.6);
+\draw[ngreen, thick] (2.8,2.6) -- (2.8,1.72) node[ocirc]{} (2.8,0.88) node[ocirc]{} -- (2.8,0);
+\node[ngreen, font=\footnotesize, anchor=east] at (2.65,1.3) {$L$ open};
+\draw (2.8,2.6) -- (4.2,2.6) node[ocirc]{};
+\draw (0,0) -- (4.2,0) node[ocirc]{};
+\draw (4.2,2.6) to[open, v^={$v_o=v_i$}] (4.2,0);
+\fill[nred] (2.8,2.6) circle (2.4pt);
+\node[ngreen, font=\footnotesize] at (2.2,-0.85) {$\omega \to \infty:\;\; v_o = v_i \;\Rightarrow\; H(\infty) = 1\;\;(\text{highpass})$};
+\end{circuitikz}
+\stepframe[$j\omega$ 域分压与转折频率]{将 $L$ 换为 $j\omega L$（蓝色），由阻抗分压得 $H(\jw) = \frac{j\omega L}{R+j\omega L}$，转折频率 $\omega_c = R/L$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.2,3.65);
+\draw[nblue] (0,0) to[V, l={$\ph{V}_i$}, invert] (0,2.6);
+\draw (0,2.6) to[R, l={$R$}] (2.8,2.6);
+\draw[nblue, thick] (2.8,2.6) to[L, l_={$j\omega L$}] (2.8,0);
+\draw (2.8,0) -- (0,0);
+\draw (2.8,2.6) -- (4.2,2.6) node[ocirc]{};
+\draw (2.8,0) -- (4.2,0) node[ocirc]{};
+\draw (4.2,2.6) to[open, v^={$\ph{V}_o$}] (4.2,0);
+\fill[nblue] (0,2.6) circle (2.4pt);
+\fill[nred] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$\ph{V}_o$};
+\node[nblue, font=\footnotesize] at (2.2,-0.85) {$H(\jw)=\frac{\jw L}{R+\jw L},\quad \omega_c = \frac{R}{L}\;(-3\,\mathrm{dB},\;+45^\circ)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“求 frequency response”的步骤。
+
+第 1 步：直流时 L 短路，$v_o = 0$；很高频率时 L 开路，$v_o = v_i$。$H(0) = 0$，$H(\infty) = 1$：highpass。
+
+第 2 步：分压，$H = \dfrac{\jw L}{R + \jw L}$。
+
+第 3、4 步：$|H| = \dfrac{\omega L}{\sqrt{R^2 + \omega^2L^2}}$，$\angle H = 90^\circ - \arctan\dfrac{\omega L}{R}$。
+
+第 5 步：实部和虚部一样大的地方是 $\omega = R/L$，那里 $|H| = 1/\sqrt2$（$-3$ dB），phase $45^\circ$。
+低频时 $|H| \approx \omega L/R$，$+20$ dB/dec，phase $90^\circ$；高频时 $|H| \to 1$，phase $\to 0^\circ$。
+写成 Bode form 就是 $H = \dfrac{s/\omega_c}{1 + s/\omega_c}$，$\omega_c = R/L$：一个 origin zero 加一个 pole（图 \ref{fig:ac-p-12-2-2-bode}）。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=8.5cm, height=3.8cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=100, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-45, ymax=5, ytick={-40,-20,0}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,-40) (1,0) (100,0)};
+\addplot[nblue, thick, domain=-2:2, samples=161] ({10^x},{20*x - 10*log10(1 + 10^(2*x))});
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.8cm, ymin=-5, ymax=95, ytick={0,45,90}, xlabel={$\omega L/R$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,90) (0.1,90) (10,0) (100,0)};
+\addplot[nblue, thick, domain=-2:2, samples=161] ({10^x},{90 - atan(10^x)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-davis-12-2-2} 的 Bode 图，横轴是 $\omega L/R$。}\label{fig:ac-p-12-2-2-bode}
+\end{figure}
+\end{solution}
+\begin{answer}
+$H(\jw) = \dfrac{\jw L}{R + \jw L}$，highpass，cutoff $\omega_c = R/L$；$|H| = \dfrac{\omega L}{\sqrt{R^2 + \omega^2L^2}}$，$\angle H = 90^\circ - \arctan(\omega L/R)$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 12.2-6（PSet 8）：只改 phase 的电路]\label{prob:ac-davis-12-2-6}
+求图 \ref{fig:ac-p-12-2-6} 中 $v_o/v_s$ 的 gain 和 phase。这是哪一种 filter？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,3) -- (4.5,3);
+\draw (2,3) to[R, l_=$R$, *-] (2,1.5) to[C, l_=$C$, -*] (2,0);
+\draw (4.5,3) to[C, l=$C$] (4.5,1.5) to[R, l=$R$] (4.5,0) -- (0,0);
+\draw (2,1.5) node[circ]{} node[left]{a} -- (2.6,1.5) node[ocirc]{};
+\draw (4.5,1.5) node[circ]{} node[right]{b} -- (3.9,1.5) node[ocirc]{};
+\draw (2.6,1.5) to[open, v=$v_o$] (3.9,1.5);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-davis-12-2-6}：两条支路接在同一个电源上，$v_o = v_a - v_b$。}\label{fig:ac-p-12-2-6}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[全通电桥：低频/高频极限与双支路 $j\omega$ 分压]
+\stepframe[原电路与节点]{两条互补的 RC 支路并联在 $v_s$ 上；标出源节点 $v_s$（蓝）、左中点 $a$（橙）、右中点 $b$（绿）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.7,3.9);
+\draw (0,0) to[V, l={$v_s$}, invert] (0,3.0) -- (4.8,3.0);
+\draw (2.1,3.0) to[R, l_={$R$}] (2.1,1.5) to[C, l_={$C$}] (2.1,0);
+\draw (4.8,3.0) to[C, l={$C$}] (4.8,1.5) to[R, l={$R$}] (4.8,0) -- (0,0);
+\draw (2.1,1.5) -- (2.85,1.5) node[ocirc]{};
+\draw (4.8,1.5) -- (4.05,1.5) node[ocirc]{};
+\draw[nred] (2.85,1.5) to[open, v={$v_o$}] (4.05,1.5);
+\fill[nblue] (0,3.0) circle (2.4pt) node[above left=2pt, font=\footnotesize] {$v_s$};
+\fill[norange] (2.1,1.5) circle (2.4pt) node[left=3pt, font=\footnotesize] {$a$};
+\fill[ngreen] (4.8,1.5) circle (2.4pt) node[right=3pt, font=\footnotesize] {$b$};
+\fill[ngray] (2.1,0) circle (2.0pt) node[below=2pt, font=\footnotesize] {ref ($0$)};
+\node[ngray, font=\footnotesize] at (2.5,-0.85) {$v_o = v_a - v_b$};
+\end{circuitikz}
+\stepframe[$\omega \to 0$ 直流极限]{直流时两个 $C$ 均开路（蓝色）：左支路无电流 $v_a = v_s$，右支路 $v_b = 0 \Rightarrow H(0) = +1$（$0^\circ$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.7,3.9);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (1.15,0.22) rectangle (2.6,1.28);
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (4.3,1.72) rectangle (5.75,2.78);
+\end{scope}
+\draw (0,0) to[V, l={$v_s$}, invert] (0,3.0) -- (4.8,3.0);
+\draw (2.1,3.0) to[R, l_={$R$}] (2.1,1.5);
+\draw[nblue, thick] (2.1,1.5) -- (2.1,1.02) node[ocirc]{} (2.1,0.48) node[ocirc]{} -- (2.1,0);
+\node[nblue, font=\scriptsize, anchor=east] at (1.98,0.75) {open};
+\draw[nblue, thick] (4.8,3.0) -- (4.8,2.52) node[ocirc]{} (4.8,1.98) node[ocirc]{} -- (4.8,1.5);
+\node[nblue, font=\scriptsize, anchor=west] at (4.92,2.25) {open};
+\draw (4.8,1.5) to[R, l={$R$}] (4.8,0) -- (0,0);
+\draw (2.1,1.5) -- (2.85,1.5) node[ocirc]{};
+\draw (4.8,1.5) -- (4.05,1.5) node[ocirc]{};
+\fill[norange] (2.1,1.5) circle (2.4pt) node[left=3pt, font=\scriptsize] {$v_a=v_s$};
+\fill[ngreen] (4.8,1.5) circle (2.4pt) node[right=3pt, font=\scriptsize] {$v_b=0$};
+\node[nblue, font=\footnotesize] at (2.5,-0.85) {$\omega \to 0:\;\; v_o = v_s - 0 \;\Rightarrow\; H(0) = +1\;(0^\circ)$};
+\end{circuitikz}
+\stepframe[$\omega \to \infty$ 高频极限]{高频时两个 $C$ 均短路（绿色）：$v_a = 0$，$v_b = v_s \Rightarrow H(\infty) = -1$（$-180^\circ$），两端幅度同为 $1$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.7,3.9);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (1.15,0.22) rectangle (2.6,1.28);
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (4.3,1.72) rectangle (5.75,2.78);
+\end{scope}
+\draw (0,0) to[V, l={$v_s$}, invert] (0,3.0) -- (4.8,3.0);
+\draw (2.1,3.0) to[R, l_={$R$}] (2.1,1.5);
+\draw[ngreen, very thick] (2.1,1.5) -- (2.1,0);
+\node[ngreen, font=\scriptsize, anchor=east] at (1.98,0.75) {short};
+\draw[ngreen, very thick] (4.8,3.0) -- (4.8,1.5);
+\node[ngreen, font=\scriptsize, anchor=west] at (4.92,2.25) {short};
+\draw (4.8,1.5) to[R, l={$R$}] (4.8,0) -- (0,0);
+\draw (2.1,1.5) -- (2.85,1.5) node[ocirc]{};
+\draw (4.8,1.5) -- (4.05,1.5) node[ocirc]{};
+\fill[norange] (2.1,1.5) circle (2.4pt) node[left=3pt, font=\scriptsize] {$v_a=0$};
+\fill[ngreen] (4.8,1.5) circle (2.4pt) node[right=3pt, font=\scriptsize] {$v_b=v_s$};
+\node[ngreen, font=\footnotesize] at (2.5,-0.85) {$\omega \to \infty:\;\; v_o = 0 - v_s \;\Rightarrow\; H(\infty) = -1\;(-180^\circ)$};
+\end{circuitikz}
+\stepframe[$j\omega$ 域双支路分压]{将 $C$ 换为 $\frac{1}{\jw C}$（蓝色），两支路独立分压相减得 $H(\jw)=\frac{1-\jw RC}{1+\jw RC}$，全频段 $|H|\equiv 1$（allpass）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.7,3.9);
+\draw[nblue] (0,0) to[V, l={$\ph{V}_s$}, invert] (0,3.0);
+\draw (0,3.0) -- (4.8,3.0);
+\draw (2.1,3.0) to[R, l_={$R$}] (2.1,1.5);
+\draw[nblue] (2.1,1.5) to[C, l_={$\frac{1}{\jw C}$}] (2.1,0);
+\draw[nblue] (4.8,3.0) to[C, l={$\frac{1}{\jw C}$}] (4.8,1.5);
+\draw (4.8,1.5) to[R, l={$R$}] (4.8,0) -- (0,0);
+\draw (2.1,1.5) -- (2.85,1.5) node[ocirc]{};
+\draw (4.8,1.5) -- (4.05,1.5) node[ocirc]{};
+\draw[nred] (2.85,1.5) to[open, v={$\ph{V}_o$}] (4.05,1.5);
+\fill[norange] (2.1,1.5) circle (2.4pt) node[left=3pt, font=\footnotesize] {$\ph{V}_a$};
+\fill[ngreen] (4.8,1.5) circle (2.4pt) node[right=3pt, font=\footnotesize] {$\ph{V}_b$};
+\node[nblue, font=\footnotesize] at (2.5,-0.85) {$H=\frac{1-\jw RC}{1+\jw RC}:\;\; |H|\equiv 1\;(0\,\mathrm{dB}),\;\; \angle H=-2\arctan(\omega RC)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“求 frequency response”的步骤。
+
+第 1 步：直流时 C 开路：左边 $v_a = v_s$（R 上没有电流），右边 $v_b = 0$，$H(0) = 1$。
+很高频率时 C 短路：$v_a = 0$，$v_b = v_s$，$H(\infty) = -1$。两头大小一样。
+
+第 2 步：两条支路各自分压（最短的路）：
+\[
+\ph{V}_a = \frac{1/(\jw C)}{R + 1/(\jw C)}\ph{V}_s = \frac{1}{1 + \jw RC}\ph{V}_s,
+\qquad
+\ph{V}_b = \frac{R}{R + 1/(\jw C)}\ph{V}_s = \frac{\jw RC}{1 + \jw RC}\ph{V}_s .
+\]
+相减：$H = \dfrac{1 - \jw RC}{1 + \jw RC}$。
+
+第 3、4 步：分子 $1 - j\omega RC$ 和分母 $1 + j\omega RC$ 长度相同，所以 $|H| = 1$，对所有频率都是 0 dB。
+分子的角度是 $-\arctan\omega RC$，分母是 $+\arctan\omega RC$，所以 $\angle H = -2\arctan(\omega RC)$。
+
+第 5 步：$\omega = 0$ 时 $0^\circ$；$\omega = 1/(RC)$ 时 $-90^\circ$；$\omega \to \infty$ 时 $-180^\circ$（和第 1 步的 $H(\infty) = -1$ 一致）。
+
+gain 不随频率变，只有 phase 变：这叫 \term{allpass filter}（全通滤波器）。它不挡住任何频率，只让不同频率延迟不同的时间。
+它的 zero 在右半平面 $s = +1/(RC)$，和 pole 关于 $\jw$ 轴对称，所以两者的长度永远相等。
+\begin{center}
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=8cm, height=3.8cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=100, ymin=-190, ymax=10, ytick={-180,-90,0}, xlabel={$\omega RC$}, ylabel={phase (deg)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}]
+\addplot[nred, dashed, thick] coordinates {(0.01,0) (0.1,0) (10,-180) (100,-180)};
+\addplot[nblue, thick, domain=-2:2, samples=161] ({10^x},{-2*atan(10^x)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{center}
+（gain 是一条 0 dB 的水平线，不画了。phase 的直线近似：$0.1/(RC)$ 到 $10/(RC)$ 之间以 $-90^\circ$/dec 变化，因为 zero 和 pole 各贡献 $-45^\circ$/dec。）
+\end{solution}
+\begin{answer}
+$H = \dfrac{1 - \jw RC}{1 + \jw RC}$；$|H| = 1$（0 dB），$\angle H = -2\arctan(\omega RC)$，从 $0^\circ$ 到 $-180^\circ$。allpass filter。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 8 P3：bandpass 的 Bode 图和精确的 3 dB 频率]\label{prob:ac-pset8-p3}
+\[
+H(s) = \frac{10}{\bigl(1 + \frac{\omega_1}{s}\bigr)\bigl(1 + \frac{s}{\omega_2}\bigr)},\qquad \omega_1 = 10,\ \omega_2 = 500\ \text{rad/s}.
+\]
+(a) 把 $H$ 看成三个 factor 的乘积，画出每个 factor 的 gain 直线，再相加得到 $H$ 的 gain 和 phase 的直线近似。
+(b) 求两个精确的 $-3$ dB 频率。
+\begin{hint}
+$\frac{1}{1 + \omega_1/s} = \frac{s/\omega_1}{1 + s/\omega_1}$：一个 origin zero 加一个在 $\omega_1$ 的 pole。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[带通 Bode 幅频图：三个因子逐项叠加到精确曲线]
+\stepframe[因子 (i)：常数 $20$ dB]{第一项是常数因子 $10$，在全频段提供水平的 $+20$ dB 基线（绿色）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.3,-1.05) rectangle (10.0,4.55);
+\begin{semilogxaxis}[at={(0,0.35cm)}, anchor=south west, scale only axis, width=8.6cm, height=3.5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e5, ymin=-50, ymax=28, ytick={-40,-20,0,20}, xlabel={$\omega$ (rad/s)}, ylabel={gain (dB)}, clip=false]
+\addplot[ngreen, very thick] coordinates {(0.1,20) (1e5,20)};
+\node[ngreen, font=\scriptsize, anchor=south west] at (axis cs:0.15,21) {(i) $20\log_{10}10 = +20\,\mathrm{dB}$};
+\end{semilogxaxis}
+\node[ngreen, font=\footnotesize] at (4.3,-0.65) {Factor (i): constant $+20\,\mathrm{dB}$};
+\end{tikzpicture}
+\stepframe[加入因子 (ii)：$\omega_1=10$ 高通]{加入 $\frac{s/10}{1+s/10}$（橙色：$\omega<10$ 以 $+20$ dB/dec 上升，之后 $0$ dB），与 (i) 相加得蓝色虚线。}
+\begin{tikzpicture}
+\useasboundingbox (-1.3,-1.05) rectangle (10.0,4.55);
+\begin{semilogxaxis}[at={(0,0.35cm)}, anchor=south west, scale only axis, width=8.6cm, height=3.5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e5, ymin=-50, ymax=28, ytick={-40,-20,0,20}, xlabel={$\omega$ (rad/s)}, ylabel={gain (dB)}, clip=false]
+\addplot[ngray!45, thin] coordinates {(0.1,20) (1e5,20)};
+\addplot[norange, very thick] coordinates {(0.1,-40) (10,0) (1e5,0)};
+\addplot[nblue, dashed, very thick] coordinates {(0.1,-20) (10,20) (1e5,20)};
+\node[norange, font=\scriptsize, anchor=north west] at (axis cs:0.2,-24) {(ii) $+20\,\mathrm{dB/dec}$};
+\node[nblue, font=\scriptsize, anchor=south west] at (axis cs:15,21) {(i) + (ii)};
+\end{semilogxaxis}
+\node[norange, font=\footnotesize] at (4.3,-0.65) {Add (ii) $\frac{s/10}{1+s/10}$: corner at $\omega_1 = 10\,\mathrm{rad/s}$};
+\end{tikzpicture}
+\stepframe[加入因子 (iii)：$\omega_2=500$ 低通]{再加入 $\frac{1}{1+s/500}$（紫色：$\omega>500$ 以 $-20$ dB/dec 滚降），三项相加合成完整的带通折线（红色虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.3,-1.05) rectangle (10.0,4.55);
+\begin{semilogxaxis}[at={(0,0.35cm)}, anchor=south west, scale only axis, width=8.6cm, height=3.5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e5, ymin=-50, ymax=28, ytick={-40,-20,0,20}, xlabel={$\omega$ (rad/s)}, ylabel={gain (dB)}, clip=false]
+\addplot[ngray!40, thin] coordinates {(0.1,20) (1e5,20)};
+\addplot[ngray!40, thin] coordinates {(0.1,-40) (10,0) (1e5,0)};
+\addplot[npurple, very thick] coordinates {(0.1,0) (500,0) (1e5,-46.02)};
+\addplot[nred, dashed, very thick] coordinates {(0.1,-20) (10,20) (500,20) (1e5,-26.02)};
+\node[npurple, font=\scriptsize, anchor=north east] at (axis cs:5e4,-34) {(iii) $-20\,\mathrm{dB/dec}$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:70,21) {sum: $+20 \to 0 \to -20\,\mathrm{dB/dec}$};
+\end{semilogxaxis}
+\node[nred, font=\footnotesize] at (4.3,-0.65) {Asymptote: $20\,\mathrm{dB}$ passband on $[10,\;500]\,\mathrm{rad/s}$};
+\end{tikzpicture}
+\stepframe[精确曲线与 $-3$ dB 频率]{叠加精确幅频曲线（蓝色）；两转折频率相距 $50$ 倍，精确 $-3$ dB 点（绿色）为 $10.004$ 与 $499.80$ rad/s。}
+\begin{tikzpicture}
+\useasboundingbox (-1.3,-1.05) rectangle (10.0,4.55);
+\begin{semilogxaxis}[at={(0,0.35cm)}, anchor=south west, scale only axis, width=8.6cm, height=3.5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e5, ymin=-50, ymax=28, ytick={-40,-20,0,20}, xlabel={$\omega$ (rad/s)}, ylabel={gain (dB)}, clip=false]
+\addplot[nred, dashed, thick] coordinates {(0.1,-20) (10,20) (500,20) (1e5,-26.02)};
+\addplot[nblue, very thick, domain=-1:5, samples=241] ({10^x},{20 - 10*log10(1 + 100/(10^(2*x))) - 10*log10(1 + 10^(2*x)/250000)});
+\addplot[only marks, mark=*, mark size=2pt, ngreen] coordinates {(10.004,16.99) (499.80,16.99)};
+\draw[ngreen, densely dashed] (axis cs:10.004,-50) -- (axis cs:10.004,16.99) -- (axis cs:499.80,16.99) -- (axis cs:499.80,-50);
+\node[ngreen, font=\scriptsize, anchor=north west] at (axis cs:12,15) {$\omega_l=10.004$};
+\node[ngreen, font=\scriptsize, anchor=north east] at (axis cs:430,15) {$\omega_h=499.80$};
+\end{semilogxaxis}
+\node[nblue, font=\footnotesize] at (4.3,-0.65) {Exact $-3\,\mathrm{dB}$ ($16.99\,\mathrm{dB}$): $\omega_l=10.004,\;\;\omega_h=499.80\,\mathrm{rad/s}$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+(a) 按“Bode 图”的步骤。
+
+第 1 步：$H = 10 \times \dfrac{s/10}{1 + s/10} \times \dfrac{1}{1 + s/500} = \dfrac{s}{(1 + s/10)(1 + s/500)}$。
+$K = 1$（0 dB），$n = 1$，pole 在 10 和 500。三个 factor 在 dB 里分别是：
+(i) 常数 $20$ dB；(ii) $\frac{1}{1 + 10/s}$：$\omega < 10$ 时是 $20\log_{10}(\omega/10)$（$+20$ dB/dec，到 10 处为 0），之后 0 dB；(iii) $\frac{1}{1 + s/500}$：500 以前 0 dB，之后 $-20$ dB/dec。
+
+第 2 步：低频 $H \approx s$，在 $\omega = 1$ 处 0 dB，斜率 $+20$。
+
+第 3 步：到 10 处 $+20$ dB，斜率变 0；平到 500；之后 $-20$ dB/dec（例如 $10^4$ 处 $20 - 20\log_{10}20 = -6.0$ dB）。
+三条直线逐段相加得到同一个结果（图 \ref{fig:ac-p-pset8-p3}）。
+
+第 4 步：最后斜率 $20\times(1 - 2) = -20$。对。
+
+第 5、6 步：phase 起点 $+90^\circ$，终点 $-90^\circ$。pole 10 在 1 到 100 之间减 $90^\circ$，pole 500 在 50 到 5000 之间减 $90^\circ$：
+$1$ 以前 $90^\circ$；$1$ 到 $50$ 以 $-45^\circ$/dec 下降；$50$ 到 $100$ 两个一起，$-90^\circ$/dec；$100$ 到 $5000$ 以 $-45^\circ$/dec；之后 $-90^\circ$。
+在两个 pole 的几何平均 $\sqrt{10\times 500} = 70.7$ 处，精确 phase 正好是 $0^\circ$，gain 是 $19.83$ dB。
+
+(b) 第 7 步：$|H|^2 = \dfrac{100}{(1 + \omega_1^2/\omega^2)(1 + \omega^2/\omega_2^2)}$。
+中频的最大值约是 $10^2$，降到一半时 $(1 + \omega_1^2/\omega^2)(1 + \omega^2/\omega_2^2) = 2$。展开，令 $x = \omega^2$，两边乘 $x\,\omega_2^2$：
+\[
+x^2 - (\omega_2^2 - \omega_1^2)\,x + \omega_1^2\omega_2^2 = 0
+\;\Longrightarrow\;
+x^2 - 249\,900\,x + 2.5\times 10^7 = 0 .
+\]
+$x = 100.08$ 或 $249\,800$，所以 $\omega_l = 10.004$ rad/s，$\omega_h = 499.80$ rad/s。
+两个 corner 相距 50 倍，互相几乎没有影响，所以精确值和 corner 几乎一样。在这两点 gain 是 $16.99$ dB，phase 是 $\pm 43.8^\circ$。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=10cm, height=4.6cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1e5, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-45, ymax=28, ytick={-40,-20,0,20}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[ngreen, thin] coordinates {(0.1,20) (1e5,20)};
+\addplot[norange, thin] coordinates {(0.1,-40) (10,0) (1e5,0)};
+\addplot[npurple, thin] coordinates {(0.1,0) (500,0) (1e5,-46.02)};
+\addplot[nred, dashed, thick] coordinates {(0.1,-20) (10,20) (500,20) (1e5,-26.02)};
+\addplot[nblue, thick, domain=-1:5, samples=241] ({10^x},{20 - 10*log10(1 + 100/(10^(2*x))) - 10*log10(1 + 10^(2*x)/250000)});
+\node[ngreen, font=\scriptsize, anchor=north west] at (axis cs:0.12,19) {(i)};
+\node[norange, font=\scriptsize, anchor=north west] at (axis cs:0.3,-30) {(ii)};
+\node[npurple, font=\scriptsize, anchor=north east] at (axis cs:3e4,-30) {(iii)};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-100, ymax=100, ytick={-90,-45,0,45,90}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.1,90) (1,90) (50,13.56) (100,-13.56) (5000,-90) (1e5,-90)};
+\addplot[nblue, thick, domain=-1:5, samples=241] ({10^x},{90 - atan(10^x/10) - atan(10^x/500)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-pset8-p3}。上图细线是三个 factor 自己的直线：绿色 (i) 常数 20 dB，橙色 (ii)，紫色 (iii)；红色虚线是它们的和，蓝色是精确曲线。}\label{fig:ac-p-pset8-p3}
+\end{figure}
+\end{solution}
+\begin{answer}
+直线近似：$\omega < 10$ 时 $+20$ dB/dec（$\omega = 1$ 处 0 dB），$10$ 到 $500$ 平在 $20$ dB，之后 $-20$ dB/dec；phase 从 $+90^\circ$ 降到 $-90^\circ$。精确的 $-3$ dB 频率是 $10.004$ 和 $499.80$ rad/s。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 12.6-6（PSet 8）：一个 pole 加一个 zero]\label{prob:ac-davis-12-6-6}
+$H(\jw) = K\dfrac{\jw + b}{\jw + a}$，$K > 0$，$b > a > 0$。画出 gain 和 phase 的直线近似，求精确的上 $-3$ dB 频率。
+\begin{solution}
+\begin{circuitsteps}[极点与零点滞后网络：零极点到 Bode 幅频构建（$b=10a, K=1$）]
+\stepframe[零极点分布与直流增益]{左：实极点 $-a$（红）更靠近虚轴，实零点 $-b=-10a$（橙）在更远处；右：直流平台 $20\log_{10}(Kb/a)=20$ dB（绿）。}
+\begin{tikzpicture}
+\useasboundingbox (-2.9,-2.15) rectangle (10.4,2.65);
+\draw[-{Stealth[length=4pt]}, ngray] (-2.6,0) -- (0.65,0) node[right, font=\scriptsize] {$\sigma$};
+\draw[-{Stealth[length=4pt]}, ngray] (0,-1.5) -- (0,1.75) node[above, font=\scriptsize] {$j\omega$};
+\node[nred, font=\Large] at (-0.45,0) {$\times$};
+\node[nred, font=\scriptsize, below] at (-0.45,-0.16) {$-a$};
+\draw[norange, very thick] (-2.1,0) circle (0.12);
+\node[norange, font=\scriptsize, below] at (-2.1,-0.18) {$-b$};
+\node[ngray, font=\scriptsize] at (-1.1,-1.78) {$s$-plane ($b=10a$)};
+\begin{semilogxaxis}[at={(2.0cm,-1.35cm)}, anchor=south west, scale only axis, width=7.5cm, height=3.4cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1000, ymin=-4, ymax=24, ytick={0,10,17,20}, xlabel={$\omega/a$}, ylabel={gain (dB)}, clip=false]
+\addplot[ngreen, very thick] coordinates {(0.01,20) (1000,20)};
+\node[ngreen, font=\scriptsize, anchor=south west] at (axis cs:0.02,20.5) {DC gain $= 20\log_{10}(Kb/a)=20\,\mathrm{dB}$};
+\end{semilogxaxis}
+\end{tikzpicture}
+\stepframe[加入极点 $a$ 与零点 $b$]{在 $\omega=a$ 处极点（红）使斜率变为 $-20$ dB/dec；到 $\omega=b=10a$ 处零点（橙）抵消斜率，高频平在 $20\log_{10}K=0$ dB。}
+\begin{tikzpicture}
+\useasboundingbox (-2.9,-2.15) rectangle (10.4,2.65);
+\draw[-{Stealth[length=4pt]}, ngray] (-2.6,0) -- (0.65,0) node[right, font=\scriptsize] {$\sigma$};
+\draw[-{Stealth[length=4pt]}, ngray] (0,-1.5) -- (0,1.75) node[above, font=\scriptsize] {$j\omega$};
+\node[nred, font=\Large] at (-0.45,0) {$\times$};
+\node[nred, font=\scriptsize, below] at (-0.45,-0.16) {$-a$};
+\draw[norange, very thick] (-2.1,0) circle (0.12);
+\node[norange, font=\scriptsize, below] at (-2.1,-0.18) {$-b$};
+\node[ngray, font=\scriptsize] at (-1.1,-1.78) {$s$-plane ($b=10a$)};
+\begin{semilogxaxis}[at={(2.0cm,-1.35cm)}, anchor=south west, scale only axis, width=7.5cm, height=3.4cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1000, ymin=-4, ymax=24, ytick={0,10,17,20}, xlabel={$\omega/a$}, ylabel={gain (dB)}, clip=false]
+\addplot[ngray!40, thin] coordinates {(0.01,20) (1000,20)};
+\addplot[nred, dashed, very thick] coordinates {(0.01,20) (1,20) (10,0) (1000,0)};
+\fill[nred] (axis cs:1,20) circle (2.2pt);
+\fill[norange] (axis cs:10,0) circle (2.2pt);
+\node[nred, font=\scriptsize, anchor=south west] at (axis cs:1.1,20.5) {pole $\omega=a$ ($-20\,\mathrm{dB/dec}$)};
+\node[norange, font=\scriptsize, anchor=south west] at (axis cs:12,1.0) {zero $\omega=b$ ($0\,\mathrm{dB/dec}$)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\stepframe[精确曲线与 $-3$ dB 频率]{叠加精确幅频曲线（蓝色），在 $b>\sqrt{2}\,a$ 时存在精确 $-3$ dB 点 $\omega_{3\mathrm{dB}} = \frac{ab}{\sqrt{b^2-2a^2}} = 1.0102a$（绿色）。}
+\begin{tikzpicture}
+\useasboundingbox (-2.9,-2.15) rectangle (10.4,2.65);
+\draw[-{Stealth[length=4pt]}, ngray] (-2.6,0) -- (0.65,0) node[right, font=\scriptsize] {$\sigma$};
+\draw[-{Stealth[length=4pt]}, ngray] (0,-1.5) -- (0,1.75) node[above, font=\scriptsize] {$j\omega$};
+\node[nred, font=\Large] at (-0.45,0) {$\times$};
+\node[nred, font=\scriptsize, below] at (-0.45,-0.16) {$-a$};
+\draw[norange, very thick] (-2.1,0) circle (0.12);
+\node[norange, font=\scriptsize, below] at (-2.1,-0.18) {$-b$};
+\node[ngray, font=\scriptsize] at (-1.1,-1.78) {$b > \sqrt{2}\,a$};
+\begin{semilogxaxis}[at={(2.0cm,-1.35cm)}, anchor=south west, scale only axis, width=7.5cm, height=3.4cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1000, ymin=-4, ymax=24, ytick={0,10,17,20}, xlabel={$\omega/a$}, ylabel={gain (dB)}, clip=false]
+\addplot[nred, dashed, thick] coordinates {(0.01,20) (1,20) (10,0) (1000,0)};
+\addplot[nblue, very thick, domain=-2:3, samples=201] ({10^x},{10*log10(10^(2*x) + 100) - 10*log10(10^(2*x) + 1)});
+\addplot[only marks, mark=*, mark size=2.2pt, ngreen] coordinates {(1.0102,17)};
+\draw[ngreen, densely dashed] (axis cs:0.01,17) -- (axis cs:1.0102,17) -- (axis cs:1.0102,-4);
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:1.8,17.2) {$\omega_{3\mathrm{dB}}=1.0102a\;(17\,\mathrm{dB})$};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{circuitsteps}
+
+按“Bode 图”的步骤。
+
+第 1 步：Bode form $H = \dfrac{Kb}{a}\cdot\dfrac{1 + s/b}{1 + s/a}$。常数 $Kb/a$，$n = 0$，pole 在 $a$，zero 在 $b$，$a < b$。
+
+第 2、3 步：$\omega < a$ 时平在 $20\log_{10}(Kb/a)$；$a$ 到 $b$ 以 $-20$ dB/dec 下降，一共降 $20\log_{10}(b/a)$ dB；$b$ 以后平在 $20\log_{10}K$。
+
+第 4 步：最后斜率 0，因为分子分母同为一次。对。
+
+第 5、6 步：phase 起点和终点都是 $0^\circ$。pole 在 $a/10$ 到 $10a$ 之间以 $-45^\circ$/dec 下降，zero 在 $b/10$ 到 $10b$ 之间以 $+45^\circ$/dec 上升。
+例如 $b = 10a$：$a/10$ 到 $a$ 下降到 $-45^\circ$，$a$ 到 $10a$ 两者抵消、平在 $-45^\circ$，$10a$ 到 $100a$ 回到 $0^\circ$。
+精确的最低点在 $\omega = \sqrt{ab}$，$b = 10a$ 时是 $-54.9^\circ$（图 \ref{fig:ac-p-12-6-6}）。
+
+第 7 步（精确 $-3$ dB 频率）：最大 gain 在直流，$|H(0)|^2 = K^2b^2/a^2$。要求
+\[
+K^2\frac{\omega^2 + b^2}{\omega^2 + a^2} = \frac12\cdot\frac{K^2b^2}{a^2}
+\;\Longrightarrow\;
+2a^2(\omega^2 + b^2) = b^2(\omega^2 + a^2)
+\;\Longrightarrow\;
+\omega_{3\mathrm{dB}} = \frac{ab}{\sqrt{b^2 - 2a^2}} .
+\]
+这个答案只在 $b > \sqrt2\,a$ 时存在：否则高频的平台 $K$ 比直流值低不到 3 dB，gain 永远降不到 $-3$ dB。
+$b \gg a$ 时 $\omega_{3\mathrm{dB}} \approx a$；例如 $b = 10a$ 时 $\omega_{3\mathrm{dB}} = 10a/\sqrt{98} = 1.0102a$。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1000, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-3, ymax=24, ytick={0,10,17,20}, yticklabels={0,10,17,20}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,20) (1,20) (10,0) (1000,0)};
+\addplot[nblue, thick, domain=-2:3, samples=201] ({10^x},{10*log10(10^(2*x) + 100) - 10*log10(10^(2*x) + 1)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(1.0102,17)};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-62, ymax=5, ytick={-54.9,-45,0}, yticklabels={$-54.9$,$-45$,0}, xlabel={$\omega/a$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,0) (0.1,0) (1,-45) (10,-45) (100,0) (1000,0)};
+\addplot[nblue, thick, domain=-2:3, samples=201] ({10^x},{atan(10^x/10) - atan(10^x)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-davis-12-6-6}，取 $b = 10a$、$K = 1$。点是精确的 $-3$ dB 频率 $1.0102a$（17 dB）。}\label{fig:ac-p-12-6-6}
+\end{figure}
+\end{solution}
+\begin{answer}
+gain：$20\log_{10}(Kb/a)$ 平到 $a$，$-20$ dB/dec 到 $b$，再平在 $20\log_{10}K$。phase 从 $0^\circ$ 下降再回到 $0^\circ$，最低点在 $\sqrt{ab}$。
+$\omega_{3\mathrm{dB}} = ab/\sqrt{b^2 - 2a^2}$（要求 $b > \sqrt2 a$），$b \gg a$ 时约等于 $a$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 8 P2：示波器探头的补偿分压器]\label{prob:ac-pset8-p2}
+图 \ref{fig:ac-p-pset8-p2} 中两块都是 R 并 C。
+(a) 证明 $H(s) = \dfrac{V_{out}}{V_{in}} = \dfrac{R_2}{R_1 + R_2}\cdot\dfrac{1 + \tau_1 s}{1 + \tau_2 s}$，其中 $\tau_1 = R_1C_1$，$\tau_2 = (R_1 \parallelop R_2)(C_1 + C_2)$。
+(b) 取 $\tau_1 = 0.1$ s，$\tau_2 = 1$ s，画出相对于直流值的 gain 和 phase。
+(c) $R$、$C$ 满足什么条件时，$H$ 和频率无关？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,4) -- (3,4);
+\draw (2,4) to[R, l_=$R_1$, *-*] (2,2);
+\draw (3,4) to[C, l=$C_1$] (3,2);
+\draw (2,2) to[R, l_=$R_2$, -*] (2,0);
+\draw (3,2) to[C, l=$C_2$] (3,0);
+\draw (2,2) -- (4.4,2) node[ocirc]{};
+\draw (0,0) -- (4.4,0) node[ocirc]{};
+\draw (3,2) node[circ]{};
+\draw (4.4,2) to[open, v^=$v_{out}$] (4.4,0);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-pset8-p2}：上面一块是 $R_1$ 并 $C_1$，下面一块是 $R_2$ 并 $C_2$。}\label{fig:ac-p-pset8-p2}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[示波器探头补偿分压器：低频/高频极限与导纳分压]
+\stepframe[原电路与两级导纳]{标出输入节点 $v_{\mathrm{in}}$（蓝）、输出节点 $v_{\mathrm{out}}$（红）与参考地；圈出上块 $Y_1$（橙）和下块 $Y_2$（紫）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.8,4.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (0.95,2.2) rectangle (4.25,4.25);
+\draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (0.95,-0.25) rectangle (4.25,1.8);
+\end{scope}
+\draw (0,0) to[V, l={$v_{\mathrm{in}}$}, invert] (0,4.0) -- (3.4,4.0);
+\draw (1.8,4.0) to[R, l_={$R_1$}] (1.8,2.0);
+\draw (3.4,4.0) to[C, l={$C_1$}] (3.4,2.0);
+\draw (1.8,2.0) to[R, l_={$R_2$}] (1.8,0);
+\draw (3.4,2.0) to[C, l={$C_2$}] (3.4,0);
+\draw (1.8,2.0) -- (5.0,2.0) node[ocirc]{};
+\draw (0,0) -- (5.0,0) node[ocirc]{};
+\draw (5.0,2.0) to[open, v^={$v_{\mathrm{out}}$}] (5.0,0);
+\fill[nblue] (0,4.0) circle (2.4pt) node[above left=2pt, font=\footnotesize] {$v_{\mathrm{in}}$};
+\fill[nred] (1.8,2.0) circle (2.4pt); \fill[nred] (3.4,2.0) circle (2.4pt) node[above right=2pt, font=\footnotesize] {$v_{\mathrm{out}}$};
+\fill[ngray] (1.8,0) circle (2.0pt); \fill[ngray] (3.4,0) circle (2.0pt);
+\node[ngray, font=\footnotesize] at (2.6,-0.82) {upper block $Y_1 = R_1 \parallelop C_1,\quad$ lower block $Y_2 = R_2 \parallelop C_2$};
+\end{circuitikz}
+\stepframe[$\omega \to 0$ 电阻分压]{低频时 $C_1, C_2$ 均开路（置灰），电路退化为纯电阻分压器，$H(0) = \frac{R_2}{R_1+R_2}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.8,4.65);
+\draw (0,0) to[V, l={$v_{\mathrm{in}}$}, invert] (0,4.0) -- (1.8,4.0);
+\draw[nblue, thick] (1.8,4.0) to[R, l_={$R_1$}] (1.8,2.0) to[R, l_={$R_2$}] (1.8,0);
+\begin{scope}[color=ngray!35]
+\draw (1.8,4.0) -- (3.4,4.0) -- (3.4,3.32) node[ocirc]{} (3.4,2.68) node[ocirc]{} -- (3.4,2.0);
+\draw (3.4,2.0) -- (3.4,1.32) node[ocirc]{} (3.4,0.68) node[ocirc]{} -- (3.4,0);
+\end{scope}
+\node[ngray, font=\scriptsize, anchor=west] at (3.55,3.0) {$C_1$ open};
+\node[ngray, font=\scriptsize, anchor=west] at (3.55,1.0) {$C_2$ open};
+\draw (1.8,2.0) -- (5.0,2.0) node[ocirc]{};
+\draw (0,0) -- (5.0,0) node[ocirc]{};
+\draw (5.0,2.0) to[open, v^={$v_{\mathrm{out}}$}] (5.0,0);
+\fill[nred] (1.8,2.0) circle (2.4pt);
+\node[nblue, font=\footnotesize] at (2.6,-0.82) {$\omega \to 0:\;\; H(0) = \frac{R_2}{R_1 + R_2}\;\;(\text{resistive divider})$};
+\end{circuitikz}
+\stepframe[$\omega \to \infty$ 电容分压]{高频时电容阻抗远小于电阻，电阻支路可忽略（置灰），退化为电容分压器 $H(\infty) = \frac{C_1}{C_1+C_2}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.8,4.65);
+\draw (0,0) to[V, l={$v_{\mathrm{in}}$}, invert] (0,4.0) -- (3.4,4.0);
+\begin{scope}[color=ngray!30]
+\draw (1.8,4.0) to[R, l_={$R_1$}] (1.8,2.0) to[R, l_={$R_2$}] (1.8,0);
+\end{scope}
+\draw[ngreen, thick] (3.4,4.0) to[C, l={$C_1$}] (3.4,2.0) to[C, l={$C_2$}] (3.4,0);
+\draw (3.4,2.0) -- (5.0,2.0) node[ocirc]{};
+\draw (0,0) -- (5.0,0) node[ocirc]{};
+\draw (5.0,2.0) to[open, v^={$v_{\mathrm{out}}$}] (5.0,0);
+\fill[nred] (3.4,2.0) circle (2.4pt);
+\node[ngreen, font=\footnotesize] at (2.6,-0.82) {$\omega \to \infty:\;\; H(\infty) = \frac{C_1}{C_1 + C_2}\;\;(\text{capacitive divider})$};
+\end{circuitikz}
+\stepframe[$s$ 域导纳分压与补偿条件]{合并为导纳 $Y_1, Y_2$ 串联分压；当 $R_1C_1 = R_2C_2$ 时零极点抵消，低频与高频分压比完全相等。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (6.8,4.65);
+\draw (0,0) to[V, l={$V_{\mathrm{in}}$}, invert] (0,4.0) -- (2.6,4.0);
+\draw[norange, thick] (2.6,4.0) to[generic, l={$Y_1=\frac{1}{R_1}+sC_1$}] (2.6,2.0);
+\draw[npurple, thick] (2.6,2.0) to[generic, l={$Y_2=\frac{1}{R_2}+sC_2$}] (2.6,0);
+\draw (2.6,2.0) -- (5.0,2.0) node[ocirc]{};
+\draw (0,0) -- (5.0,0) node[ocirc]{};
+\draw (5.0,2.0) to[open, v^={$V_{\mathrm{out}}$}] (5.0,0);
+\fill[nred] (2.6,2.0) circle (2.4pt) node[above right=2pt, font=\footnotesize] {$V_{\mathrm{out}}$};
+\node[nblue, font=\footnotesize] at (2.6,-0.82) {$H(s)=\frac{Y_1}{Y_1+Y_2};\quad R_1 C_1 = R_2 C_2 \iff H(0)=H(\infty)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 最短的路是分压。R 并 C 的 admittance 是 $\frac1R + sC = \frac{1 + sRC}{R}$，用 admittance 写分压更方便：
+串联的两块，电压按 impedance 分配，也就是按 admittance 反过来分配：
+\[
+H = \frac{Z_2}{Z_1 + Z_2} = \frac{Y_1}{Y_1 + Y_2} = \frac{\frac{1}{R_1} + sC_1}{\frac{1}{R_1} + \frac{1}{R_2} + s(C_1 + C_2)} .
+\]
+（第二个等号：上下同乘 $Y_1Y_2$。）上下同乘 $R_1$，再把分母常数项 $\frac{R_1 + R_2}{R_2}$ 提出来：
+\[
+H = \frac{1 + sR_1C_1}{\frac{R_1 + R_2}{R_2} + sR_1(C_1 + C_2)} = \frac{R_2}{R_1 + R_2}\cdot\frac{1 + sR_1C_1}{1 + s\frac{R_1R_2}{R_1 + R_2}(C_1 + C_2)} .
+\]
+就是要证明的形式。直流时 C 开路，只剩电阻分压 $\frac{R_2}{R_1 + R_2}$，对。
+
+(b) 按“Bode 图”的步骤，只看 $\frac{1 + 0.1s}{1 + s}$（相对于直流值）。
+第 1 步：pole 在 1，zero 在 10。
+第 2、3 步：1 以前 0 dB；1 到 10 以 $-20$ dB/dec 下降到 $-20$ dB；之后平在 $-20$ dB（高频时 C 起作用，$H \to \frac{R_2}{R_1 + R_2}\cdot\frac{\tau_1}{\tau_2}$）。
+第 5、6 步：phase 起点、终点都是 $0^\circ$；pole 在 0.1 到 10 之间减 $90^\circ$，zero 在 1 到 100 之间加 $90^\circ$：0.1 到 1 降到 $-45^\circ$，1 到 10 平，10 到 100 回到 $0^\circ$。
+第 7 步：精确值 $\omega = 1$ 处 $-2.97$ dB，$\omega = 10$ 处 $-17.03$ dB，$\omega = \sqrt{10} = 3.16$ 处 $-10$ dB、phase 最低 $-54.9^\circ$（图 \ref{fig:ac-p-pset8-p2-bode}）。
+两头都不为 0，中间也没有 gain 为 0 的频率：它不是 notch，只是从一个平台换到另一个平台。
+
+(c) 要和频率无关，zero 必须和 pole 抵消：$\tau_1 = \tau_2$。
+\[
+R_1C_1 = \frac{R_1R_2}{R_1 + R_2}(C_1 + C_2)
+\iff C_1(R_1 + R_2) = R_2(C_1 + C_2)
+\iff R_1C_1 = R_2C_2 .
+\]
+这时 $H = \frac{R_2}{R_1 + R_2} = \frac{C_1}{C_1 + C_2}$：电阻分压和电容分压给出同一个比例，所以低频（电阻说了算）和高频（电容说了算）都一样。
+示波器的 $10\times$ 探头就是这样调的：调 $C_1$ 直到方波看起来没有过冲也没有圆角。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=1000, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-24, ymax=3, ytick={-20,-10,0}, xticklabels={}, ylabel={gain rel. dc (dB)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,0) (1,0) (10,-20) (1000,-20)};
+\addplot[nblue, thick, domain=-2:3, samples=201] ({10^x},{10*log10(1 + 0.01*10^(2*x)) - 10*log10(1 + 10^(2*x))});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(1,-2.97) (3.162,-10) (10,-17.03)};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-62, ymax=5, ytick={-54.9,-45,0}, yticklabels={$-54.9$,$-45$,0}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.01,0) (0.1,0) (1,-45) (10,-45) (100,0) (1000,0)};
+\addplot[nblue, thick, domain=-2:3, samples=201] ({10^x},{atan(0.1*10^x) - atan(10^x)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-pset8-p2}，$\tau_1 = 0.1$ s，$\tau_2 = 1$ s。gain 画的是 $20\log_{10}|H| - 20\log_{10}\frac{R_2}{R_1 + R_2}$。}\label{fig:ac-p-pset8-p2-bode}
+\end{figure}
+\end{solution}
+\begin{answer}
+(b) 相对直流：1 rad/s 以前 0 dB，$-20$ dB/dec 到 10 rad/s，之后 $-20$ dB；phase 最低 $-54.9^\circ$（$\sqrt{10}$ rad/s）。(c) $R_1C_1 = R_2C_2$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 8 P1：三阶 LC 梯形电路]\label{prob:ac-pset8-p1}
+图 \ref{fig:ac-p-pset8-p1} 中 $L_1 = \frac{10300}{51}$ H，$L_2 = \frac{5000}{51}$ H，$C = \frac{5202}{103}\ \mu$F，$R = 10\kohm$。
+(a) 证明 $H(s) = \dfrac{V_{out}}{V_{in}} = \dfrac{10^4}{s^3 + 102s^2 + 300s + 10^4}$。
+(b) 已知 $s = -100$ 是一个 pole。求另外两个 pole，以及它们的 $\omega_0$、$Q$ 和 damping ratio $\zeta$。
+(c) 画 Bode 图，求 $\omega = 10$ 和 $100$ rad/s 处的精确 gain 和 phase。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,2.6) to[L, l=$L_1$] (2.6,2.6) to[C, l_=$C$, *-*] (2.6,0);
+\draw (2.6,2.6) node[above]{$v_1$} to[L, l=$L_2$] (5.2,2.6) to[R, l_=$R$, *-*] (5.2,0) -- (0,0);
+\draw (5.2,2.6) -- (6.2,2.6) node[ocirc]{};
+\draw (5.2,0) -- (6.2,0) node[ocirc]{};
+\draw (6.2,2.6) to[open, v^=$v_{out}$] (6.2,0);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-pset8-p1} 的三阶 lowpass。}\label{fig:ac-p-pset8-p1}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[三阶 LC 梯形电路：$s$ 域自右向左倒推求 $H(s)$]
+\stepframe[原电路与节点]{三阶低通梯形网络；标出输入节点 $v_{\mathrm{in}}$（蓝）、中间节点 $v_1$（橙）、输出节点 $v_{\mathrm{out}}$（红）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.1,3.9);
+\draw (0,0) to[V, l={$v_{\mathrm{in}}$}, invert] (0,2.6) to[L, l={$L_1$}] (2.8,2.6) to[C, l_={$C$}] (2.8,0);
+\draw (2.8,2.6) to[L, l={$L_2$}] (5.6,2.6) to[R, l_={$R$}] (5.6,0) -- (0,0);
+\draw (5.6,2.6) -- (6.8,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.8,0) node[ocirc]{};
+\draw (6.8,2.6) to[open, v^={$v_{\mathrm{out}}$}] (6.8,0);
+\fill[nblue] (0,2.6) circle (2.4pt) node[above left=2pt, font=\footnotesize] {$v_{\mathrm{in}}$};
+\fill[norange] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$v_1$};
+\fill[nred] (5.6,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$v_{\mathrm{out}}$};
+\fill[ngray] (2.8,0) circle (2.0pt); \fill[ngray] (5.6,0) circle (2.0pt);
+\node[ngray, font=\footnotesize, below=2pt] at (4.2,0) {ref ($0$)};
+\end{circuitikz}
+\stepframe[$s$ 域阻抗与两头极限]{零状态下替换为 $sL_1, \frac{1}{sC}, sL_2, R$（蓝色）；直流时 $L$ 短路、$C$ 开路得 $H(0)=1$，高频三个储能元件衰减得 $H(\infty)=0$（三阶低通）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.1,3.9);
+\draw[nblue] (0,0) to[V, l={$V_{\mathrm{in}}$}, invert] (0,2.6) to[L, l={$sL_1$}] (2.8,2.6) to[C, l_={$\frac{1}{sC}$}] (2.8,0);
+\draw[nblue] (2.8,2.6) to[L, l={$sL_2$}] (5.6,2.6);
+\draw (5.6,2.6) to[R, l_={$R$}] (5.6,0) -- (0,0);
+\draw (5.6,2.6) -- (6.8,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.8,0) node[ocirc]{};
+\draw (6.8,2.6) to[open, v^={$V_{\mathrm{out}}$}] (6.8,0);
+\fill[norange] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_1$};
+\fill[nred] (5.6,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_{\mathrm{out}}$};
+\node[nblue, font=\footnotesize] at (3.3,-0.82) {$\omega\to 0:\; H(0)=1;\qquad \omega\to\infty:\; H(\infty)=0\;(-60\,\mathrm{dB/dec})$};
+\end{circuitikz}
+\stepframe[自右向左倒推 $V_1$ 与 $I_{L_1}$]{先看右侧串联支路（橙色框）：$I_R = V_{\mathrm{out}}/R \Rightarrow V_1 = \frac{V_{\mathrm{out}}}{R}(sL_2+R)$；再在节点 $V_1$ 写 KCL（绿色）得 $I_{L_1} = sCV_1 + I_R$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.1,3.9);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.15,-0.25) rectangle (6.15,3.45);
+\end{scope}
+\draw (0,0) to[V, l={$V_{\mathrm{in}}$}, invert] (0,2.6);
+\draw[ngreen, thick] (0,2.6) to[L, l={$sL_1$}, i>^={$I_{L_1}$}] (2.8,2.6);
+\draw[ngreen, thick] (2.8,2.6) to[C, l_={$\frac{1}{sC}$}, i>^={$sCV_1$}] (2.8,0);
+\draw[norange, thick] (2.8,2.6) to[L, l={$sL_2$}, i>^={$I_R$}] (5.6,2.6) to[R, l_={$R$}] (5.6,0);
+\draw (5.6,0) -- (0,0);
+\draw (5.6,2.6) -- (6.8,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.8,0) node[ocirc]{};
+\draw (6.8,2.6) to[open, v^={$V_{\mathrm{out}}$}] (6.8,0);
+\fill[norange] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_1$};
+\fill[nred] (5.6,2.6) circle (2.4pt);
+\node[norange, font=\footnotesize] at (3.3,-0.82) {$V_1 = \frac{V_{\mathrm{out}}}{R}(sL_2+R),\quad I_{L_1} = sCV_1 + \frac{V_{\mathrm{out}}}{R}$};
+\end{circuitikz}
+\stepframe[KVL 求 $H(s)$ 与极点分解]{最后对左支路 $L_1$ 写 KVL（紫色框）：$V_{\mathrm{in}} = sL_1 I_{L_1} + V_1$，代入数值并分解得实极点 $-100$ 与高 $Q=5$ 复极点对（$\omega_0=10$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.1,3.9);
+\begin{scope}[on background layer]
+\draw[npurple, very thick, dashed, rounded corners=6pt, fill=npurple!8] (0.35,1.95) rectangle (2.45,3.45);
+\end{scope}
+\draw (0,0) to[V, l={$V_{\mathrm{in}}$}, invert] (0,2.6);
+\draw[npurple, thick] (0,2.6) to[L, l={$sL_1$}, i>^={$I_{L_1}$}] (2.8,2.6);
+\draw (2.8,2.6) to[C, l_={$\frac{1}{sC}$}] (2.8,0);
+\draw (2.8,2.6) to[L, l={$sL_2$}] (5.6,2.6) to[R, l_={$R$}] (5.6,0) -- (0,0);
+\draw (5.6,2.6) -- (6.8,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.8,0) node[ocirc]{};
+\draw (6.8,2.6) to[open, v^={$V_{\mathrm{out}}$}] (6.8,0);
+\fill[nblue] (0,2.6) circle (2.4pt);
+\fill[norange] (2.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_1$};
+\fill[nred] (5.6,2.6) circle (2.4pt);
+\node[npurple, font=\footnotesize] at (3.3,-0.82) {$H(s)=\frac{10^4}{(s+100)(s^2+2s+100)}\;\;(\omega_0=10,\;Q=5,\;\zeta=0.1)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 从输出往回推，每一步只用一次 Ohm 定律或 KCL。
+\begin{itemize}
+\item $L_2$ 和 $R$ 串联，电流是 $V_{out}/R$，所以 $V_1 = \frac{V_{out}}{R}(sL_2 + R)$。
+\item 节点 $v_1$ 的 KCL：$L_1$ 的电流 $= sCV_1 + \frac{V_{out}}{R} = \frac{V_{out}}{R}\bigl[sC(sL_2 + R) + 1\bigr]$。
+\item KVL：$V_{in} = sL_1 I_{L_1} + V_1$。
+\end{itemize}
+合起来：
+\[
+H(s) = \frac{R}{L_1L_2C\,s^3 + L_1RC\,s^2 + (L_1 + L_2)s + R}
+= \frac{R/(L_1L_2C)}{s^3 + \frac{R}{L_2}s^2 + \frac{L_1 + L_2}{L_1L_2C}s + \frac{R}{L_1L_2C}}.
+\]
+代数：$L_1L_2C = \frac{10300 \times 5000}{51^2}\times\frac{5202}{103}\times 10^{-6} = 1$（因为 $10300 = 100\times 103$，$5202 = 2\times 2601 = 2\times 51^2$）。
+于是 $\frac{R}{L_1L_2C} = 10^4$，$\frac{R}{L_2} = \frac{10^4\times 51}{5000} = 102$，$\frac{L_1 + L_2}{L_1L_2C} = \frac{15300}{51} = 300$。得证。
+
+(b) 用 $(s + 100)$ 去除分母：$s^3 + 102s^2 + 300s + 10^4 = (s + 100)(s^2 + 2s + 100)$。展开验算：$s^3 + 2s^2 + 100s + 100s^2 + 200s + 10^4$，对。
+按“二阶 factor 的 Bode 图”第 1 步：$\omega_0 = \sqrt{100} = 10$ rad/s，$\omega_0/Q = 2$，$Q = 5$，$\zeta = \frac{1}{2Q} = 0.1$。
+pole 是 $s = -1 \pm j\sqrt{99} \approx -1 \pm j9.95$。三个 pole 都在左半平面，电路 stable。
+
+(c) 按“Bode 图”的步骤。
+第 1 步：Bode form $H = \dfrac{1}{(1 + s/100)\bigl(1 + \frac{s}{50} + \frac{s^2}{100}\bigr)}$，$K = 1$，$n = 0$；corner：二阶 pole 在 10，一阶 pole 在 100。
+第 2、3 步：10 以前 0 dB；10 到 100 以 $-40$ dB/dec 下降到 $-40$ dB；之后 $-60$ dB/dec。
+第 4 步：最后斜率 $20\times(0 - 3) = -60$。对。
+第 5 步：phase 从 $0^\circ$ 到 $-270^\circ$。
+第 7 步：$\omega = 10$：二阶 factor 贡献 $20\log_{10}5 = 13.98$ dB 和 $-90^\circ$；pole 100 贡献 $-0.04$ dB 和 $-\arctan 0.1 = -5.71^\circ$。合计 $13.94$ dB，$-95.71^\circ$。
+$\omega = 100$：二阶 factor 的分母 $1 - 100 + j\frac{10}{5} = -99 + j2$，长度 $99.02$（$-39.91$ dB），角度 $178.84^\circ$；pole 100 贡献 $-3.01$ dB 和 $-45^\circ$。合计 $-42.92$ dB，$-223.84^\circ$。
+$Q = 5$ 的峰很尖：精确的峰在 $9.90$ rad/s，高 $13.98$ dB（图 \ref{fig:ac-p-pset8-p1-bode}）。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.4cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.1, xmax=1000, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-105, ymax=22, ytick={-100,-80,-60,-40,-20,0}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(0.1,0) (10,0) (100,-40) (1000,-100)};
+\addplot[nblue, thick, domain=-1:3, samples=401] ({10^x},{-10*log10(1 + (10^x/100)^2) - 10*log10((1-(10^x/10)^2)^2 + (10^x/50)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(10,13.94) (100,-42.92)};
+\node[font=\scriptsize, anchor=west] at (axis cs:12,14) {$13.94$ dB};
+\node[font=\scriptsize, anchor=north east] at (axis cs:95,-46) {$-42.92$ dB};
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=-280, ymax=10, ytick={-270,-180,-90,0}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(0.1,0) (10,0) (10,-180) (1000,-270)};
+\addplot[nblue, thick, domain=-1:3, samples=401] ({10^x},{-atan(10^x/100) - atan2(10^x/50, 1-(10^x/10)^2)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(10,-95.71) (100,-223.84)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-pset8-p1}。$Q = 5$ 的一对 pole 在 10 rad/s 处造成 14 dB 的峰，phase 在那里很快地转过 $180^\circ$；pole 100 再加 $-90^\circ$。phase 的直线近似把二阶 factor 画成在 10 处跳下 $180^\circ$，把 pole 100 画成 10 到 1000 之间的斜线。}\label{fig:ac-p-pset8-p1-bode}
+\end{figure}
+\end{solution}
+\begin{answer}
+(b) pole $-100$、$-1 \pm j9.95$；$\omega_0 = 10$，$Q = 5$，$\zeta = 0.1$。(c) $\omega = 10$：$13.94$ dB，$-95.7^\circ$；$\omega = 100$：$-42.92$ dB，$-223.8^\circ$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 12.3-2（PSet 8）：理想的并联谐振电路]\label{prob:ac-davis-12-3-2}
+图 \ref{fig:ac-p-12-3-2} 中的 L、C 都是理想的（它们的损耗已经算进 $R$ 里）。
+(a) 求谐振频率和这个三元件电路在谐振时的 $Q$。
+(b) 求 3 dB bandwidth 和两个 half-power frequency。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.6) -- (6,2.6);
+\draw (2,2.6) to[R, l_=$1\,\mathrm{M}\Omega$, *-*] (2,0);
+\draw (4,2.6) to[C, l_=$100\,\mathrm{pF}$, *-*] (4,0);
+\draw (6,2.6) to[L, l_=$100\,\mu\mathrm{H}$] (6,0) -- (0,0);
+\draw (6,2.6) -- (7,2.6) node[ocirc]{};
+\draw (6,0) -- (7,0) node[ocirc]{};
+\draw (7,2.6) to[open, v^=$v$] (7,0);
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-davis-12-3-2} 的并联 RLC。}\label{fig:ac-p-12-3-2}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[理想并联 RLC 谐振：导纳抵消与半功率带宽]
+\stepframe[原电路与节点]{理想并联 RLC 谐振回路；标出顶部公共节点 $v$（蓝）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.25) rectangle (8.8,3.85);
+\draw (0,0) to[I, l={$i_s$}] (0,2.6) -- (6.4,2.6);
+\draw (2.2,2.6) to[R, l_={$1\,\mathrm{M}\Omega$}] (2.2,0);
+\draw (4.4,2.6) to[C, l_={$100\,\mathrm{pF}$}] (4.4,0);
+\draw (6.4,2.6) to[L, l_={$100\,\mu\mathrm{H}$}] (6.4,0) -- (0,0);
+\draw (6.4,2.6) -- (7.6,2.6) node[ocirc]{};
+\draw (6.4,0) -- (7.6,0) node[ocirc]{};
+\draw (7.6,2.6) to[open, v^={$v$}] (7.6,0);
+\fill[nblue] (2.2,2.6) circle (2.4pt); \fill[nblue] (4.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$v$}; \fill[nblue] (6.4,2.6) circle (2.4pt);
+\fill[ngray] (2.2,0) circle (2.0pt); \fill[ngray] (4.4,0) circle (2.0pt); \fill[ngray] (6.4,0) circle (2.0pt);
+\node[ngray, font=\footnotesize, below=2pt] at (4.4,0) {ref ($0$)};
+\end{circuitikz}
+\stepframe[$j\omega$ 域导纳与两头极限]{改写为 $j\omega$ 域导纳（蓝色）：$\omega\to 0$ 时 $L$ 短路、$\omega\to\infty$ 时 $C$ 短路，两端阻抗均为 $0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.25) rectangle (8.8,3.85);
+\draw[nblue] (0,0) to[I, l={$\ph{I}_s$}] (0,2.6);
+\draw (0,2.6) -- (6.4,2.6);
+\draw (2.2,2.6) to[R, l_={$G=\frac{1}{R}$}] (2.2,0);
+\draw[nblue] (4.4,2.6) to[C, l_={$j\omega C$}] (4.4,0);
+\draw[nblue] (6.4,2.6) to[L, l_={$\frac{1}{j\omega L}$}] (6.4,0);
+\draw (6.4,0) -- (0,0);
+\draw (6.4,2.6) -- (7.6,2.6) node[ocirc]{};
+\draw (6.4,0) -- (7.6,0) node[ocirc]{};
+\draw (7.6,2.6) to[open, v^={$\ph{V}$}] (7.6,0);
+\fill[nblue] (4.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$\ph{V}$};
+\node[nblue, font=\footnotesize] at (3.7,-0.82) {$Y(\jw)=\frac{1}{R}+j\!\left(\omega C-\frac{1}{\omega L}\right);\quad \omega\to 0,\infty \Rightarrow Z\to 0$};
+\end{circuitikz}
+\stepframe[$\omega_0=10^7$ 谐振抵消]{在 $\omega_0 = 1/\sqrt{LC}=10^7$ rad/s 时 $C,L$ 电纳抵消等效开路（橙色框），内部环流达电源电流的 $Q=1000$ 倍，端口呈纯电阻 $R=1\text{ M}\Omega$（绿色）。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.25) rectangle (8.8,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.35,-0.25) rectangle (7.05,2.95);
+\end{scope}
+\draw (0,0) to[I, l={$\ph{I}_s$}] (0,2.6) -- (6.4,2.6);
+\draw[ngreen, very thick] (2.2,2.6) to[R, l_={$1\,\mathrm{M}\Omega$}] (2.2,0);
+\draw[norange] (4.4,2.6) to[C, l_={$j1\,\mathrm{mS}$}, i>^={$\ph{I}_C$}] (4.4,0);
+\draw[norange] (6.4,2.6) to[L, l_={$-j1\,\mathrm{mS}$}, i>^={$\ph{I}_L$}] (6.4,0);
+\draw (6.4,0) -- (0,0);
+\draw (6.4,2.6) -- (7.6,2.6) node[ocirc]{};
+\draw (6.4,0) -- (7.6,0) node[ocirc]{};
+\draw (7.6,2.6) to[open, v^={$\ph{V}$}] (7.6,0);
+\node[norange, font=\scriptsize, anchor=south] at (5.2,3.02) {$Y_C+Y_L=0\;\;(\ph{I}_C=-\ph{I}_L,\;|\ph{I}_C|=1000|\ph{I}_s|)$};
+\node[ngreen, font=\footnotesize] at (3.7,-0.82) {$\omega_0=10^7\,\mathrm{rad/s}:\;\; Z(\jw_0)=R=1\,\mathrm{M}\Omega,\;\; Q=1000$};
+\end{circuitikz}
+\stepframe[半功率点与带宽 $B$]{偏离 $\omega_0$ 使净电纳 $|B_{\text{net}}|=G=1\,\mu\mathrm{S}$（紫色）时，$|Z|=R/\sqrt{2}=0.707\text{ M}\Omega$，得 $B=\omega_0/Q=10^4$ rad/s。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.25) rectangle (8.8,3.85);
+\draw (0,0) to[I, l={$\ph{I}_s$}] (0,2.6) -- (5.2,2.6);
+\draw[npurple, thick] (2.2,2.6) to[R, l_={$G=1\,\mu\mathrm{S}$}] (2.2,0);
+\draw[npurple, thick] (5.2,2.6) to[generic, l_={$\pm jB_{\text{net}}=\pm j1\,\mu\mathrm{S}$}] (5.2,0);
+\draw (5.2,0) -- (0,0);
+\draw (5.2,2.6) -- (7.6,2.6) node[ocirc]{};
+\draw (5.2,0) -- (7.6,0) node[ocirc]{};
+\draw (7.6,2.6) to[open, v^={$\ph{V}$}] (7.6,0);
+\fill[npurple] (2.2,2.6) circle (2.4pt); \fill[npurple] (5.2,2.6) circle (2.4pt);
+\node[npurple, font=\footnotesize] at (3.7,-0.82) {$|Z|=\frac{R}{\sqrt{2}}=0.707\,\mathrm{M}\Omega:\;\; B=10^4,\;\; \omega_{1,2}\approx 9.995,\;10.005\,\mathrm{Mrad/s}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“谐振电路”的步骤。
+
+第 1 步：元件都是理想的，跳过。
+
+第 2 步：并联，$Y = \frac1R + sC + \frac{1}{sL}$，标准形式的分母 $s^2 + \frac{1}{RC}s + \frac{1}{LC}$：
+\[
+\omega_0 = \frac{1}{\sqrt{10^{-4}\times 10^{-10}}} = 10^7\ \text{rad/s},
+\qquad
+\frac{\omega_0}{Q} = \frac{1}{RC} = \frac{1}{10^6 \times 10^{-10}} = 10^4
+\;\Longrightarrow\; Q = 1000 .
+\]
+（检查：$Q = R/(\omega_0 L) = 10^6/(10^7\times 10^{-4}) = 1000$。）
+
+第 3 步：$B = \omega_0/Q = 10^4$ rad/s（约 1.59 kHz）。
+
+第 4 步：谐振时 L 和 C 抵消，$Z = R = 1\ \mathrm{M}\Omega$；C 和 L 中的电流是电源电流的 1000 倍。
+
+第 5 步：$B/2 = 5000$ 只是 $\omega_0$ 的 $0.05\%$，近似公式非常准：
+$\omega_{1,2} = 10^7 \mp 5000$，即 $9.995\times 10^6$ 和 $1.0005\times 10^7$ rad/s。（精确公式给出 $9\,995\,001$ 和 $10\,005\,001$，到第 7 位有效数字才不同。）
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=4cm, axis lines=left, xmin=-30, xmax=30, ymin=0, ymax=1.1, ytick={0,0.707,1}, xtick={-20,-5,5,20}, xlabel={$\omega - \omega_0$ (krad/s)}, ylabel={$|Z|$ (M$\Omega$)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}, every axis x label/.style={at={(axis description cs:1,0)}, anchor=north east, yshift=-12pt, font=\small}]
+\addplot[nblue, thick, domain=-30:30, samples=241] {1/sqrt(1 + (0.1*x*(2 + 1e-4*x)/(1 + 1e-4*x))^2)};
+\draw[ngray, densely dashed] (axis cs:-30,0.7071) -- (axis cs:5,0.7071);
+\draw[ngray, densely dashed] (axis cs:-5,0) -- (axis cs:-5,0.7071);
+\draw[ngray, densely dashed] (axis cs:5,0) -- (axis cs:5,0.7071);
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+(a) $\omega_0 = 10^7$ rad/s，$Q = 1000$。(b) $B = 10^4$ rad/s；$\omega_{1,2} \approx 9.995\times 10^6$ 和 $1.0005\times 10^7$ rad/s。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 8 P4：一个电路变出四种 filter]\label{prob:ac-pset8-p4}
+图 \ref{fig:ac-p-pset8-p4} 左边的电路中，C 是 $\sqrt2$ F，L 是 $\sqrt2$ H，两个电阻都是 $1\ohm$。
+(a) 求 $H(s) = V_o/V_i$，判断类型，读出 $\omega_0$、$Q$、$K$。
+(b) 画 gain 的 Bode 图。
+(c) 把 L 和 C 对调（图 \ref{fig:ac-p-pset8-p4} 右边：$\sqrt2$ H 接地，$\sqrt2$ F 串在主路上）。求新的 $H(s)$ 和类型。
+(d) 不用计算：把原电路的 L 换成串联 LC、C 换成并联 LC，是什么 filter？反过来，L 换成并联 LC、C 换成串联 LC 呢（图 \ref{fig:ac-p-pset8-p4-fg}）？
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}[scale=0.9, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.4,2.6) to[C, l_={$\sqrt{2}\,\mathrm{F}$}, *-*] (2.4,0);
+\draw (2.4,2.6) to[L, l={$\sqrt{2}\,\mathrm{H}$}] (4.8,2.6) to[R, l_=$1\,\Omega$, *-*] (4.8,0) -- (0,0);
+\draw (4.8,2.6) -- (5.6,2.6) node[ocirc]{};
+\draw (4.8,0) -- (5.6,0) node[ocirc]{};
+\draw (5.6,2.6) to[open, v^=$v_o$] (5.6,0);
+\end{circuitikz}
+\begin{circuitikz}[scale=0.9, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.4,2.6) to[L, l_={$\sqrt{2}\,\mathrm{H}$}, *-*] (2.4,0);
+\draw (2.4,2.6) to[C, l={$\sqrt{2}\,\mathrm{F}$}] (4.8,2.6) to[R, l_=$1\,\Omega$, *-*] (4.8,0) -- (0,0);
+\draw (4.8,2.6) -- (5.6,2.6) node[ocirc]{};
+\draw (4.8,0) -- (5.6,0) node[ocirc]{};
+\draw (5.6,2.6) to[open, v^=$v_o$] (5.6,0);
+\end{circuitikz}
+\end{sidebyside}
+\caption{练习 \ref{prob:ac-pset8-p4}：原电路（左）和 L、C 对调以后的电路（右）。}\label{fig:ac-p-pset8-p4}
+\end{figure}
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}[scale=0.9, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.4,2.6) to[L, l=$L$, *-] (4,2.6) to[C, l=$C$] (5.6,2.6) to[R, l_=$1\,\Omega$, *-*] (5.6,0) -- (0,0);
+\draw (2.4,2.6) -- (2.4,2.2) -- (1.9,2.2) to[L, l_=$L$] (1.9,0.4) -- (2.9,0.4) to[C, l_=$C$] (2.9,2.2) -- (2.4,2.2);
+\draw (2.4,0.4) -- (2.4,0) node[circ]{};
+\draw (5.6,2.6) -- (6.3,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.3,0) node[ocirc]{};
+\draw (6.3,2.6) to[open, v^=$v_o$] (6.3,0);
+\end{circuitikz}
+\begin{circuitikz}[scale=0.9, transform shape]
+\draw (0,0) to[V, l=$v_i$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.4,2.6) to[L, l_=$L$, *-] (2.4,1.3) to[C, l_=$C$, -*] (2.4,0);
+\draw (2.4,2.6) -- (3,2.6) -- (3,3.2) to[L, l=$L$] (4.8,3.2) -- (4.8,2.6);
+\draw (3,2.6) -- (3,2.0) to[C, l_=$C$] (4.8,2.0) -- (4.8,2.6);
+\draw (4.8,2.6) -- (5.6,2.6) to[R, l_=$1\,\Omega$, *-*] (5.6,0) -- (0,0);
+\draw (5.6,2.6) -- (6.3,2.6) node[ocirc]{};
+\draw (5.6,0) -- (6.3,0) node[ocirc]{};
+\draw (6.3,2.6) to[open, v^=$v_o$] (6.3,0);
+\end{circuitikz}
+\end{sidebyside}
+\caption{练习 \ref{prob:ac-pset8-p4}(d)：左边是“主路串联 LC、接地并联 LC”，右边是“主路并联 LC、接地串联 LC”。}\label{fig:ac-p-pset8-p4-fg}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[四种滤波器演化：低通 $\to$ 高通 $\to$ 带通 $\to$ 带阻]
+\stepframe[(a) 低通原型]{原电路在 $s$ 域中接地 $C$（$\frac{1}{\sqrt{2}s}$）、主路 $L$（$\sqrt{2}s$）；标出节点 $V_i$（蓝）、$V_1$（橙）、$V_o$（红），直流分压 $\frac{1}{2}$、高频归零。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,4.0);
+\draw (0,0) to[V, l={$V_i$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.4,2.6);
+\draw[nblue, thick] (2.4,2.6) to[C, l_={$\frac{1}{\sqrt{2}s}$}] (2.4,0);
+\draw[nblue, thick] (2.4,2.6) to[L, l={$\sqrt{2}s$}] (5.8,2.6);
+\draw (5.8,2.6) to[R, l_={$1\,\Omega$}] (5.8,0) -- (0,0);
+\draw (5.8,2.6) -- (7.0,2.6) node[ocirc]{};
+\draw (5.8,0) -- (7.0,0) node[ocirc]{};
+\draw (7.0,2.6) to[open, v^={$V_o$}] (7.0,0);
+\fill[nblue] (0,2.6) circle (2.4pt);
+\fill[norange] (2.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_1$};
+\fill[nred] (5.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_o$};
+\node[nblue, font=\footnotesize] at (3.5,-0.82) {Lowpass: $H(0)=\frac{1}{2},\;\; H(\infty)=0,\;\; H(s)=\frac{1/2}{s^2+\sqrt{2}s+1}\;(\omega_0=1)$};
+\end{circuitikz}
+\stepframe[(c) $L, C$ 对调（高通）]{将主路与接地支路对调（绿色），等价于频域替换 $s \mapsto \frac{1}{2s}$：直流 $H(0)=0$、高频 $H(\infty)=\frac{1}{2}$，变为二阶高通（$\omega_0=\frac{1}{2}$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,4.0);
+\draw (0,0) to[V, l={$V_i$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.4,2.6);
+\draw[ngreen, thick] (2.4,2.6) to[L, l_={$\sqrt{2}s$}] (2.4,0);
+\draw[ngreen, thick] (2.4,2.6) to[C, l={$\frac{1}{\sqrt{2}s}$}] (5.8,2.6);
+\draw (5.8,2.6) to[R, l_={$1\,\Omega$}] (5.8,0) -- (0,0);
+\draw (5.8,2.6) -- (7.0,2.6) node[ocirc]{};
+\draw (5.8,0) -- (7.0,0) node[ocirc]{};
+\draw (7.0,2.6) to[open, v^={$V_o$}] (7.0,0);
+\fill[nblue] (0,2.6) circle (2.4pt);
+\fill[norange] (2.4,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_1$};
+\fill[nred] (5.8,2.6) circle (2.4pt) node[above=3pt, font=\footnotesize] {$V_o$};
+\node[ngreen, font=\footnotesize] at (3.5,-0.82) {Highpass ($s\mapsto \frac{1}{2s}$): $H(0)=0,\;\; H(\infty)=\frac{1}{2},\;\; \omega_0=\frac{1}{2}$};
+\end{circuitikz}
+\stepframe[(d1) 串 LC 主路 + 并 LC 接地（带通）]{谐振频率 $\omega_0$ 处主路串联 LC 短路、接地并联 LC 开路（绿色），信号以 $\frac{1}{2}$ 通过；两头频率均阻断（bandpass）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,4.0);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=5pt, fill=ngreen!8] (2.8,2.05) rectangle (5.5,3.55);
+\draw[ngreen, very thick, dashed, rounded corners=5pt, fill=ngreen!8] (1.35,0.22) rectangle (3.45,2.22);
+\end{scope}
+\draw (0,0) to[V, l={$V_i$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.4,2.6);
+\draw[ngreen, thick] (2.4,2.6) to[L, l={$L$}] (4.1,2.6) to[C, l={$C$}] (5.8,2.6);
+\draw[ngreen, thick] (2.4,2.6) -- (2.4,2.05) -- (1.85,2.05) to[L, l_={$L$}] (1.85,0.45) -- (2.95,0.45) to[C, l_={$C$}] (2.95,2.05) -- (2.4,2.05);
+\draw[ngreen, thick] (2.4,0.45) -- (2.4,0);
+\draw (5.8,2.6) to[R, l_={$1\,\Omega$}] (5.8,0) -- (0,0);
+\draw (5.8,2.6) -- (7.0,2.6) node[ocirc]{};
+\draw (5.8,0) -- (7.0,0) node[ocirc]{};
+\draw (7.0,2.6) to[open, v^={$V_o$}] (7.0,0);
+\fill[norange] (2.4,2.6) circle (2.4pt); \fill[nred] (5.8,2.6) circle (2.4pt);
+\node[ngreen, font=\scriptsize, anchor=south] at (4.15,3.58) {$\omega_0$: short};
+\node[ngreen, font=\footnotesize] at (3.5,-0.82) {Bandpass: $\omega_0\Rightarrow$ main short, shunt open ($H=\frac{1}{2}$);\;\; $0,\infty\Rightarrow H=0$};
+\end{circuitikz}
+\stepframe[(d2) 并 LC 主路 + 串 LC 接地（带阻）]{谐振频率 $\omega_0$ 处主路并联 LC 开路、接地串联 LC 短路（红色），输出为 $0$；低频和高频均以 $\frac{1}{2}$ 通过（notch）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.25) rectangle (8.4,4.0);
+\begin{scope}[on background layer]
+\draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (2.8,1.5) rectangle (5.45,3.72);
+\draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (1.45,0.18) rectangle (3.0,2.35);
+\end{scope}
+\draw (0,0) to[V, l={$V_i$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.4,2.6);
+\draw[nred, thick] (2.4,2.6) to[L, l_={$L$}] (2.4,1.3) to[C, l_={$C$}] (2.4,0);
+\draw[nred, thick] (2.4,2.6) -- (3.1,2.6) -- (3.1,3.2) to[L, l={$L$}] (5.1,3.2) -- (5.1,2.6);
+\draw[nred, thick] (3.1,2.6) -- (3.1,2.0) to[C, l_={$C$}] (5.1,2.0) -- (5.1,2.6) -- (5.8,2.6);
+\draw (5.8,2.6) to[R, l_={$1\,\Omega$}] (5.8,0) -- (0,0);
+\draw (5.8,2.6) -- (7.0,2.6) node[ocirc]{};
+\draw (5.8,0) -- (7.0,0) node[ocirc]{};
+\draw (7.0,2.6) to[open, v^={$V_o$}] (7.0,0);
+\fill[norange] (2.4,2.6) circle (2.4pt); \fill[nred] (5.8,2.6) circle (2.4pt);
+\node[nred, font=\scriptsize, anchor=south] at (4.15,3.72) {$\omega_0$: open};
+\node[nred, font=\footnotesize] at (3.5,-0.82) {Notch: $\omega_0\Rightarrow$ main open, shunt short ($H=0$);\;\; $0,\infty\Rightarrow H=\frac{1}{2}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 按“判断 filter 类型”的步骤。
+
+第 1 步（最短的路，两次分压）：右边 $\sqrt2 s + 1$（L 串 $1\ohm$）和 C 的 $\frac{1}{\sqrt2 s}$ 并联：
+\[
+Z_p = \frac{\frac{1}{\sqrt2 s}(\sqrt2 s + 1)}{\frac{1}{\sqrt2 s} + \sqrt2 s + 1} = \frac{\sqrt2 s + 1}{2s^2 + \sqrt2 s + 1}.
+\]
+（上下同乘 $\sqrt2 s$。）第一次分压 $\frac{V_1}{V_i} = \frac{Z_p}{1 + Z_p} = \frac{\sqrt2 s + 1}{2s^2 + 2\sqrt2 s + 2}$；第二次分压 $\frac{V_o}{V_1} = \frac{1}{\sqrt2 s + 1}$。相乘，$\sqrt2 s + 1$ 消掉：
+\[
+H(s) = \frac{1}{2s^2 + 2\sqrt2\,s + 2} = \frac{1/2}{s^2 + \sqrt2\,s + 1}.
+\]
+第 2 步：$H(0) = \frac12$，$H(\infty) = 0$：lowpass。电路上看：直流时 C 开路、L 短路，只剩两个 $1\ohm$ 分压，$\frac12$。对。
+
+第 3 步：$\omega_0 = 1$ rad/s，$\omega_0/Q = \sqrt2$，$Q = 1/\sqrt2$。这正是二阶 Butterworth（第 \ref{sec:ac-butterworth} 节）。
+
+第 4 步：分子 $\frac12 = K\omega_0^2$，$K = \frac12$。
+
+第 5 步：$|H(j1)| = KQ = \frac{1}{2\sqrt2}$，即 $-9.03$ dB，比直流的 $-6.02$ dB 正好低 3 dB。
+
+(b) Bode：$-6.02$ dB 平到 $\omega_0 = 1$，之后 $-40$ dB/dec（$\omega = 10$ 处 $-46.02$ dB）。$Q = 1/\sqrt2$，没有峰（图 \ref{fig:ac-p-pset8-p4-bode}）。
+
+(c) 比较对调前后每个元件的 impedance：主路上原来是 $\sqrt2 s$，现在是 $\frac{1}{\sqrt2 s}$；接地的原来是 $\frac{1}{\sqrt2 s}$，现在是 $\sqrt2 s$。
+两个新的 impedance 都等于旧的在 $s' = \frac{1}{2s}$ 处的值（$\sqrt2 s' = \frac{1}{\sqrt2 s}$）。电阻不变。所以 $H_{new}(s) = H(\frac{1}{2s})$：
+\[
+H_{new}(s) = \frac{1/2}{\frac{1}{4s^2} + \frac{\sqrt2}{2s} + 1} = \frac{\frac12 s^2}{s^2 + \frac{1}{\sqrt2}s + \frac14}.
+\]
+（上下同乘 $s^2$。）按第 2–4 步：$H(0) = 0$，$H(\infty) = \frac12$，highpass；$\omega_0 = \frac12$ rad/s，$Q = \frac{1/2}{1/\sqrt2} = \frac{1}{\sqrt2}$，$K = \frac12$。
+gain：$0.5$ rad/s 以前 $+40$ dB/dec，之后平在 $-6.02$ dB；$\omega = 0.5$ 处 $-9.03$ dB。
+
+(d) 用表 \ref{tab:ac-lc-switch} 把每个 LC 当成开关。原电路的 lowpass 在直流时“主路通、接地断”。
+\begin{itemize}
+\item 主路串联 LC，接地并联 LC：两头（很低和很高频率）主路的串联 LC 开路、接地的并联 LC 短路，$v_o = 0$。在谐振频率，主路短路、接地开路，又变回“主路通、接地断”，$v_o = v_i/2$。是 \textbf{bandpass}。
+\item 主路并联 LC，接地串联 LC：两头主路短路、接地开路，$v_o = v_i/2$；谐振时主路开路、接地短路，$v_o = 0$。是 \textbf{notch}。
+\end{itemize}
+数值检查（所有 L 取 $\sqrt2$ H、C 取 $\sqrt2$ F，谐振在 $1/\sqrt2$ rad/s）：bandpass 在 $0.01$、$0.707$、$100$ rad/s 的 gain 是 $0.0002$、$0.5$、$0.0001$；notch 是 $0.5$、$0$、$0.5$。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=9.5cm, height=5cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=0.01, xmax=100, ymin=-85, ymax=5, ytick={-80,-60,-40,-20,-6,0}, yticklabels={$-80$,$-60$,$-40$,$-20$,$-6$,}, xlabel={$\omega$}, ylabel={gain (dB)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}, legend pos=south west, legend style={font=\scriptsize}]
+\addplot[nblue, thick, domain=-2:2, samples=201] ({10^x},{-6.0206 - 10*log10(1 + (10^x)^4)});
+\addlegendentry{(a) lowpass}
+\addplot[ngreen, thick, domain=-2:2, samples=201] ({10^x},{-6.0206 - 10*log10(1 + (0.5/10^x)^4)});
+\addlegendentry{(c) highpass}
+\addplot[nred, dashed, thick, forget plot] coordinates {(0.01,-6.02) (1,-6.02) (100,-86.02)};
+\addplot[nred, dashed, thick, forget plot] coordinates {(0.01,-74.0) (0.5,-6.02) (100,-6.02)};
+\addplot[only marks, mark=*, mark size=1.6pt, nblue, forget plot] coordinates {(1,-9.03)};
+\addplot[only marks, mark=*, mark size=1.6pt, ngreen, forget plot] coordinates {(0.5,-9.03)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-pset8-p4}：原电路（蓝）和 L、C 对调以后（绿）的 gain，红色虚线是直线近似。两条曲线互为镜像：$H_{new}(\jw) = H(1/(2\jw))$。}\label{fig:ac-p-pset8-p4-bode}
+\end{figure}
+\end{solution}
+\begin{answer}
+(a) $H = \dfrac{1/2}{s^2 + \sqrt2 s + 1}$：lowpass，$\omega_0 = 1$，$Q = 1/\sqrt2$，$K = \frac12$。(c) $H = \dfrac{\frac12 s^2}{s^2 + s/\sqrt2 + \frac14}$：highpass，$\omega_0 = \frac12$。(d) bandpass；notch。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 12.7-2：两个 corner 的顺序反了]\label{prob:ac-davis-12-7-2}
+求图 \ref{fig:ac-p-12-7-2} 的 voltage transfer function，画出 gain 和 phase 的直线近似。中频的 gain 是多少？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[ground]{} to[V, l=$v_i$, invert] (0,2) to[R, l=$20\,\mathrm{k}\Omega$] (1.8,2) to[C, l=$0.001\,\mu\mathrm{F}$] (3.4,2) -- (4,2);
+\draw (4,2) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw (3.8,2) node[circ]{} -- (3.8,3.2) to[R, l_=$200\,\mathrm{k}\Omega$] (OA.out |- 0,3.2) -- (OA.out) node[circ]{};
+\draw (3.8,3.2) -- (3.8,4.4) to[C, l=$0.01\,\mu\mathrm{F}$] (OA.out |- 0,4.4) -- (OA.out |- 0,3.2);
+\draw (OA.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_o$};
+\end{circuitikz}
+\caption{练习 \ref{prob:ac-davis-12-7-2}。}\label{fig:ac-p-12-7-2}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[有源反相带通：两个转折频率倒置与中频纯电容增益]
+\stepframe[原电路与虚地节点]{反相运放结构：标出输入 $v_i$（蓝）、虚地 $v_- = 0$（红）与输出 $v_o$（绿）；圈出输入支路 $Z_{\mathrm{in}}$（橙）和反馈支路 $Z_f$（紫）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,5.25);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (0.25,1.4) rectangle (3.75,2.9);
+\draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (3.95,2.65) rectangle (7.45,5.05);
+\end{scope}
+\draw (0,0) node[ground]{} to[V, l={$v_i$}, invert] (0,2.0) to[R, l={$20\,\mathrm{k}\Omega$}] (2.0,2.0) to[C, l={$0.001\,\mu\mathrm{F}$}] (3.8,2.0) -- (4.5,2.0);
+\draw (4.5,2.0) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw (4.1,2.0) -- (4.1,3.25) to[R, l_={$200\,\mathrm{k}\Omega$}] (OA.out |- 0,3.25) -- (OA.out);
+\draw (4.1,3.25) -- (4.1,4.5) to[C, l={$0.01\,\mu\mathrm{F}$}] (OA.out |- 0,4.5) -- (OA.out |- 0,3.25);
+\draw (OA.out) -- ++(0.9,0) node[ocirc]{} node[right]{$v_o$};
+\fill[nblue] (0,2.0) circle (2.4pt);
+\fill[nred] (4.1,2.0) circle (2.4pt) node[below left=2pt, font=\scriptsize] {$v_-=0$};
+\fill[ngreen] (OA.out) circle (2.4pt);
+\node[ngray, font=\footnotesize] at (3.8,-0.8) {inverting op amp:\quad $H(s) = -Z_f(s)/Z_{\mathrm{in}}(s)$};
+\end{circuitikz}
+\stepframe[$s$ 域阻抗比与转折频率]{计算两支路转折频率：反馈端 $\omega_f = \frac{1}{R_f C_f} = 500$ rad/s，反而远低于输入端 $\omega_{\mathrm{in}} = \frac{1}{R_1 C_1} = 5\times 10^4$ rad/s。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,5.25);
+\draw (0,0) node[ground]{} to[V, l={$V_i$}, invert] (0,2.0);
+\draw[norange, thick] (0,2.0) to[generic, l={$Z_{\mathrm{in}}=\frac{1+s/50\mathrm{k}}{10^{-9}s}$}] (4.1,2.0);
+\draw (4.1,2.0) -- (4.5,2.0);
+\draw (4.5,2.0) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw[npurple, thick] (4.1,2.0) -- (4.1,3.55) to[generic, l={$Z_f=\frac{200\mathrm{k}}{1+s/500}$}] (OA.out |- 0,3.55) -- (OA.out);
+\draw (OA.out) -- ++(0.9,0) node[ocirc]{} node[right]{$V_o$};
+\fill[nred] (4.1,2.0) circle (2.4pt) node[below left=2pt, font=\scriptsize] {$v_-=0$};
+\fill[ngreen] (OA.out) circle (2.4pt);
+\node[nblue, font=\footnotesize] at (3.8,-0.8) {$H(s)=-\frac{2\times 10^{-4}s}{(1+s/500)(1+s/50\,000)}\quad (\omega_f = 500 < \omega_{\mathrm{in}} = 50\,\mathrm{k})$};
+\end{circuitikz}
+\stepframe[中频段：$500 \ll \omega \ll 50\mathrm{k}$]{在中频段 $C_f$ 已把 $R_f$ 旁路（$R_f$ 置灰），而 $C_1$ 阻抗仍远大于 $R_1$（$R_1$ 置灰），两支路均由电容主导，增益为 $-C_1/C_f = -0.1$（$-20$ dB）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,5.25);
+\draw (0,0) node[ground]{} to[V, l={$V_i$}, invert] (0,2.0);
+\draw (4.5,2.0) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\begin{scope}[color=ngray!30]
+\draw (0,2.0) to[R, l={$20\,\mathrm{k}\Omega$}] (2.0,2.0);
+\draw (4.1,3.25) to[R, l_={$200\,\mathrm{k}\Omega$}] (OA.out |- 0,3.25);
+\end{scope}
+\draw[norange, very thick] (2.0,2.0) to[C, l={$C_1=0.001\,\mu\mathrm{F}$}] (3.8,2.0) -- (4.5,2.0);
+\draw[norange, very thick] (4.1,2.0) -- (4.1,4.5) to[C, l={$C_f=0.01\,\mu\mathrm{F}$}] (OA.out |- 0,4.5) -- (OA.out);
+\draw (OA.out) -- ++(0.9,0) node[ocirc]{} node[right]{$V_o$};
+\fill[nred] (4.1,2.0) circle (2.4pt);
+\fill[ngreen] (OA.out) circle (2.4pt);
+\node[norange, font=\footnotesize] at (3.8,-0.8) {Midband ($500 \ll \omega \ll 50\mathrm{k}$):\;\; $H \approx -\frac{C_1}{C_f} = -0.1\;(-20\,\mathrm{dB})$, NOT $-R_f/R_1$};
+\end{circuitikz}
+\stepframe[低频与高频阻断（带通）]{$\omega \ll 500$ 时 $C_1$ 开路阻断输入（$+20$ dB/dec）；$\omega \gg 50\mathrm{k}$ 时 $C_f$ 把输出短到虚地（$-20$ dB/dec），整机为带通滤波器。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.2) rectangle (9.0,5.25);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=5pt, fill=nblue!8] (1.95,1.4) rectangle (3.75,2.9);
+\draw[ngreen, very thick, dashed, rounded corners=5pt, fill=ngreen!8] (4.15,3.9) rectangle (7.3,5.08);
+\end{scope}
+\draw (0,0) node[ground]{} to[V, l={$V_i$}, invert] (0,2.0) to[R, l={$20\,\mathrm{k}\Omega$}] (2.0,2.0);
+\draw[nblue, thick] (2.0,2.0) to[C, l={$C_1$}] (3.8,2.0);
+\draw (3.8,2.0) -- (4.5,2.0);
+\draw (4.5,2.0) node[op amp, anchor=-] (OA) {};
+\draw (OA.+) -- ++(-0.4,0) node[ground]{};
+\draw (4.1,2.0) -- (4.1,3.25) to[R, l_={$200\,\mathrm{k}\Omega$}] (OA.out |- 0,3.25) -- (OA.out);
+\draw[ngreen, thick] (4.1,3.25) -- (4.1,4.5) to[C, l={$C_f$}] (OA.out |- 0,4.5) -- (OA.out |- 0,3.25);
+\draw (OA.out) -- ++(0.9,0) node[ocirc]{} node[right]{$V_o$};
+\node[nblue, font=\scriptsize, anchor=north] at (2.85,1.35) {$\omega\to 0$: open};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.38,4.5) {$\omega\to\infty$: short};
+\node[nblue, font=\footnotesize] at (3.8,-0.8) {Bandpass: $+20\,\mathrm{dB/dec} \xrightarrow{500} -20\,\mathrm{dB}\text{ flat} \xrightarrow{50\mathrm{k}} -20\,\mathrm{dB/dec}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“op amp filter”的步骤。
+
+第 1 步：输入经过 $Z_{in}$ 进 $-$ 端，$+$ 端接地：inverting。
+
+第 2 步：$Z_{in} = 2\times 10^4 + \frac{1}{10^{-9}s} = \frac{1 + 2\times 10^{-5}s}{10^{-9}s}$，$Z_f = \frac{2\times 10^5}{1 + 2\times 10^{-3}s}$（$R_fC_f = 2\times 10^5 \times 10^{-8}$）。
+
+第 3 步：
+\[
+H(s) = -\frac{Z_f}{Z_{in}} = -\frac{2\times 10^5 \times 10^{-9}s}{(1 + 2\times 10^{-3}s)(1 + 2\times 10^{-5}s)} = -\frac{2\times 10^{-4}\,s}{(1 + s/500)(1 + s/50\,000)}.
+\]
+
+第 4 步：corner 在 500（来自 $R_fC_f$）和 $5\times 10^4$（来自 $R_1C_1$）。\hot{反馈的 corner 比输入的低}，和例题 \ref{ex:ac-active-hp} 后面 warn 框说的情况一样。
+中间一段 $H \approx -\frac{2\times 10^{-4}s}{s/500} = -0.1$，即 $-20$ dB。
+它等于 $-C_1/C_f = -0.001/0.01$，而不是 $-R_f/R_1 = -10$：在 500 到 $5\times 10^4$ 之间，$C_f$ 已经短路了 $R_f$，$C_1$ 还没有短路 $R_1$，两个 impedance 都是 capacitor 的。
+
+第 5 步：gain 直线：$\omega = 1$ 处 $20\log_{10}(2\times 10^{-4}) = -74.0$ dB，$+20$ dB/dec 到 500 处 $-20$ dB；平到 $5\times 10^4$；之后 $-20$ dB/dec。
+phase：$K < 0$、$n = 1$，起点 $90^\circ + 180^\circ = 270^\circ$；终点 $(1 - 2)\times 90^\circ + 180^\circ = 90^\circ$；中间平台 $180^\circ$。
+精确值：500 和 $5\times 10^4$ 处都是 $-23.01$ dB，phase 分别是 $224.4^\circ$ 和 $135.6^\circ$；$5000$ 处 $-20.09$ dB、$180^\circ$（图 \ref{fig:ac-p-12-7-2-bode}）。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\pgfplotsset{bd/.style={width=9.5cm, height=4.2cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=10, xmax=1e7, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}}}
+\begin{semilogxaxis}[bd, name=g, ymin=-75, ymax=-10, ytick={-60,-40,-20}, xticklabels={}, ylabel={gain (dB)}]
+\addplot[nred, dashed, thick] coordinates {(10,-53.98) (500,-20) (5e4,-20) (1e7,-66.02)};
+\addplot[nblue, thick, domain=1:7, samples=241] ({10^x},{20*log10(2e-4*10^x) - 10*log10(1 + (10^x/500)^2) - 10*log10(1 + (10^x/5e4)^2)});
+\end{semilogxaxis}
+\begin{semilogxaxis}[bd, at={(g.south west)}, anchor=north west, yshift=-0.9cm, ymin=80, ymax=280, ytick={90,180,270}, xlabel={$\omega$}, ylabel={phase (deg)}]
+\addplot[nred, dashed, thick] coordinates {(10,270) (50,270) (5000,180) (5e5,90) (1e7,90)};
+\addplot[nblue, thick, domain=1:7, samples=241] ({10^x},{270 - atan(10^x/500) - atan(10^x/5e4)});
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{练习 \ref{prob:ac-davis-12-7-2}：中频平台在 $-20$ dB，不是 $+20$ dB。phase 的两段直线在 5000 处相接（$50$ 到 $5000$ 和 $5000$ 到 $5\times 10^5$）。}\label{fig:ac-p-12-7-2-bode}
+\end{figure}
+\end{solution}
+\begin{answer}
+$H(s) = -\dfrac{2\times 10^{-4}s}{(1 + s/500)(1 + s/5\times 10^4)}$：bandpass，中频 gain $-0.1$（$-20$ dB，$= -C_1/C_f$），phase 从 $270^\circ$ 经 $180^\circ$ 到 $90^\circ$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[三阶 Butterworth lowpass 设计]\label{prob:ac-bw3-design}
+设计一个 Butterworth lowpass：cutoff $\omega_0 = 2000$ rad/s，在 $4000$ rad/s 处至少衰减 15 dB，所有电阻用 $10\kohm$。
+画出电路，并验算 $2000$、$4000$、$10^4$ rad/s 处的 gain。
+\begin{hint}
+先算阶数。阶数是奇数时，除了 Sallen-Key 还需要一级一阶的电路。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[三阶 Butterworth 低通设计：极点分配与两级级联实现]
+\stepframe[极点分配与两级架构]{$n=3$ 极点均匀分布在半径 $\omega_0=2000$ 的左半圆上：$180^\circ$ 实极点（蓝）配一阶 RC，$120^\circ/240^\circ$ 复极点对（橙，$Q=1$）配 Sallen-Key。}
+\begin{circuitikz}[scale=0.85, transform shape]
+\useasboundingbox (-1.4,-1.45) rectangle (14.6,4.35);
+% Left: s-plane Butterworth poles
+\draw[-{Stealth[length=5pt]}, ngray] (0.5,1.65) -- (4.3,1.65) node[right, font=\footnotesize] {$\sigma$};
+\draw[-{Stealth[length=5pt]}, ngray] (3.4,-0.35) -- (3.4,3.8) node[above, font=\footnotesize] {$j\omega$};
+\draw[ngray, dashed] (3.4,3.35) arc (90:270:1.7);
+\draw[norange, thin, dashed] (3.4,1.65) -- ++(120:1.7);
+\draw[norange, thin, dashed] (3.4,1.65) -- ++(240:1.7);
+\node[nblue, font=\Large] at ($(3.4,1.65)+(180:1.7)$) {$\times$};
+\node[nblue, font=\scriptsize, anchor=south east] at (1.6,1.72) {$-2000$};
+\node[norange, font=\Large] at ($(3.4,1.65)+(120:1.7)$) {$\times$};
+\node[norange, font=\scriptsize, anchor=south east] at (2.45,3.2) {$120^\circ\;(Q=1)$};
+\node[norange, font=\Large] at ($(3.4,1.65)+(240:1.7)$) {$\times$};
+\node[norange, font=\scriptsize, anchor=north east] at (2.45,0.12) {$240^\circ$};
+\node[ngray, font=\scriptsize] at (1.9,-0.45) {$s$-plane ($|s|=\omega_0=2000$)};
+% Right: 2-stage cascade architecture
+\draw[nblue, very thick, rounded corners=6pt, fill=nblue!8] (5.8,0.85) rectangle (9.5,2.55);
+\node[nblue, align=center, font=\small] at (7.65,1.7) {\textbf{Stage 1}\\Buffered RC\\$s = -2000$};
+\draw[norange, very thick, rounded corners=6pt, fill=norange!8] (10.4,0.85) rectangle (14.1,2.55);
+\node[norange, align=center, font=\small] at (12.25,1.7) {\textbf{Stage 2}\\Sallen-Key\\$\omega_0=2000,\; Q=1$};
+\draw[-{Stealth[length=5pt]}, thick] (4.9,1.7) -- (5.8,1.7) node[pos=0, left, font=\small] {$v_{\mathrm{in}}$};
+\draw[-{Stealth[length=5pt]}, thick] (9.5,1.7) -- (10.4,1.7);
+\draw[-{Stealth[length=5pt]}, thick] (14.1,1.7) -- (14.55,1.7);
+\node[nblue, font=\small] at (6.8,-1.05) {$n=3$ Butterworth:\;\; $|H(j4000)| = -18.13\,\mathrm{dB} \le -15\,\mathrm{dB}\;\checkmark$};
+\end{circuitikz}
+\stepframe[第一级：带缓冲的一阶 RC]{先构建第一级（蓝色）：$R=10\kohm$ 配合 $C=\frac{1}{\omega_0 R}=50$ nF，后接单位增益跟随器以隔离负载效应；第二级暂置灰。}
+\begin{circuitikz}[scale=0.85, transform shape]
+\useasboundingbox (-1.4,-1.45) rectangle (14.6,4.35);
+\draw[nblue, thick] (0,0) node[ground]{} to[V, l={$v_{\mathrm{in}}$}, invert] (0,2.0) to[R, l={$10\,\mathrm{k}\Omega$}] (2.0,2.0) to[C, l_={$50\,\mathrm{nF}$}, *-] (2.0,0) node[ground]{};
+\draw[nblue, thick] (2.0,2.0) -- (3.2,2.0);
+\draw[nblue] (3.2,2.0) node[op amp, noinv input up, anchor=+] (A1) {};
+\draw[nblue, thick] (A1.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A1.out);
+\begin{scope}[color=ngray!28]
+\draw (A1.out) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (X) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (Y);
+\draw (Y) to[C, l_={$25\,\mathrm{nF}$}, *-] (Y |- 0,0) node[ground]{};
+\draw (Y) -- ++(0.8,0) node[op amp, noinv input up, anchor=+] (A2) {};
+\draw (A2.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A2.out);
+\draw (X) -- (X |- 0,3.4) to[C, l={$100\,\mathrm{nF}$}] (A2.out |- 0,3.4) -- (A2.out) node[circ]{};
+\draw (A2.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{\mathrm{out}}$};
+\end{scope}
+\fill[nblue] (0,2.0) circle (2.6pt);
+\fill[ngreen] (A1.out) circle (2.6pt) node[above=3pt, font=\footnotesize] {$v_1$};
+\node[nblue, font=\small] at (6.8,-1.05) {Stage 1: $RC = \frac{1}{2000} \;\Rightarrow\; C = 50\,\mathrm{nF}$ (follower isolates Stage 2)};
+\end{circuitikz}
+\stepframe[第二级：$Q=1$ Sallen-Key]{再构建第二级（橙色）：等电阻 $10\kohm$ 配 $C_1 = \frac{2Q}{\omega_0 R} = 100$ nF 与 $C_2 = \frac{1}{2Q\omega_0 R} = 25$ nF，实现 $Q=1$ 共轭极点对。}
+\begin{circuitikz}[scale=0.85, transform shape]
+\useasboundingbox (-1.4,-1.45) rectangle (14.6,4.35);
+\draw (0,0) node[ground]{} to[V, l={$v_{\mathrm{in}}$}, invert] (0,2.0) to[R, l={$10\,\mathrm{k}\Omega$}] (2.0,2.0) to[C, l_={$50\,\mathrm{nF}$}, *-] (2.0,0) node[ground]{};
+\draw (2.0,2.0) -- (3.2,2.0);
+\draw (3.2,2.0) node[op amp, noinv input up, anchor=+] (A1) {};
+\draw (A1.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A1.out);
+\draw[norange, thick] (A1.out) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (X) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (Y);
+\draw[norange, thick] (Y) to[C, l_={$25\,\mathrm{nF}$}, *-] (Y |- 0,0) node[ground]{};
+\draw[norange, thick] (Y) -- ++(0.8,0) node[op amp, noinv input up, anchor=+] (A2) {};
+\draw[norange, thick] (A2.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A2.out);
+\draw[norange, thick] (X) -- (X |- 0,3.4) to[C, l={$100\,\mathrm{nF}$}] (A2.out |- 0,3.4) -- (A2.out) node[circ]{};
+\draw[norange, thick] (A2.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{\mathrm{out}}$};
+\fill[ngreen] (A1.out) circle (2.6pt) node[above=3pt, font=\footnotesize] {$v_1$};
+\fill[nred] (A2.out) circle (2.6pt);
+\node[norange, font=\small] at (6.8,-1.05) {Stage 2 ($Q=1$): $C_1 = \frac{2Q}{\omega_0 R}=100\,\mathrm{nF},\quad C_2 = \frac{1}{2Q\omega_0 R}=25\,\mathrm{nF}$};
+\end{circuitikz}
+\stepframe[完整三阶电路与指标验算]{两级级联无互相加载，$H(s)=H_1(s)H_2(s)$；在 $2000, 4000, 10^4$ rad/s 处的增益分别为 $-3.01, -18.13, -41.94$ dB。}
+\begin{circuitikz}[scale=0.85, transform shape]
+\useasboundingbox (-1.4,-1.45) rectangle (14.6,4.35);
+\draw (0,0) node[ground]{} to[V, l={$v_{\mathrm{in}}$}, invert] (0,2.0) to[R, l={$10\,\mathrm{k}\Omega$}] (2.0,2.0) to[C, l_={$50\,\mathrm{nF}$}, *-] (2.0,0) node[ground]{};
+\draw (2.0,2.0) -- (3.2,2.0);
+\draw (3.2,2.0) node[op amp, noinv input up, anchor=+] (A1) {};
+\draw (A1.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A1.out);
+\draw (A1.out) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (X) to[R, l={$10\,\mathrm{k}\Omega$}, *-] ++(2.0,0) coordinate (Y);
+\draw (Y) to[C, l_={$25\,\mathrm{nF}$}, *-] (Y |- 0,0) node[ground]{};
+\draw (Y) -- ++(0.8,0) node[op amp, noinv input up, anchor=+] (A2) {};
+\draw (A2.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A2.out);
+\draw (X) -- (X |- 0,3.4) to[C, l={$100\,\mathrm{nF}$}] (A2.out |- 0,3.4) -- (A2.out) node[circ]{};
+\draw (A2.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{\mathrm{out}}$};
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!6] (0.55,-0.55) rectangle ($(A1.out)+(0.15,1.8)$);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!6] ($(A1.out)+(0.35,-2.05)$) rectangle ($(A2.out)+(0.25,2.95)$);
+\end{scope}
+\fill[nblue] (0,2.0) circle (2.6pt);
+\fill[ngreen] (A1.out) circle (2.6pt);
+\fill[nred] (A2.out) circle (2.6pt);
+\node[nblue, font=\small] at (6.8,-1.05) {$\omega=2000:\;-3.01\,\mathrm{dB};\quad \omega=4000:\;-18.13\,\mathrm{dB};\quad \omega=10^4:\;-41.94\,\mathrm{dB}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按“Butterworth lowpass 设计”的步骤。
+
+第 1 步：$\omega_s/\omega_0 = 2$，$A = 15$：$n \ge \dfrac{\log_{10}(10^{1.5} - 1)}{2\log_{10}2} = \dfrac{1.486}{0.602} = 2.47$，取 $n = 3$。
+（$n = 2$ 时只有 $10\log_{10}(1 + 2^4) = 12.3$ dB，不够。）
+
+第 2 步：3 个 pole，间隔 $60^\circ$：$120^\circ$、$180^\circ$、$240^\circ$。
+
+第 3 步：$180^\circ$ 的 pole 是实数 pole，在 $-2000$。另外一对和负实轴夹 $60^\circ$：$Q = \frac{1}{2\cos 60^\circ} = 1$。
+
+第 4 步：
+\begin{itemize}
+\item 实数 pole：buffered RC，$RC = 1/\omega_0$，$C = \frac{1}{2000 \times 10^4} = 50$ nF。
+\item $Q = 1$ 的 Sallen-Key：$\omega_0 R = 2\times 10^7$，$C_1 = \frac{2Q}{\omega_0 R} = 100$ nF，$C_2 = \frac{1}{2Q\omega_0 R} = 25$ nF。
+\end{itemize}
+
+第 5 步：$H(s) = \dfrac{1}{1 + s/2000}\cdot\dfrac{1}{1 + \frac{s}{2000} + \frac{s^2}{2000^2}}$。
+在 $\omega_0$ 处：一阶那一级 $-3.01$ dB，$Q = 1$ 那一级的 gain 是 $Q = 1$，即 0 dB；合计 $-3.01$ dB。对。
+直接用 $|H|^2 = 1/(1 + (\omega/2000)^6)$：$4000$ rad/s 处 $-10\log_{10}65 = -18.13$ dB（满足 15 dB 的要求）；$10^4$ rad/s 处 $-10\log_{10}(1 + 5^6) = -41.94$ dB。
+\begin{center}
+\begin{circuitikz}[scale=0.9, transform shape]
+\draw (0,0) node[ground]{} to[V, l=$v_{in}$, invert] (0,2) to[R, l=$10\,\mathrm{k}\Omega$] (2,2) to[C, l_=$50\,\mathrm{nF}$, *-] (2,0) node[ground]{};
+\draw (2,2) -- (3.2,2);
+\draw (3.2,2) node[op amp, noinv input up, anchor=+] (A1) {};
+\draw (A1.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A1.out);
+\draw (A1.out) to[R, l=$10\,\mathrm{k}\Omega$, *-] ++(2,0) coordinate (X) to[R, l=$10\,\mathrm{k}\Omega$, *-] ++(2,0) coordinate (Y);
+\draw (Y) to[C, l_=$25\,\mathrm{nF}$, *-] (Y |- 0,0) node[ground]{};
+\draw (Y) -- ++(0.8,0) node[op amp, noinv input up, anchor=+] (A2) {};
+\draw (A2.-) -- ++(-0.3,0) -- ++(0,-0.7) -| (A2.out);
+\draw (X) -- (X |- 0,3.4) to[C, l=$100\,\mathrm{nF}$] (A2.out |- 0,3.4) -- (A2.out) node[circ]{};
+\draw (A2.out) -- ++(0.8,0) node[ocirc]{} node[right]{$v_{out}$};
+\end{circuitikz}
+\end{center}
+（左边一级是 buffered RC：RC lowpass 加 voltage follower；右边一级是 $Q = 1$ 的 Sallen-Key。follower 让 Sallen-Key 的输入由低 impedance 驱动。）
+\begin{center}
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=8.5cm, height=4.4cm, axis lines=left, grid=both, major grid style={ngray!30}, minor grid style={ngray!10}, xmin=100, xmax=1e5, ymin=-105, ymax=5, ytick={-100,-80,-60,-40,-20,0}, xlabel={$\omega$}, ylabel={gain (dB)}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west, font=\small}]
+\addplot[nred, dashed, thick] coordinates {(100,0) (2000,0) (1e5,-101.94)};
+\addplot[nblue, thick, domain=2:5, samples=201] ({10^x},{-10*log10(1 + (10^x/2000)^6)});
+\addplot[only marks, mark=*, mark size=1.6pt, nblue] coordinates {(2000,-3.01) (4000,-18.13) (1e4,-41.94)};
+\node[font=\scriptsize, anchor=south west] at (axis cs:1.2e4,-45) {$-60$ dB/dec};
+\end{semilogxaxis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$n = 3$：buffered RC（$10\kohm$，$50$ nF）加 $Q = 1$ 的 Sallen-Key（$10\kohm$、$10\kohm$，$C_1 = 100$ nF，$C_2 = 25$ nF）。gain：$-3.01$ dB、$-18.13$ dB、$-41.94$ dB。
+\end{answer}
+\end{problem}

@@ -1,0 +1,80 @@
+% EE 44 笔记 · PDF 版。编译：node scripts/notes/book.mjs（xelatex 跑两遍）。
+% 网站用同一批 chapters/*.tex，由 scripts/notes/latex.mjs 渲染。
+\documentclass[11pt,a4paper,oneside]{ctexbook}
+\usepackage[margin=2.3cm]{geometry}
+\input{figure-preamble.tex}
+\input{macros.tex}
+\usepackage{booktabs,enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcount\ntpicdepth
+% Figures and tables do not float: they sit where they are written, also inside example and
+% problem boxes (a float inside a tcolorbox is an error), as on the website.
+\usepackage{caption}
+\captionsetup{font=small}
+\makeatletter
+\renewenvironment{figure}[1][]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering\def\@captype{figure}}{\end{minipage}\par\medskip}
+\renewenvironment{table}[1][]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering\def\@captype{table}}{\end{minipage}\par\medskip}
+% A \label inside an example or problem refers to its number (tcolorbox steps the counter in
+% the title, outside the body's group).
+\newcommand{\ntboxlabel}{\protected@edef\@currentlabel{\thetcbcounter}}
+\makeatother
+% Wide pictures shrink to the text width in the PDF (the website scrolls them instead).
+\usepackage{adjustbox}
+\AddToHook{env/tikzpicture/before}{\ifnum\ntpicdepth=0 \begin{adjustbox}{max width=\linewidth}\fi\advance\ntpicdepth by 1 }
+\AddToHook{env/tikzpicture/after}{\advance\ntpicdepth by -1 \ifnum\ntpicdepth=0 \end{adjustbox}\fi}
+\setcounter{secnumdepth}{1}
+\ctexset{chapter/number=\arabic{chapter}, chapter/format=\huge\bfseries\raggedright, chapter/name={第,章}, section/format=\Large\bfseries}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+% ---- 网站上也认识的环境（scripts/notes/latex.mjs 里有同名的 HTML 版） ----
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\hot}[1]{\textcolor{nred}{\textbf{#1}}}
+\newcommand{\keycaption}[1]{\caption{\textbf{#1}}}
+\newcommand{\optionalsection}{\par\noindent\textcolor{ngray}{\small（选读：考试不要求）}\par}
+\newcommand{\chapterlede}[1]{\begin{quote}\itshape #1\end{quote}}
+\newcommand{\chapterwhen}[1]{\par\noindent\textcolor{ngray}{\small #1}\par}
+\newcommand{\ntbox}[3]{%
+  \newtcolorbox{#1}[1][]{enhanced, breakable, sharp corners, colframe=#2, colback=#2!4, boxrule=0.8pt,
+    fonttitle=\bfseries, coltitle=white, colbacktitle=#2, title={#3\ifx&##1&\else\ \ ##1\fi}}}
+\ntbox{idea}{nblue}{核心想法}
+\ntbox{recipe}{nred}{步骤}
+\ntbox{warn}{norange}{注意}
+\ntbox{note}{ngray}{附注}
+\ntbox{deeper}{npurple}{选读}
+\ntbox{summary}{ngreen}{小结}
+\newtcolorbox[auto counter, number within=chapter]{example}[1][]{enhanced, breakable, sharp corners,
+  colframe=nblue, colback=white, boxrule=0.8pt, fonttitle=\bfseries, coltitle=white, colbacktitle=nblue,
+  before upper={\ntboxlabel}, title={例题 \thetcbcounter\ifx&#1&\else\ \ #1\fi}}
+\newtcolorbox[auto counter, number within=chapter]{problem}[1][]{enhanced, breakable, sharp corners,
+  colframe=ngreen, colback=white, boxrule=0.8pt, fonttitle=\bfseries, coltitle=white, colbacktitle=ngreen,
+  before upper={\ntboxlabel}, title={练习 \thetcbcounter\ifx&#1&\else\ \ #1\fi}}
+\newenvironment{solution}{\par\smallskip\noindent\textbf{解答}\quad}{\par}
+\newenvironment{hint}{\par\smallskip\noindent\textbf{提示}\quad}{\par}
+\newenvironment{answer}{\par\smallskip\noindent\textbf{答案}\quad}{\par}
+\newenvironment{sidebyside}{\par\noindent}{\par}
+\newcounter{ntstep}
+\newenvironment{circuitsteps}[1][]{%
+  \par\medskip\setcounter{ntstep}{0}%
+  \ifx&#1&\else\noindent\textbf{#1}\par\smallskip\fi
+}{\par\medskip}
+\newcommand{\stepframe}[2][]{%
+  \stepcounter{ntstep}%
+  \par\smallskip{\raggedright\noindent\textcolor{nblue}{\textbf{步骤 \thentstep\ifx&#1&\else\ · #1\fi}}\quad #2\par}\nopagebreak\centering
+}
+
+\title{EE 44 笔记\\[4pt]\large 电路与系统：方法与直觉}
+\author{Yubo Cao}
+\date{Caltech EE 44 · 2026 秋}
+
+\begin{document}
+\maketitle
+\chapter*{导言}
+全书共 13 章：第 1--5 章为电阻电路与线性网络，第 6--8 章为卷积与时域动态响应，第 9--13 章为 Laplace、相量频率响应、交流功率与 Fourier 分析。
+
+全书统一约定：虚数单位记作 $j = \sqrt{-1}$；频率统一用角频率 $\omega$（rad/s）；阶跃函数取 Davis 约定 $u(0) = 0$（故开关在 $t = 0$ 动作时 $v(0)$ 即 $v(0^-)$）；相量 $\ph{V}$、$\ph{I}$ 取峰值振幅，平均功率为 $P = \frac12\Re\{\ph{V}\ph{I}^*\}$。正文为中文，专业术语保留英文；选读内容单独标出，不属考试范围。
+\tableofcontents
+\input{chapters.tex}
+\end{document}

@@ -1,0 +1,1499 @@
+\chapter[交流功率]{交流功率和复功率}
+\chapterlede{正弦稳态下，负载一边真正消耗能量，一边把能量在电感、电容和电源之间来回搬。本章用一个复数 $S = P + jQ$ 同时记下这两件事，再用 power triangle 看清楚它们怎么相加。}
+\chapterwhen{第 8 周 · 11/19 · Davis 11.3--11.4}
+
+第 10 章已经能用 phasor 和 impedance 解出正弦稳态下每个电压和电流。这一章问下一个问题：一个负载平均每秒吃掉多少能量？电源要送出多大的电流？
+答案全部从同一个乘积 $v(t)\,i(t)$ 出发，最后归结成一个复数 complex power（复功率）$S$。
+
+\begin{note}[本章的两个约定]
+\begin{enumerate}
+\item \textbf{amplitude phasor：}$v = V_m\cos(\omega t + \theta_v)$ 对应 $\ph{V} = V_m\angle\theta_v$，因此 complex power 含因子 $\tfrac12$：$S = \tfrac12\ph{V}\ph{I}^*$（与 rms phasor 及 Davis 写法的对照见第 \ref{sec:pow-complex} 节附注）。
+\item \textbf{passive sign convention（无源符号约定）：}电流从电压 $+$ 端流入元件，使 $p = vi$ 表示元件\emph{吸收}的功率。
+\end{enumerate}
+\end{note}
+
+\section[瞬时和平均功率]{瞬时功率和平均功率}\label{sec:pow-average}
+
+\term{instantaneous power}（瞬时功率）就是电压和电流在同一时刻的乘积：
+\[
+p(t) = v(t)\,i(t).
+\]
+按本章的约定（电压沿电流方向下降），$p > 0$ 表示元件在这一刻吸收能量，$p < 0$ 表示它在往外送能量。
+比如一个 $2\ohm$ 电阻上 $i = 3$ A，那么 $v = 6$ V，$p = 18$ W。
+
+正弦稳态下 $p(t)$ 一直在变，我们真正关心的是它的平均值。
+一个周期为 $T$ 的信号 $x(t)$ 的 \term{average}（平均值）是一个周期的面积除以 $T$：
+\[
+\langle x \rangle = \frac1T\int_0^T x(t)\,\dd t.
+\]
+比如一个在 0 和 1 之间跳、两段各占一半时间的方波，一个周期的面积是 $T/2$，平均值是 $\tfrac12$。
+
+正弦功率只需要下面几个平均值（Davis 表 11.4）。sinusoid 一个周期里正负面积相等，所以平均是 0；$\cos^2 = \frac{1 + \cos 2x}{2}$，所以平均是 $\frac12$。
+
+\begin{table}
+\centering
+\begin{tabular}{ll}
+\toprule
+$x(t)$ & $\langle x\rangle$ \\
+\midrule
+常数 $k$ & $k$ \\
+$\cos(\omega t + \theta)$，$\sin(\omega t + \theta)$ & $0$ \\
+$\cos^2(\omega t + \theta)$，$\sin^2(\omega t + \theta)$ & $\tfrac12$ \\
+\bottomrule
+\end{tabular}
+\caption{正弦功率要用到的平均值。}\label{tab:pow-averages}
+\end{table}
+
+\subsection{正弦稳态的平均功率}
+
+设一个负载上 $v = V_m\cos(\omega t + \theta_v)$，$i = I_m\cos(\omega t + \theta_i)$。用积化和差 $\cos A\cos B = \frac12[\cos(A - B) + \cos(A + B)]$：
+\[
+p(t) = \underbrace{\tfrac12 V_mI_m\cos(\theta_v - \theta_i)}_{\text{常数}} + \underbrace{\tfrac12 V_mI_m\cos(2\omega t + \theta_v + \theta_i)}_{\text{频率 }2\omega\text{，平均为 0}}.
+\]
+第二项是频率 $2\omega$ 的 sinusoid，平均为 0。所以 \term{average power}（平均功率）就是第一项：
+\[
+\boxed{P = \tfrac12 V_mI_m\cos\phi,\qquad \phi = \theta_v - \theta_i.}
+\]
+$\phi$ 是电压的角减电流的角。因为 $\ph{V} = Z\ph{I}$，两个 phasor 的角度差正好是 impedance 的角：$\phi = \angle Z$。
+比如 $Z = 4 + j3 = 5\angle 36.87^\circ\ohm$，那么不管电源相位是多少，$\phi = 36.87^\circ$，$\cos\phi = 0.8$。
+$\cos\phi$ 叫 \term{power factor}（功率因数），第 \ref{sec:pow-triangle} 节细讲。
+
+把 $Z = R + jX$ 代进去还能得到更好用的形式。$V_m = |Z|I_m$，$\cos\phi = R/|Z|$，所以
+\[
+P = \tfrac12 (|Z|I_m)\,I_m\,\frac{R}{|Z|} = \tfrac12 I_m^2 R.
+\]
+也就是说，只有 impedance 的实部吃功率。三种基本元件：
+\begin{itemize}
+\item resistor：$\phi = 0$，$P = \tfrac12 I_m^2R = \dfrac{V_m^2}{2R}$。比如 $10\cos t$ V 加在 $5\ohm$ 上，$P = 100/10 = 10$ W。
+\item inductor：$Z = j\omega L$，$\phi = +90^\circ$，$\cos\phi = 0$，\hot{$P = 0$}。
+\item capacitor：$Z = 1/(j\omega C)$，$\phi = -90^\circ$，同样 $P = 0$。
+\end{itemize}
+电感和电容上明明有电流、有电压，平均功率却是 0：它们半个周期吸收能量，下半个周期原样还回去。
+
+\begin{recipe}[平均功率]
+\begin{enumerate}
+\item 选好电流方向（电压沿电流方向下降），用 phasor 解出负载的 $\ph{V}$ 和 $\ph{I}$，或者其中一个加上 $Z$。
+\item 算 $\phi = \theta_v - \theta_i$；知道 $Z$ 时直接 $\phi = \angle Z$。
+\item 用 $P = \tfrac12V_mI_m\cos\phi$；串联的 $Z = R + jX$ 也可以用 $P = \tfrac12I_m^2R$，纯电阻还可以用 $V_m^2/(2R)$。
+\item 换另一个公式再算一遍，两次一样才算完。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[RL 负载的平均功率]\label{ex:pow-rl-average}
+$v(t) = 20\cos 100t$ V 加在 $4\ohm$ 串 $30$ mH 的负载上。求电流和负载吸收的平均功率，并画出 $p(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) to[R, l=$4\,\Omega$, i>^=$i$] (3,2.6) to[L, l=$30\,\mathrm{mH}$] (3,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$\omega = 100$，电感 $Z_L = j\omega L = j(100)(0.03) = j3\ohm$。串联相加：$Z = 4 + j3 = 5\angle 36.87^\circ\ohm$。
+电流（方向如图，电压沿它下降）：
+\[
+\ph{I} = \frac{\ph{V}}{Z} = \frac{20\angle 0^\circ}{5\angle 36.87^\circ} = 4\angle{-36.87^\circ}\ \mathrm{A},\qquad i(t) = 4\cos(100t - 36.87^\circ)\ \mathrm{A}.
+\]
+
+第 2 步：$\phi = \theta_v - \theta_i = 0^\circ - (-36.87^\circ) = 36.87^\circ$，正好是 $\angle Z$。
+
+第 3 步：$P = \tfrac12(20)(4)\cos 36.87^\circ = 40 \times 0.8 = 32$ W。
+
+第 4 步：只有 $4\ohm$ 吃功率：$P = \tfrac12 I_m^2R = \tfrac12(16)(4) = 32$ W。一样。
+
+瞬时功率：$p(t) = 40\cos 36.87^\circ + 40\cos(200t - 36.87^\circ) = 32 + 40\cos(200t - 36.87^\circ)$ W。
+它在 $-8$ W 和 $72$ W 之间摆动，平均 32 W。$p < 0$ 的那一小段，是电感把存的能量还给电源。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=top, width=9cm, height=4cm, xmin=0, xmax=7.4, ymin=-24, ymax=26, xlabel={$\omega t$}, xtick={3.1416,6.2832}, xticklabels={$\pi$,$2\pi$}, ytick={-20,20}, ylabel={V, A}]
+\addplot[nblue, domain=0:6.2832] {20*cos(deg(x))};
+\addplot[nred, domain=0:6.2832] {5*4*cos(deg(x)-36.87)};
+\node[nblue, anchor=west, font=\small] at (axis cs:6.3,20) {$v$};
+\node[nred, anchor=west, font=\small] at (axis cs:6.3,12) {$5i$};
+\end{axis}
+\begin{axis}[at={(top.south)}, anchor=north, yshift=-0.6cm, width=9cm, height=4.4cm, xmin=0, xmax=7.4, ymin=-15, ymax=85, xlabel={$\omega t$}, xtick={3.1416,6.2832}, xticklabels={$\pi$,$2\pi$}, ytick={-8,32,72}, ylabel={$p$ (W)}]
+\addplot[ngreen, domain=0:6.2832] {32+40*cos(2*deg(x)-36.87)};
+\addplot[ngray, dashed, domain=0:6.2832] {32};
+\node[ngray, anchor=south, font=\small] at (axis cs:4.8,32) {$P = 32$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+上图：电压和电流（电流放大 5 倍画，方便比较）。电流的峰比电压晚 $36.87^\circ$。下图：$p(t)$ 的频率是 $2\omega$，绕着 $P = 32$ W 摆动。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $\tfrac12$ 来自用峰值 $V_m$、$I_m$。用 rms 值时没有 $\tfrac12$（下一节）。
+\item $\phi$ 是\emph{电压}的角减\emph{电流}的角。$\cos$ 是偶函数，算 $P$ 时减反了也看不出来，但下面算 $Q$ 时符号会错。
+\item 电流用 $\sin$ 给出时，先换成 $\cos$：$\sin x = \cos(x - 90^\circ)$，再读角度。
+\item 电感、电容上 $P = 0$，但它们的电流不是 0。电源仍然要送这部分电流。
+\end{itemize}
+\end{warn}
+
+\section[rms 值]{rms 值（有效值）}\label{sec:pow-rms}
+
+家里插座的“120 V”不是峰值。它说的是：这个交流电压加在电阻上，平均功率和一个 120 V 的直流电压一样大。这个等效的直流值叫 \term{rms value}（root-mean-square，均方根值，也叫 effective value 有效值）。
+
+推导：直流 $V_{\rms}$ 加在 $R$ 上，功率 $V_{\rms}^2/R$；交流 $v(t)$ 加在 $R$ 上，平均功率 $\langle v^2\rangle/R$。两者相等：
+\[
+V_{\rms} = \sqrt{\langle v^2 \rangle} = \sqrt{\frac1T\int_0^T v^2(t)\,\dd t}.
+\]
+名字就是计算顺序倒过来读：先平方（square），再平均（mean），最后开根号（root）。
+比如在 $+1$ 和 $-1$ 之间跳的方波，$x^2 = 1$ 一直成立，所以 $X_{\rms} = 1$。
+
+\textbf{sinusoid 的 rms。}$v = V_m\cos(\omega t + \theta)$ 时 $\langle v^2 \rangle = V_m^2\langle\cos^2\rangle = V_m^2/2$，所以
+\[
+V_{\rms} = \frac{V_m}{\sqrt2} \approx 0.707\,V_m.
+\]
+比如 120 V rms 的插座，峰值是 $120\sqrt2 = 169.7$ V。
+
+用 rms 值写平均功率，$\tfrac12$ 被两个 $\sqrt2$ 吃掉了：
+\[
+P = \tfrac12 V_mI_m\cos\phi = \frac{V_m}{\sqrt2}\frac{I_m}{\sqrt2}\cos\phi = V_{\rms}I_{\rms}\cos\phi.
+\]
+比如例题 \ref{ex:pow-rl-average}：$V_{\rms} = 14.14$ V，$I_{\rms} = 2.828$ A，$P = 14.14 \times 2.828 \times 0.8 = 32$ W，和之前一样。
+
+\begin{recipe}[求一个波形的 rms 值]
+\begin{enumerate}
+\item 找周期 $T$，写出一个周期内 $x(t)$ 的式子（分段也可以）。
+\item 把 $x(t)$ 平方。
+\item 在一个周期上求平均：$\frac1T\int_0^T x^2\,\dd t$。
+\item 开根号。
+\item 检查：sinusoid 应该得到峰值除以 $\sqrt2$；rms 一定不小于 $|\text{平均值}|$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[Davis 11.3-1 与 11.3-4：锯齿波]\label{ex:pow-davis-11-3-1}
+周期波形 $x(t)$ 如图：每个周期从 $3$ 直线降到 $-1$，周期为 1 s。求它的平均值和 rms 值。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.6cm, xmin=-1.3, xmax=4.9, ymin=-1.6, ymax=3.8, xlabel={$t$}, ylabel={$x(t)$}, xtick={-1,1,2,3}, ytick={-1,1,3}]
+\addplot[nblue, domain=-1:-0.001, samples=2] {3-4*(x+1)};
+\addplot[nblue, domain=0:0.999, samples=2] {3-4*x};
+\addplot[nblue, domain=1:1.999, samples=2] {3-4*(x-1)};
+\addplot[nblue, domain=2:2.999, samples=2] {3-4*(x-2)};
+\addplot[ngray, densely dotted, thin] coordinates {(0,-1) (0,3)};
+\addplot[ngray, densely dotted, thin] coordinates {(1,-1) (1,3)};
+\addplot[ngray, densely dotted, thin] coordinates {(2,-1) (2,3)};
+\addplot[ngreen, dashed, domain=-1.2:3.3] {1};
+\addplot[norange, dashed, domain=-1.2:3.3] {1.528};
+\node[ngreen, anchor=north west, font=\small] at (axis cs:3.35,1) {average $=1$};
+\node[norange, anchor=south west, font=\small] at (axis cs:3.35,1.528) {rms $=1.53$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：$T = 1$。在 $0 < t < 1$ 上，$x(t)$ 从 3 直线降到 $-1$，斜率 $-4$：$x(t) = 3 - 4t$。
+
+平均值（顺便算）：$\langle x\rangle = \int_0^1(3 - 4t)\,\dd t = 3 - 2 = 1$。直线段的平均就是两端的中点 $\frac{3 + (-1)}{2} = 1$。
+
+第 2、3 步：
+\[
+\langle x^2\rangle = \int_0^1 (3 - 4t)^2\,\dd t = \left[\frac{(3 - 4t)^3}{3\cdot(-4)}\right]_0^1 = \frac{(-1)^3 - 3^3}{-12} = \frac{28}{12} = \frac73.
+\]
+
+第 4 步：$X_{\rms} = \sqrt{7/3} = 1.528$。
+
+第 5 步：$1.528 > |1|$，合理。rms 比平均值大，因为平方把负的那一段也变成了正的贡献。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item $V_m/\sqrt2$ \hot{只对 sinusoid 成立}。方波、锯齿波、整流波都要按定义平方、平均、开根号。
+\item 本章的 phasor 用峰值。题目给的是 rms（比如“120 V 插座”）时，先乘 $\sqrt2$ 换成峰值，再用 $\tfrac12\ph{V}\ph{I}^*$。
+\item 几个不同频率加在一起的信号，rms 的平方等于各个频率 rms 平方之和（第 \ref{sec:pow-multi-frequency} 节）。
+\end{itemize}
+\end{warn}
+
+\section[复功率]{复功率 complex power}\label{sec:pow-complex}
+
+$P = \tfrac12V_mI_m\cos\phi$ 只用到了 $\cos\phi$。把 $\sin\phi$ 那一半也记下来，就能知道有多少能量在来回搬。
+
+\subsection{瞬时功率的两部分}
+
+把 $\theta_v + \theta_i = 2\theta_v - \phi$ 代进上一节的 $p(t)$，再展开 $\cos(2\omega t + 2\theta_v - \phi)$：
+\[
+p(t) = \underbrace{P\,\bigl[1 + \cos 2(\omega t + \theta_v)\bigr]}_{\text{一直} \ge 0} + \underbrace{Q\,\sin 2(\omega t + \theta_v)}_{\text{平均为 0，来回摆}},\qquad
+P = \tfrac12V_mI_m\cos\phi,\quad Q = \tfrac12V_mI_m\sin\phi.
+\]
+第一部分永远不小于 0：能量只朝负载一个方向流，被电阻消耗掉。第二部分一会儿正一会儿负，平均为 0：能量在负载和电源之间来回搬。
+$Q$ 就是来回搬的那部分的幅度，叫 \term{reactive power}（无功功率），单位 var。
+比如例题 \ref{ex:pow-rl-average}：$P = 32$，$Q = \tfrac12(20)(4)\sin 36.87^\circ = 24$ var，$p(t) = 32(1 + \cos 200t) + 24\sin 200t$。在 $t = 0$ 时 $p = 64$ W，和 $32 + 40\cos(-36.87^\circ) = 64$ 一样。
+
+\subsection{定义：$S = \tfrac12 \ph{V}\ph{I}^*$}
+
+把 $P$ 和 $Q$ 放进一个复数，就是 \term{complex power}（复功率）：
+\[
+\boxed{S = \tfrac12\,\ph{V}\,\ph{I}^* = \tfrac12V_mI_m\angle\phi = P + jQ.}
+\]
+\textbf{为什么要取 conjugate（共轭）。}$\ph{I}^* = I_m\angle(-\theta_i)$。两个 phasor 相乘，角度相加：$\theta_v + (-\theta_i) = \phi$，正好是我们要的角。不取共轭会得到 $\theta_v + \theta_i$，没有物理意义。
+比如例题 \ref{ex:pow-rl-average}：$S = \tfrac12(20\angle0^\circ)(4\angle 36.87^\circ) = 40\angle 36.87^\circ = 32 + j24$。
+
+$S$ 里装着四个量：
+
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+名字 & 公式 & 单位 & 意思 \\
+\midrule
+average power $P$ & $\Re S = \tfrac12V_mI_m\cos\phi$ & W & 真正消耗掉的（都在电阻上） \\
+reactive power $Q$ & $\Im S = \tfrac12V_mI_m\sin\phi$ & var & 在 L、C 和电源之间来回搬的 \\
+apparent power $|S|$ & $\tfrac12V_mI_m$ & VA & 电压、电流幅值直接相乘，不管角度 \\
+power factor & $\cos\phi = P/|S|$ & 无 & 再写上 leading 或 lagging \\
+\bottomrule
+\end{tabular}
+\caption{complex power 里的四个量（amplitude phasor）。}\label{tab:pow-s-quantities}
+\end{table}
+
+\term{apparent power}（视在功率）$|S|$ 决定电源要送多大的电流：$I_m = 2|S|/V_m$。所以即使 $P$ 不大，$|S|$ 大也意味着导线上电流大。
+
+\subsection{用 impedance 算 S}
+
+课上的说法：\textbf{impedance 乘电流（或电压）的大小平方，就得到 complex power。}推导只要一行：
+\begin{itemize}
+\item 知道流过 $Z$ 的电流：$\ph{V} = Z\ph{I}$，所以 $S = \tfrac12 Z\ph{I}\ph{I}^* = \tfrac12|\ph{I}|^2 Z$。
+\item 知道 $Z$ 两端的电压：$\ph{I}^* = \ph{V}^*/Z^*$，所以 $S = \dfrac{\ph{V}\ph{V}^*}{2Z^*} = \dfrac{|\ph{V}|^2}{2Z^*}$。用 admittance $Y = 1/Z$ 写就是 $S = \tfrac12|\ph{V}|^2Y^*$。
+\end{itemize}
+\[
+\boxed{S = \tfrac12|\ph{I}|^2 Z = \frac{|\ph{V}|^2}{2Z^*} = \tfrac12|\ph{V}|^2\,Y^*.}
+\]
+比如例题 \ref{ex:pow-rl-average}：$\tfrac12(4^2)(4 + j3) = 32 + j24$。和 $\tfrac12\ph{V}\ph{I}^*$ 一样，但不用管电流的角度。
+
+用这个公式马上得到三种元件的 $S$：
+
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+元件 & $Z$ & $S$ & 结论 \\
+\midrule
+resistor & $R$ & $\tfrac12|\ph{I}|^2R = \dfrac{|\ph{V}|^2}{2R}$ & 纯实数，$Q = 0$ \\
+inductor & $j\omega L$ & $j\,\tfrac12|\ph{I}|^2\omega L$ & $P = 0$，\hot{$Q > 0$} \\
+capacitor & $\dfrac{1}{j\omega C}$ & $-j\,\tfrac12|\ph{V}|^2\omega C$ & $P = 0$，\hot{$Q < 0$} \\
+\bottomrule
+\end{tabular}
+\caption{三种元件吸收的 complex power。}\label{tab:pow-element-s}
+\end{table}
+
+电感吸收正的 $Q$，电容吸收负的 $Q$。电容的那一行：$Z^* = \frac{1}{-j\omega C}$，所以 $\frac{1}{Z^*} = -j\omega C$。
+
+\begin{recipe}[求 complex power]
+\begin{enumerate}
+\item 用 amplitude phasor 解电路（题目给 rms 就先乘 $\sqrt2$）。
+\item 选公式：知道 $\ph{V}$ 和 $\ph{I}$ 用 $\tfrac12\ph{V}\ph{I}^*$；知道流过 $Z$ 的电流用 $\tfrac12|\ph{I}|^2Z$；知道 $Z$ 两端的电压用 $|\ph{V}|^2/(2Z^*)$。
+\item 读出 $P = \Re S$，$Q = \Im S$，$|S|$，power factor $= P/|S|$。
+\item 看 $Q$ 的正负判断 lagging 还是 leading（下一节）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[同一个负载，三种算法]\label{ex:pow-rc-complex}
+$v = 10\cos 1000t$ V 加在 $3\ohm$ 串 $250\,\mu$F 的负载上。用三个公式分别求负载吸收的 $S$，并给出 $P$、$Q$、$|S|$ 和 power factor。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) to[R, l=$3\,\Omega$, i>^=$i$] (3,2.6) to[C, l=$250\,\mu\mathrm{F}$] (3,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$Z_C = \dfrac{1}{j(1000)(250\times10^{-6})} = \dfrac{1}{j0.25} = -j4\ohm$，$Z = 3 - j4 = 5\angle{-53.13^\circ}\ohm$。
+$\ph{I} = \dfrac{10\angle0^\circ}{5\angle{-53.13^\circ}} = 2\angle 53.13^\circ$ A。
+
+第 2 步，三种公式：
+\begin{align*}
+\tfrac12\ph{V}\ph{I}^* &= \tfrac12(10)(2\angle{-53.13^\circ}) = 10\angle{-53.13^\circ} = 6 - j8,\\
+\tfrac12|\ph{I}|^2Z &= \tfrac12(4)(3 - j4) = 6 - j8,\\
+\frac{|\ph{V}|^2}{2Z^*} &= \frac{100}{2(3 + j4)} = \frac{50(3 - j4)}{25} = 6 - j8.
+\end{align*}
+
+第 3 步：$P = 6$ W，$Q = -8$ var，$|S| = 10$ VA，power factor $= 6/10 = 0.6$。
+
+第 4 步：$Q < 0$，电容占上风，power factor 0.6 leading（下一节解释这个词）。
+\end{solution}
+\end{example}
+
+\begin{note}[rms 写法与 Davis 的符号约定]
+以下三种写法给出完全相同的 $P$、$|S|$ 和 power factor，差别只在因子 $\tfrac12$ 以及 $Q$、$\phi$ 的符号（另外 Davis 对电源也按吸收功率计，写为 $\sum S_{\text{吸收}} = 0$）：
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+写法 & 公式 & $\phi$ & 感性（lagging）的 $Q$ \\
+\midrule
+本章（amplitude phasor） & $S = \tfrac12\ph{V}\ph{I}^*$ & $\theta_v - \theta_i$ & 正 \\
+标准 rms phasor & $S = \ph{V}_{\rms}\ph{I}_{\rms}^*$ & $\theta_v - \theta_i$ & 正 \\
+Davis 11.4（rms phasor） & $S = \ph{V}^*\ph{I}$ & $\theta_i - \theta_v$ & \hot{负} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{note}
+
+\section[power triangle]{power triangle、power factor 和 leading/lagging}\label{sec:pow-triangle}
+
+$S = P + jQ$ 是复平面上的一个点。把它画成直角三角形：横边 $P$，竖边 $Q$，斜边 $|S|$，斜边和横边的夹角就是 $\phi$。这叫 \term{power triangle}（功率三角形）。
+\begin{figure}
+\centering
+\begin{tikzpicture}[>=Stealth, thick, font=\small]
+\draw[->, ngray, thin] (-0.3,0) -- (5.2,0) node[right] {$\Re$};
+\draw[->, ngray, thin] (0,-2.2) -- (0,3.4) node[above] {$\Im$};
+\draw[->, nblue] (0,0) -- (4,0) node[midway, below] {$P = |S|\cos\phi$};
+\draw[->, nred] (4,0) -- (4,3) node[midway, right] {$Q = |S|\sin\phi$};
+\draw[->] (0,0) -- (4,3) node[midway, above left] {$S$, length $|S|$};
+\draw[thin] (1,0) arc (0:36.87:1); \node at (1.3,0.32) {$\phi$};
+\draw[->, nred, dashed] (4,0) -- (4,-1.8);
+\draw[->, dashed] (0,0) -- (4,-1.8);
+\node[nred, right] at (4,2.6) {$Q > 0$: lagging};
+\node[nred, right] at (4,-1.6) {$Q < 0$: leading};
+\end{tikzpicture}
+\caption{power triangle。实线：$Q > 0$（感性负载）；虚线：$Q < 0$（容性负载）。}\label{fig:pow-triangle}
+\end{figure}
+
+三角形给出三条关系：
+\[
+|S|^2 = P^2 + Q^2,\qquad \tan\phi = \frac QP,\qquad \text{power factor} = \cos\phi = \frac{P}{|S|}.
+\]
+比如例题 \ref{ex:pow-rl-average}：$P = 32$，$Q = 24$，$|S| = \sqrt{32^2 + 24^2} = 40$，power factor $= 0.8$。
+
+\subsection{leading 和 lagging}
+
+$\cos\phi$ 对 $\pm\phi$ 一样，所以 power factor 后面要加一个词说明符号。\hot{这个词永远描述电流，拿电流和电压比}：
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+$\phi = \theta_v - \theta_i$ & 电流相对电压 & 叫法 & 负载 \\
+\midrule
+$\phi > 0$ & 电流的角更小，落后 & lagging（滞后） & 感性：$X > 0$，$Q > 0$ \\
+$\phi < 0$ & 电流的角更大，超前 & leading（超前） & 容性：$X < 0$，$Q < 0$ \\
+$\phi = 0$ & 同相 & power factor $= 1$ & 纯电阻 \\
+\bottomrule
+\end{tabular}
+\caption{leading 和 lagging。}\label{tab:pow-lead-lag}
+\end{table}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[>=Stealth, thick, font=\small]
+\draw[ngray, thin, ->] (-0.3,0) -- (3.8,0);
+\draw[ngray, thin, ->] (0,-2) -- (0,2);
+\draw[->, nblue] (0,0) -- (3.2,0) node[above] {$\ph{V}$};
+\draw[->, nred] (0,0) -- (-36.87:2.4) node[right] {$\ph{I}$};
+\draw[thin] (1.3,0) arc (0:-36.87:1.3); \node at (1.75,-0.45) {$\phi$};
+\node at (1.6,-2.4) {lagging: $\phi = +36.87^\circ$};
+\begin{scope}[xshift=5.6cm]
+\draw[ngray, thin, ->] (-0.3,0) -- (3.8,0);
+\draw[ngray, thin, ->] (0,-2) -- (0,2);
+\draw[->, nblue] (0,0) -- (3.2,0) node[above] {$\ph{V}$};
+\draw[->, nred] (0,0) -- (53.13:2.4) node[right] {$\ph{I}$};
+\draw[thin] (1.1,0) arc (0:53.13:1.1); \node at (1.45,0.65) {$|\phi|$};
+\node at (1.6,-2.4) {leading: $\phi = -53.13^\circ$};
+\end{scope}
+\end{tikzpicture}
+\caption{左：例题 \ref{ex:pow-rl-average} 的 RL 负载，电流箭头在电压下面，晚到，lagging。右：例题 \ref{ex:pow-rc-complex} 的 RC 负载，电流箭头在电压上面，早到，leading。phasor 都按逆时针转。}\label{fig:pow-lead-lag}
+\end{figure}
+
+\begin{warn}
+\begin{itemize}
+\item 常见的记错：“电感是 leading”。对电感来说，是\emph{电压}超前电流 $90^\circ$，所以\emph{电流}落后，叫 lagging。
+\item 只说“power factor 0.8”不够，必须说 0.8 lagging 还是 0.8 leading，否则 $Q$ 的符号不知道。
+\end{itemize}
+\end{warn}
+
+\begin{recipe}[已知 |S| 和 power factor，求 P、Q 和等效负载]
+\begin{enumerate}
+\item $P = |S|\cdot\text{pf}$。
+\item $|Q| = |S|\sqrt{1 - \text{pf}^2}$（也等于 $P\tan\phi$）。
+\item 定符号：lagging 取 $Q > 0$，leading 取 $Q < 0$。
+\item 要等效电路时，用负载电压的峰值 $V_m$：并联形式 $Y = 2S^*/V_m^2 = G + jB$，串联形式 $Z = V_m^2/(2S^*)$。
+\end{enumerate}
+\end{recipe}
+
+第 4 步来自上一节的 $S = \tfrac12|\ph{V}|^2Y^*$ 和 $S = |\ph{V}|^2/(2Z^*)$，把 $Y$ 或 $Z$ 解出来就是。
+
+\begin{example}[Davis 例 11.24：只知道 |S| 和 power factor]\label{ex:pow-davis-11-24}
+一个负载接在 100 V rms、$\omega = 100$ rad/s 的电源上，apparent power 是 10 kVA，power factor 0.5 lagging。求负载吸收的 $P$ 和 $Q$，并画出它的并联等效电路（一个电阻并一个电抗元件）。
+\begin{solution}
+第 1 步：$P = 10\,000 \times 0.5 = 5000$ W。
+
+第 2 步：$|Q| = 10\,000\sqrt{1 - 0.25} = 8660$ var。
+
+第 3 步：lagging，所以 $Q = +8660$ var，$S = 5000 + j8660$ VA。
+
+第 4 步：峰值 $V_m = 100\sqrt2 = 141.4$ V，$V_m^2 = 20\,000$。
+\[
+Y = \frac{2S^*}{V_m^2} = \frac{2(5000 - j8660)}{20\,000} = 0.5 - j0.866\ \mathrm{S}.
+\]
+并联时 admittance 相加，所以负载等效于电导 $G = 0.5$ S（$R = 2\ohm$）并上电纳 $B = -0.866$ S。
+$B < 0$ 是电感：$\frac{1}{j\omega L} = -j\frac{1}{\omega L}$，所以 $\frac{1}{\omega L} = 0.866$，$L = \frac{1}{100 \times 0.866} = 11.55$ mH。
+
+检查：$R$ 上的功率 $V_m^2/(2R) = 20\,000/4 = 5000$ W；电感的 $Q = \tfrac12V_m^2/(\omega L) = \tfrac12(20\,000)(0.866) = 8660$ var。都对。
+\begin{center}
+\begin{circuitikz}[>=Stealth, font=\small]
+\draw (0,0) to[V, invert, l=$v$] (0,2.6) -- (2,2.6) to[R, l=$2\,\Omega$, *-*] (2,0) -- (0,0);
+\draw (2,2.6) -- (3.6,2.6) to[L, l=$11.55\,\mathrm{mH}$] (3.6,0) -- (2,0);
+\begin{scope}[xshift=7cm, scale=0.32, thick]
+\draw[->, nblue] (0,0) -- (5,0) node[midway, below] {$P = 5000$};
+\draw[->, nred] (5,0) -- (5,8.66) node[midway, right] {$Q = 8660$};
+\draw[->] (0,0) -- (5,8.66) node[midway, above left] {$|S| = 10^4$};
+\draw[thin] (1.6,0) arc (0:60:1.6); \node at (2.3,0.9) {$60^\circ$};
+\end{scope}
+\end{circuitikz}
+\end{center}
+\end{solution}
+\end{example}
+
+\section[R 并联 C]{R 并联 C：P 和 Q 能相加，|S| 不能}\label{sec:pow-r-parallel-c}
+
+\begin{idea}
+一个电路里每个元件的 complex power 可以像复数一样相加：所有 $P$ 加起来，所有 $Q$ 加起来。
+但 apparent power $|S| = \sqrt{P^2 + Q^2}$ 不是线性的，\hot{不能把各元件的 $|S|$ 直接相加}。
+把每个元件的 $S$ 画成一个小箭头，首尾相接，总的 $S$ 是从起点到终点的箭头。它的长度一般比各段长度之和短。
+\end{idea}
+
+\begin{example}[R 并 C 的功率]\label{ex:pow-r-parallel-c}
+$v = 20\cos 100t$ V 加在 $25\ohm$ 并 $300\,\mu$F 上。求每个元件的 $S$、总的 $S$、power factor，并比较 $|S|$ 和 $|S_R| + |S_C|$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) -- (2.2,2.6) to[R, l=$25\,\Omega$, *-*] (2.2,0) -- (0,0);
+\draw (2.2,2.6) -- (4.2,2.6) to[C, l=$300\,\mu\mathrm{F}$] (4.2,0) -- (2.2,0);
+\draw[->, >=Stealth] (0.6,2.6) -- (1.4,2.6) node[midway, above] {$i$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：两个元件都直接接在电源上，电压都是 $\ph{V} = 20\angle0^\circ$。并联同电压，用 $S = |\ph{V}|^2/(2Z^*)$：
+\begin{align*}
+S_R &= \frac{400}{2(25)} = 8\ \mathrm{W},\\
+Z_C &= \frac{1}{j(100)(300\times10^{-6})} = -j33.33\ohm,\qquad
+S_C = \frac{400}{2(j33.33)} = -j6\ \mathrm{var}.
+\end{align*}
+
+第 2 步：复数相加：$S = S_R + S_C = 8 - j6$ VA。$P$ 加 $P$（$8 + 0$），$Q$ 加 $Q$（$0 - 6$）。
+
+第 3 步：$|S| = \sqrt{8^2 + 6^2} = 10$ VA，power factor $= 8/10 = 0.8$ leading（$Q < 0$）。
+而 $|S_R| + |S_C| = 8 + 6 = 14$ VA，\hot{不等于} 10 VA。
+
+第 4 步，用电源检查：$\ph{I}_R = 20/25 = 0.8$ A，$\ph{I}_C = j\omega C\ph{V} = j0.6$ A，
+$\ph{I} = 0.8 + j0.6 = 1\angle 36.87^\circ$ A。$S = \tfrac12(20)(1\angle{-36.87^\circ}) = 8 - j6$。一样。
+
+为什么 $|S|$ 不能相加：$|S| = \tfrac12V_m|\ph{I}|$，而电流是按 phasor 相加的。$\ph{I}_R$ 和 $\ph{I}_C$ 互相垂直，总电流的大小是 $\sqrt{0.8^2 + 0.6^2} = 1$ A，不是 $0.8 + 0.6 = 1.4$ A。
+就像先往东走 8 m 再往南走 6 m，离起点 10 m，不是 14 m。
+\begin{center}
+\begin{tikzpicture}[>=Stealth, thick, font=\small]
+\begin{scope}[scale=0.5]
+\draw[ngray, thin, ->] (-0.5,0) -- (10,0) node[right] {$P$};
+\draw[ngray, thin, ->] (0,-7.5) -- (0,1.5) node[above] {$Q$};
+\draw[->, nblue, line width=1.4pt] (0,0) -- (8,0) node[midway, above] {$S_R = 8$};
+\draw[->, nred, line width=1.4pt] (8,0) -- (8,-6) node[midway, right] {$S_C = -j6$};
+\draw[->, line width=1.4pt] (0,0) -- (8,-6) node[midway, sloped, below] {$S = 8 - j6$, $|S| = 10$};
+\end{scope}
+\begin{scope}[xshift=7.5cm, yshift=-3.2cm, scale=4]
+\draw[ngray, thin, ->] (-0.1,0) -- (1.15,0) node[right] {$\Re$};
+\draw[ngray, thin, ->] (0,-0.1) -- (0,0.85) node[above] {$\Im$};
+\draw[->, nblue, line width=1.4pt] (0,0) -- (0.8,0) node[midway, below] {$\ph{I}_R = 0.8$};
+\draw[->, nred, line width=1.4pt] (0.8,0) -- (0.8,0.6) node[midway, right] {$\ph{I}_C = j0.6$};
+\draw[->, line width=1.4pt] (0,0) -- (0.8,0.6) node[midway, sloped, above] {$|\ph{I}| = 1$};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+左：功率箭头首尾相接（电阻的 $S$ 向右，电容的 $S$ 向下）。右：电流 phasor 首尾相接。两个三角形形状一样，因为 $S = \tfrac12\ph{V}\ph{I}^*$，$\ph{V}$ 是实数时 $S$ 就是 $\ph{I}$ 的共轭乘一个常数。
+\end{solution}
+\end{example}
+
+再并一个电感，让它吸收 $Q_L = +6$ var（需要 $\tfrac12V_m^2/(\omega L) = 6$，即 $\omega L = 33.33\ohm$，$L = 0.333$ H）。
+现在 $S = 8 - j6 + j6 = 8$ VA，$|S| = 8$ VA，电源电流从 1 A 降到 $0.8$ A。
+多接一个元件，总的 apparent power 反而变小了，因为电感的 $Q$ 和电容的 $Q$ 互相抵消。这正是第 \ref{sec:pow-pfc} 节 power factor correction 的原理。
+
+\begin{recipe}[多个元件的总功率]
+\begin{enumerate}
+\item 每个元件单独求 $S_k$：并联（同一个电压）用 $|\ph{V}|^2/(2Z^*)$，串联（同一个电流）用 $\tfrac12|\ph{I}|^2Z$。
+\item 把所有 $S_k$ 当复数相加：$P$ 加 $P$，$Q$ 加 $Q$。
+\item 最后才算总的 $|S| = \sqrt{P^2 + Q^2}$ 和 power factor $= P/|S|$。
+\item 用电源的 $\tfrac12\ph{V}\ph{I}^*$ 再算一次总的 $S$，两者应该一样。
+\end{enumerate}
+\end{recipe}
+
+\begin{warn}
+\begin{itemize}
+\item 不能把各元件的 $|S|$ 或 power factor 直接相加、平均。只能加 $P$ 和 $Q$。
+\item 两台电器分别标 1 kVA，接在一起不一定是 2 kVA：要看它们的 $Q$ 是同号还是异号。
+\end{itemize}
+\end{warn}
+
+\section[守恒]{复功率守恒}\label{sec:pow-conservation}
+
+\begin{idea}[conservation of complex power（复功率守恒）]
+在一个正弦稳态电路里，每个元件都按“电压沿电流方向下降”的约定算吸收的 $S_k = \tfrac12\ph{V}_k\ph{I}_k^*$，那么所有元件（包括电源）的和是 0：
+\[
+\sum_{\text{所有元件}} S_k = 0
+\quad\Longleftrightarrow\quad
+S_{\text{电源送出}} = \sum_{\text{其他元件}} S_{\text{吸收}}.
+\]
+取实部：$P$ 守恒，全部落在电阻上。取虚部：$Q$ 守恒，电感吸收正的，电容吸收负的。\hot{$|S|$ 不守恒。}
+\end{idea}
+
+\textbf{电源的符号。}电流从电源 $+$ 端流出时，电压沿电流方向上升，$\tfrac12\ph{V}\ph{I}^*$ 是电源\emph{送出}的 complex power；若按吸收功率计，结果就是 $-S_{\text{送出}}$。
+
+\begin{deeper}[为什么守恒]
+KVL 和 KCL 对 phasor 成立，对 phasor 的共轭也成立（一组复数的和是 0，它们共轭的和也是 0）。
+Tellegen's theorem（特勒根定理）说：只要所有支路电压满足 KVL、所有支路电流满足 KCL，就有 $\sum_k v_ki_k = 0$。
+把它用在电压 $\ph{V}_k$ 和电流 $\ph{I}_k^*$ 上，就得到 $\sum_k \tfrac12\ph{V}_k\ph{I}_k^* = 0$（Davis 11.4 节和附录 B）。
+\end{deeper}
+
+\begin{recipe}[验证守恒，或者用守恒求未知功率]
+\begin{enumerate}
+\item 用 phasor 解出每个元件的电压和电流（每个元件先选电流方向，电压沿它下降）。
+\item 每个无源元件求吸收的 $S_k$，能用 $\tfrac12|\ph{I}|^2Z$ 或 $|\ph{V}|^2/(2Z^*)$ 就用。
+\item 电源：电流从 $+$ 端流出时，$\tfrac12\ph{V}\ph{I}^*$ 是它送出的 $S$。
+\item 检查送出的等于吸收的总和，实部、虚部分别相等。只差一个元件时，用守恒直接求它。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[串联 RLC 的守恒]\label{ex:pow-series-rlc}
+$v = 10\cos t$ V 驱动串联的 $2\ohm$、3 H、1 F。求每个元件吸收的 $S$，并验证它们的和等于电源送出的 $S$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) to[R, l=$2\,\Omega$, i>^=$i$] (2.8,2.6) to[L, l=$3\,\mathrm{H}$] (5.6,2.6) to[C, l=$1\,\mathrm{F}$] (5.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$\omega = 1$。$Z_L = j3\ohm$，$Z_C = \frac{1}{j(1)(1)} = -j1\ohm$，$Z = 2 + j3 - j1 = 2 + j2 = 2.828\angle45^\circ\ohm$。
+$\ph{I} = \dfrac{10}{2.828\angle 45^\circ} = 3.536\angle{-45^\circ}$ A，$|\ph{I}|^2 = 12.5$。
+
+第 2 步：串联同电流，用 $\tfrac12|\ph{I}|^2Z$：
+\[
+S_R = \tfrac12(12.5)(2) = 12.5,\qquad S_L = \tfrac12(12.5)(j3) = j18.75,\qquad S_C = \tfrac12(12.5)(-j1) = -j6.25.
+\]
+相加：$12.5 + j12.5$ VA。
+
+第 3 步：电源电流 $\ph{I}$ 从 $+$ 端流出，送出的 $S = \tfrac12(10)(3.536\angle 45^\circ) = 17.68\angle 45^\circ = 12.5 + j12.5$ VA。
+
+第 4 步：两者相等。$P = 12.5$ W 全在电阻上；$Q = 18.75 - 6.25 = 12.5$ var 是电感和电容的差。power factor $= \cos45^\circ = 0.707$ lagging。
+\begin{center}
+\begin{tikzpicture}[>=Stealth, thick, font=\small, scale=0.22]
+\draw[ngray, thin, ->] (-1,0) -- (17,0) node[right] {$P$};
+\draw[ngray, thin, ->] (0,-1) -- (0,21) node[above] {$Q$};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (12.5,0) node[midway, below] {$S_R$};
+\draw[->, nred, line width=1.3pt] (12.5,0) -- (12.5,18.75) node[pos=0.3, right] {$S_L = j18.75$};
+\draw[ngray, thin, dashed] (12.5,18.75) -- (15,18.75) (15,12.5) -- (12.5,12.5);
+\draw[->, npurple, line width=1.3pt] (15,18.75) -- (15,12.5) node[midway, right] {$S_C = -j6.25$};
+\draw[->, line width=1.3pt] (0,0) -- (12.5,12.5) node[pos=0.5, sloped, above] {$S = 12.5 + j12.5$};
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\section[功率因数校正]{功率因数校正 power factor correction}\label{sec:pow-pfc}
+
+电动机这类负载像电阻串电感，power factor lagging，而且常常很低。电力公司按 $P$（能量）收钱，但它要送的电流由 $|S|$ 决定：$I_m = 2|S|/V_m$。
+多出来的电流只是来回搬能量，却在输电线上发热。
+\term{power factor correction}（功率因数校正）的做法：在负载旁边\emph{并联}一个电容，让电容和负载的电感就地互相搬能量，电源只需要送 $P$ 那一部分。
+
+\begin{idea}
+并联的电容不改变负载两端的电压，所以负载自己的 $P$ 和 $Q$ 都不变。电容只加进一个负的 $Q_C$。
+电源看到的总 $Q$ 变小，$|S|$ 变小，电流就变小，$P$ 不变。
+\end{idea}
+
+\begin{recipe}[并联电容做 power factor correction]
+\begin{enumerate}
+\item 求负载的 $P$ 和原来的 $Q_{\text{old}}$（或者负载的 $Y = G + jB$）。
+\item 由目标 power factor 求 $\phi_{\text{new}} = \arccos(\text{pf})$ 和 $Q_{\text{new}} = P\tan\phi_{\text{new}}$（目标是 lagging 就取正）。
+\item 电容要提供 $Q_C = Q_{\text{new}} - Q_{\text{old}}$（是负数）。
+\item 并联电容吸收 $Q_C = -\tfrac12\omega CV_m^2$，所以 $C = \dfrac{-2Q_C}{\omega V_m^2}$（rms 写法：$C = \dfrac{-Q_C}{\omega V_{\rms}^2}$）。校正到 pf $= 1$ 时也可以直接用 $C = -B/\omega$。
+\item 检查：$P$ 不变，新的电流 $I_m = 2|S_{\text{new}}|/V_m$ 比原来小。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[Davis 例 11.24 续：校正 power factor]\label{ex:pow-pfc}
+例题 \ref{ex:pow-davis-11-24} 的负载（100 V rms，$\omega = 100$ rad/s，$S = 5000 + j8660$ VA）。
+(a) 并联多大的电容能把 power factor 校正到 1？电源电流变成多少？
+(b) 电容越大越贵，实际常常只校正到 0.9 lagging。这时要多大的电容？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v$] (0,2.6) -- (2,2.6) to[C, l=$C$, *-*] (2,0) -- (0,0);
+\draw (2,2.6) -- (4,2.6) to[R, l=$2\,\Omega$, *-*] (4,0) -- (2,0);
+\draw (4,2.6) -- (5.8,2.6) to[L, l=$11.55\,\mathrm{mH}$] (5.8,0) -- (4,0);
+\draw[ngray, dashed, thin] (3.3,-0.4) rectangle (6.9,3.0);
+\node[ngray, font=\small] at (5.1,-0.75) {load};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+(a) 第 1 步：$P = 5000$ W，$Q_{\text{old}} = 8660$ var。负载 $Y = 0.5 - j0.866$ S。
+
+第 2 步：pf $= 1$，$\phi_{\text{new}} = 0$，$Q_{\text{new}} = 0$。
+
+第 3 步：$Q_C = 0 - 8660 = -8660$ var。
+
+第 4 步：$V_m^2 = 20\,000$。$C = \dfrac{2(8660)}{100 \times 20\,000} = 8.66$ mF。用 $C = -B/\omega = 0.866/100$ 也是 8.66 mF。
+
+第 5 步：新的 $S = 5000$ VA。电源电流峰值从 $2(10\,000)/141.4 = 141.4$ A 降到 $2(5000)/141.4 = 70.7$ A（rms 从 100 A 降到 50 A），减半。负载照样拿到 5000 W。
+
+(b) 第 2 步：$\phi_{\text{new}} = \arccos 0.9 = 25.84^\circ$，$Q_{\text{new}} = 5000\tan 25.84^\circ = 2422$ var。
+
+第 3 步：$Q_C = 2422 - 8660 = -6239$ var。
+
+第 4 步：$C = \dfrac{2(6239)}{100 \times 20\,000} = 6.24$ mF，比 (a) 小约 28\%。
+
+第 5 步：$|S_{\text{new}}| = \sqrt{5000^2 + 2422^2} = 5556$ VA，电流峰值 $2(5556)/141.4 = 78.6$ A（rms 55.6 A）。
+
+\begin{circuitsteps}[并联电容校正功率因数与功率三角形同步变化]
+\stepframe[原负载 $\mathrm{pf} = 0.5$]{负载 $2\ohm \parallelop 11.55$ mH 吸收 $P = 5$ kW、$Q = 8.66$ kvar，电源峰值电流 $I_m = 141.4$ A。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.0,-1.5) rectangle (12.6,4.25);
+\draw (0,0) to[V, invert, l={$v$}] (0,2.8) -- (3.8,2.8) to[R, l={$2\,\Omega$}, *-*] (3.8,0) -- (0,0);
+\draw (3.8,2.8) -- (5.4,2.8) to[L, l={$11.55\,\mathrm{mH}$}] (5.4,0) -- (3.8,0);
+\draw[->, thick] (0.35,3.1) -- (1.15,3.1) node[midway, above, font=\scriptsize] {$I_m = 141.4\,\mathrm{A}$};
+\draw[ngray, dashed, thin] (3.4,-0.35) rectangle (6.85,3.15);
+\node[ngray, font=\scriptsize] at (5.12,-0.65) {load ($P = 5\,\mathrm{kW}$)};
+\begin{scope}[xshift=7.8cm, scale=0.38]
+\draw[ngray, thin, ->] (-0.3,0) -- (7.2,0) node[right, font=\scriptsize] {$P$ (kW)};
+\draw[ngray, thin, ->] (0,-0.3) -- (0,9.8) node[above, font=\scriptsize] {$Q$ (kvar)};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (5,0) node[below, font=\scriptsize] {$5$};
+\draw[->, nred, line width=1.3pt] (5,0) -- (5,8.66) node[midway, right, font=\scriptsize] {$Q = 8.66$};
+\draw[->, line width=1.2pt] (0,0) -- (5,8.66) node[midway, sloped, above, font=\scriptsize] {$|S| = 10$};
+\draw[thin] (1.6,0) arc (0:60:1.6);
+\node[font=\scriptsize] at (2.4,1.0) {$60^\circ$};
+\end{scope}
+\node[font=\small] at (5.8,-1.18) {$\mathrm{pf} = 0.5\text{ lagging},\quad Q = 8.66\,\mathrm{kvar},\quad I_m = 141.4\,\mathrm{A}$};
+\end{circuitikz}
+\stepframe[并联 $C = 6.24$ mF]{并联 $6.24$ mF 电容（橙色）提供 $Q_C = -6.24$ kvar，功率三角形竖边缩短到 $Q' = 2.42$ kvar，$\mathrm{pf} = 0.9$，$I_m$ 降为 $78.6$ A。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.0,-1.5) rectangle (12.6,4.25);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.05,-0.35) rectangle (3.22,3.15);
+\end{scope}
+\draw (0,0) to[V, invert, l={$v$}] (0,2.8) -- (3.8,2.8) to[R, l={$2\,\Omega$}, *-*] (3.8,0) -- (0,0);
+\draw[norange] (1.6,2.8) to[C, l={$6.24\,\mathrm{mF}$}, *-*] (1.6,0);
+\draw (3.8,2.8) -- (5.4,2.8) to[L, l={$11.55\,\mathrm{mH}$}] (5.4,0) -- (3.8,0);
+\draw[->, norange, thick] (0.35,3.1) -- (1.15,3.1) node[midway, above, font=\scriptsize] {$I_m = 78.6\,\mathrm{A}$};
+\draw[ngray, dashed, thin] (3.4,-0.35) rectangle (6.85,3.15);
+\node[ngray, font=\scriptsize] at (5.12,-0.65) {load ($P = 5\,\mathrm{kW}$)};
+\begin{scope}[xshift=7.8cm, scale=0.38]
+\draw[ngray, thin, ->] (-0.3,0) -- (7.2,0) node[right, font=\scriptsize] {$P$ (kW)};
+\draw[ngray, thin, ->] (0,-0.3) -- (0,9.8) node[above, font=\scriptsize] {$Q$ (kvar)};
+\draw[ngray!55, dashed] (0,0) -- (5,8.66) -- (5,2.42);
+\draw[->, nblue, line width=1.3pt] (0,0) -- (5,0) node[below, font=\scriptsize] {$5$};
+\draw[->, nred, line width=1.3pt] (5,0) -- (5,2.42) node[midway, right, font=\scriptsize] {$Q' = 2.42$};
+\draw[->, norange, line width=1.3pt] (5.55,8.66) -- (5.55,2.42) node[midway, right, font=\scriptsize] {$Q_C = -6.24$};
+\draw[->, norange, line width=1.2pt] (0,0) -- (5,2.42) node[pos=0.58, sloped, above, font=\scriptsize] {$|S'| = 5.56$};
+\end{scope}
+\node[norange, font=\small] at (5.8,-1.18) {$\mathrm{pf} = 0.9\text{ lagging},\quad Q' = 2.42\,\mathrm{kvar},\quad I_m = 78.6\,\mathrm{A}$};
+\end{circuitikz}
+\stepframe[并联 $C = 8.66$ mF]{增大到 $8.66$ mF（绿色）提供 $Q_C = -8.66$ kvar，无功完全抵消至 $Q' = 0$，$\mathrm{pf} = 1$，$I_m$ 减半至 $70.7$ A。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.0,-1.5) rectangle (12.6,4.25);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.05,-0.35) rectangle (3.22,3.15);
+\end{scope}
+\draw (0,0) to[V, invert, l={$v$}] (0,2.8) -- (3.8,2.8) to[R, l={$2\,\Omega$}, *-*] (3.8,0) -- (0,0);
+\draw[ngreen] (1.6,2.8) to[C, l={$8.66\,\mathrm{mF}$}, *-*] (1.6,0);
+\draw (3.8,2.8) -- (5.4,2.8) to[L, l={$11.55\,\mathrm{mH}$}] (5.4,0) -- (3.8,0);
+\draw[->, ngreen, thick] (0.35,3.1) -- (1.15,3.1) node[midway, above, font=\scriptsize] {$I_m = 70.7\,\mathrm{A}$};
+\draw[ngray, dashed, thin] (3.4,-0.35) rectangle (6.85,3.15);
+\node[ngray, font=\scriptsize] at (5.12,-0.65) {load ($P = 5\,\mathrm{kW}$)};
+\begin{scope}[xshift=7.8cm, scale=0.38]
+\draw[ngray, thin, ->] (-0.3,0) -- (7.2,0) node[right, font=\scriptsize] {$P$ (kW)};
+\draw[ngray, thin, ->] (0,-0.3) -- (0,9.8) node[above, font=\scriptsize] {$Q$ (kvar)};
+\draw[ngray!55, dashed] (0,0) -- (5,8.66) -- (5,0);
+\draw[->, ngreen, line width=1.6pt] (0,0) -- (5,0) node[midway, above, font=\scriptsize] {$S' = P = 5$} node[below, font=\scriptsize] {$5$};
+\draw[->, ngreen, line width=1.3pt] (5.55,8.66) -- (5.55,0) node[midway, right, font=\scriptsize] {$Q_C = -8.66$};
+\end{scope}
+\node[ngreen, font=\small] at (5.8,-1.18) {$\mathrm{pf} = 1,\quad Q' = 0,\quad I_m = 70.7\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+电容把三角形的竖边往下压，横边 $P$ 不动，斜边 $|S|$ 变短。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 电容要\emph{并联}在负载两端。串联会改变负载的电压，负载的 $P$ 也跟着变。
+\item 用的是负载两端电压的\emph{峰值}（本章写法）。题目给 rms 时，要么换成峰值，要么用 rms 版公式，不能混用。
+\item 不要过度校正：电容太大，$Q$ 变成负的，power factor 又变小，只是变成 leading。
+\end{itemize}
+\end{warn}
+
+\section[最大功率传输]{最大平均功率传输}\label{sec:pow-max-transfer}
+
+第 3 章证明过：直流电路里，负载电阻等于 Thévenin 电阻时，负载拿到的功率最大。交流电路里 Thévenin equivalent 变成 $\ph{V}_{\mathrm{th}}$ 串 $\Zth = R_{\mathrm{th}} + jX_{\mathrm{th}}$，负载是 $Z_L = R_L + jX_L$。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$\ph{V}_{\mathrm{th}}$] (0,2.6) to[generic, l=$Z_{\mathrm{th}}$, i>^=$\ph{I}$] (3,2.6) -- (4,2.6) to[generic, l=$Z_L$] (4,0) -- (0,0);
+\end{circuitikz}
+\caption{Thévenin equivalent 接负载 $Z_L$。}\label{fig:pow-thevenin-load}
+\end{figure}
+
+电流 $\ph{I} = \ph{V}_{\mathrm{th}}/(\Zth + Z_L)$，负载吸收的平均功率只算它的实部：
+\[
+P_L = \tfrac12|\ph{I}|^2R_L = \frac{\tfrac12|\ph{V}_{\mathrm{th}}|^2\,R_L}{(R_{\mathrm{th}} + R_L)^2 + (X_{\mathrm{th}} + X_L)^2}.
+\]
+分两步让它最大：
+\begin{enumerate}
+\item $X_L$ 只出现在分母的 $(X_{\mathrm{th}} + X_L)^2$ 里，最小是 0。所以取 $X_L = -X_{\mathrm{th}}$：负载的电抗抵消掉电源的电抗。
+\item 剩下 $P_L = \tfrac12|\ph{V}_{\mathrm{th}}|^2R_L/(R_{\mathrm{th}} + R_L)^2$，和直流的情形一模一样，$R_L = R_{\mathrm{th}}$ 时最大。
+\end{enumerate}
+\[
+\boxed{Z_L = \Zth^*,\qquad P_{\max} = \frac{|\ph{V}_{\mathrm{th}}|^2}{8R_{\mathrm{th}}}\quad\Bigl(\text{rms 写法：}\frac{V_{\mathrm{th},\rms}^2}{4R_{\mathrm{th}}}\Bigr).}
+\]
+这叫 \term{conjugate matching}（共轭匹配）。比如 $\Zth = 3 + j4\ohm$，最好的负载是 $3 - j4\ohm$，不是 $3 + j4\ohm$。
+
+\begin{recipe}[最大平均功率传输]
+\begin{enumerate}
+\item 把负载拿掉，求端口的 Thévenin equivalent：$\ph{V}_{\mathrm{th}}$ 是开路电压，$\Zth$ 是独立源置零后看进去的 impedance。
+\item 取 $Z_L = \Zth^*$。
+\item $P_{\max} = |\ph{V}_{\mathrm{th}}|^2/(8R_{\mathrm{th}})$。
+\item 把 $Z_L$ 做成元件：$X_L > 0$ 用电感 $L = X_L/\omega$；$X_L < 0$ 用电容 $C = -1/(\omega X_L)$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[共轭匹配]\label{ex:pow-max-transfer}
+$v_s = 20\cos 1000t$ V，经过 $100\ohm$ 接到一个 $10\,\mu$F 的电容上，负载 $Z_L$ 并在电容两端。求让负载平均功率最大的 $Z_L$（用什么元件实现）和这个最大功率。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_s$] (0,2.6) to[R, l=$100\,\Omega$] (3,2.6) to[C, l=$10\,\mu\mathrm{F}$, *-*] (3,0) -- (0,0);
+\draw (3,2.6) -- (4.6,2.6) node[ocirc] {} (3,0) -- (4.6,0) node[ocirc] {};
+\draw (4.6,2.6) -- (5.6,2.6) to[generic, l=$Z_L$] (5.6,0) -- (4.6,0);
+\node at (4.6,3.0) {$a$}; \node at (4.6,-0.4) {$b$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$Z_C = \frac{1}{j(1000)(10^{-5})} = -j100\ohm$。开路电压用分压：
+\[
+\ph{V}_{\mathrm{th}} = 20\,\frac{-j100}{100 - j100} = 20\,\frac{-j}{1 - j} = 20\,\frac{-j(1 + j)}{2} = 10 - j10 = 14.14\angle{-45^\circ}\ \mathrm{V}.
+\]
+把电源置零（短路），从 $a$、$b$ 看进去是 $100\ohm$ 并 $-j100\ohm$：
+\[
+\Zth = \frac{100(-j100)}{100 - j100} = \frac{-j100}{1 - j} = 50 - j50\ohm.
+\]
+
+第 2 步：$Z_L = \Zth^* = 50 + j50\ohm$。
+
+第 3 步：$P_{\max} = \dfrac{|\ph{V}_{\mathrm{th}}|^2}{8R_{\mathrm{th}}} = \dfrac{200}{8 \times 50} = 0.5$ W。
+检查：总 impedance $\Zth + Z_L = 100\ohm$，$|\ph{I}| = 14.14/100 = 0.1414$ A，$P_L = \tfrac12(0.02)(50) = 0.5$ W。
+
+第 4 步：$X_L = 50 > 0$，用电感 $L = 50/1000 = 50$ mH，串一个 $50\ohm$ 电阻。
+
+\begin{circuitsteps}[Thévenin 等效与共轭匹配步骤]
+\stepframe[时域电路]{原 RC 电源网络在端口 $a$--$b$ 接负载 $Z_L$，$v_s(t) = 20\cos 1000t$ V。}
+\begin{circuitikz}
+\useasboundingbox (-2.2,-1.35) rectangle (9.5,3.8);
+\draw (0,0) to[V, invert, l={$v_s(t)$}] (0,2.6) to[R, l={$100\,\Omega$}] (3.0,2.6) to[C, l_={$10\,\mu\mathrm{F}$}, *-*] (3.0,0) -- (0,0);
+\draw (3.0,2.6) -- (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (3.0,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$b$};
+\draw (4.8,2.6) -- (6.0,2.6) to[generic, l={$Z_L$}] (6.0,0) -- (4.8,0);
+\end{circuitikz}
+\stepframe[相量与阻抗]{令 $\omega = 1000$ rad/s：电源换成 $20\angle 0^\circ$ V，阻抗为 $100\ohm$ 与 $-j100\ohm$（蓝色）。}
+\begin{circuitikz}
+\useasboundingbox (-2.2,-1.35) rectangle (9.5,3.8);
+\draw[nblue] (0,0) to[V, invert, l={$20\angle 0^\circ\,\mathrm{V}$}] (0,2.6) to[R, l={$100\,\Omega$}] (3.0,2.6) to[C, l_={$-j100\,\Omega$}, *-*] (3.0,0);
+\draw (3.0,0) -- (0,0);
+\draw (3.0,2.6) -- (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (3.0,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$b$};
+\draw (4.8,2.6) -- (6.0,2.6) to[generic, l={$Z_L$}] (6.0,0) -- (4.8,0);
+\end{circuitikz}
+\stepframe[圈出左侧求 Thévenin]{圈出 $a$--$b$ 左侧子电路：开路分压得 $\ph{V}_{\mathrm{th}} = 10 - j10$ V，源置零得 $Z_{\mathrm{th}} = 50 - j50\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-2.2,-1.35) rectangle (9.5,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-2.0,-0.55) rectangle (4.5,3.55);
+\end{scope}
+\draw (0,0) to[V, invert, l={$20\angle 0^\circ\,\mathrm{V}$}] (0,2.6) to[R, l={$100\,\Omega$}] (3.0,2.6) to[C, l_={$-j100\,\Omega$}, *-*] (3.0,0) -- (0,0);
+\draw (3.0,2.6) -- (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (3.0,0) -- (4.8,0) node[ocirc]{} node[below=2pt]{$b$};
+\draw (4.8,2.6) -- (6.0,2.6) to[generic, l={$Z_L$}] (6.0,0) -- (4.8,0);
+\node[norange, font=\small] at (3.2,-0.98) {$\ph{V}_{\mathrm{th}} = 10 - j10\,\mathrm{V},\quad Z_{\mathrm{th}} = 100 \parallelop (-j100) = 50 - j50\,\Omega$};
+\end{circuitikz}
+\stepframe[共轭匹配]{左侧原地替换为 $\ph{V}_{\mathrm{th}}$ 与 $Z_{\mathrm{th}}$（蓝色），右侧取共轭负载 $Z_L = Z_{\mathrm{th}}^* = 50 + j50\ohm$（绿色）抵消 $\pm j50\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-2.2,-1.35) rectangle (9.5,3.8);
+\draw[nblue] (0,0) to[V, invert, l={$\ph{V}_{\mathrm{th}}$}] (0,2.6) -- (0.9,2.6) to[generic, l={$Z_{\mathrm{th}} = 50 - j50\,\Omega$}] (4.8,2.6);
+\draw[nblue] (0,0) -- (4.8,0);
+\draw (4.8,2.6) node[ocirc]{} node[above=2pt]{$a$};
+\draw (4.8,0) node[ocirc]{} node[below=2pt]{$b$};
+\draw[ngreen] (4.8,2.6) -- (6.0,2.6) to[generic, l={$Z_L = 50 + j50\,\Omega$}] (6.0,0) -- (4.8,0);
+\node[ngreen, font=\small] at (3.2,-0.98) {$Z_{\mathrm{th}} + Z_L = 100\,\Omega\;(\pm j50\text{ cancel}),\quad P_{\max} = 0.5\,\mathrm{W}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\end{example}
+
+\begin{deeper}[负载只能是电阻时]
+如果负载只能用一个电阻 $R_L$（$X_L = 0$），第 1 步做不了。直接对 $P_L = \tfrac12|\ph{V}_{\mathrm{th}}|^2R_L/[(R_{\mathrm{th}} + R_L)^2 + X_{\mathrm{th}}^2]$ 求导，令导数为 0，得到
+\[
+R_L = \sqrt{R_{\mathrm{th}}^2 + X_{\mathrm{th}}^2} = |\Zth|.
+\]
+例题 \ref{ex:pow-max-transfer} 里 $R_L = |50 - j50| = 70.71\ohm$，
+$P_L = \dfrac{\tfrac12(200)(70.71)}{(120.71)^2 + 50^2} = 0.414$ W，比共轭匹配的 0.5 W 小。
+\end{deeper}
+
+\begin{warn}
+\begin{itemize}
+\item 是共轭 $\Zth^*$，不是 $\Zth$ 本身。电抗要反号才能抵消。
+\item 共轭匹配回答的是“电源固定、负载可调”。如果负载固定、可调的是电源一侧的电阻，答案完全不同：电源电阻应该取 0（练习 \ref{prob:pow-davis-11-4-4}）。
+\item $P_{\max}$ 里是 $8R_{\mathrm{th}}$（峰值写法）。用 rms 时是 $4R_{\mathrm{th}}$。
+\end{itemize}
+\end{warn}
+
+\section[多个频率]{几个频率同时存在时的功率}\label{sec:pow-multi-frequency}
+\optionalsection
+
+电路是 linear（线性）的，电压、电流可以 superposition（叠加）。功率却\emph{一般不能}叠加，因为它是平方：设某个电阻的电流 $i = i_1 + i_2$，
+\[
+P = R\langle (i_1 + i_2)^2 \rangle = R\langle i_1^2\rangle + R\langle i_2^2\rangle + 2R\langle i_1i_2\rangle.
+\]
+多出来一个交叉项 $2R\langle i_1i_2\rangle$。但在两种重要情况下它是 0：
+\begin{itemize}
+\item $i_1$、$i_2$ 是\emph{不同频率}的 sinusoid：$\cos\omega_1t\cos\omega_2t = \tfrac12[\cos(\omega_1 - \omega_2)t + \cos(\omega_1 + \omega_2)t]$，两项都是 sinusoid，平均为 0。
+\item 一个是直流、一个是交流：$\langle k\cos\omega t\rangle = 0$。
+\end{itemize}
+
+\begin{idea}
+不同频率的功率可以分开算、直接相加：$P = P_{\mathrm{dc}} + P_{\omega_1} + P_{\omega_2} + \cdots$。
+rms 也一样按平方相加：$V_{\rms}^2 = V_{\mathrm{dc}}^2 + \frac{V_1^2}{2} + \frac{V_2^2}{2} + \cdots$（$V_k$ 是各频率的峰值）。
+\hot{同一个频率的两个分量不行}：它们要先按 phasor 加起来，再算功率。
+\end{idea}
+
+\begin{recipe}[几个频率的平均功率]
+\begin{enumerate}
+\item 把电源按频率拆开（直流算 $\omega = 0$）。
+\item 每个频率单独做一遍 phasor 分析（直流时电感短路、电容开路），求出该频率的电压、电流。
+\item 每个频率单独算平均功率：直流 $P = VI$；交流 $P = \tfrac12V_mI_m\cos\phi$ 或 $\tfrac12|\ph{I}|^2R$。
+\item 把各频率的 $P$ 相加。要 rms 时把各频率的 rms 平方相加再开根号。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[三个频率加在 RL 负载上]\label{ex:pow-multi-frequency}
+$v(t) = 10 + 20\cos 100t + 10\cos(300t + 30^\circ)$ V 加在 $10\ohm$ 串 $0.1$ H 上。求稳态电流、负载的平均功率、$V_{\rms}$、$I_{\rms}$，以及 $P/(V_{\rms}I_{\rms})$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) to[R, l=$10\,\Omega$, i>^=$i$] (3,2.6) to[L, l=$0.1\,\mathrm{H}$] (3,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：三个频率 $\omega = 0, 100, 300$ rad/s。$Z(\omega) = 10 + j0.1\omega$。
+
+第 2、3 步：
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+$\omega$ & $Z$ & 电压 & 电流 & $P$ \\
+\midrule
+0 & $10$（电感短路） & 10 & 1 A（直流） & $1^2 \times 10 = 10$ W \\
+100 & $10 + j10 = 14.14\angle45^\circ$ & $20\angle0^\circ$ & $1.414\angle{-45^\circ}$ & $\tfrac12(1.414)^2(10) = 10$ W \\
+300 & $10 + j30 = 31.62\angle71.57^\circ$ & $10\angle30^\circ$ & $0.316\angle{-41.57^\circ}$ & $\tfrac12(0.316)^2(10) = 0.5$ W \\
+\bottomrule
+\end{tabular}
+\end{center}
+所以 $i(t) = 1 + 1.414\cos(100t - 45^\circ) + 0.316\cos(300t - 41.57^\circ)$ A。
+
+第 4 步：$P = 10 + 10 + 0.5 = 20.5$ W。
+\[
+V_{\rms} = \sqrt{10^2 + \tfrac{20^2}{2} + \tfrac{10^2}{2}} = 18.71\ \mathrm{V},\qquad
+I_{\rms} = \sqrt{1^2 + \tfrac{1.414^2}{2} + \tfrac{0.316^2}{2}} = 1.432\ \mathrm{A}.
+\]
+检查：只有电阻吃功率，$P = I_{\rms}^2R = 2.05 \times 10 = 20.5$ W。一样。
+
+$P/(V_{\rms}I_{\rms}) = 20.5/(18.71 \times 1.432) = 0.765$。这里有三个频率，它不是某一个角度的 $\cos$，只能按这个比值定义。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4cm, xmin=-40, xmax=360, ymin=0, ymax=13.5, axis lines=left, xlabel={$\omega$}, ylabel={$P$ (W)}, xtick={0,100,300}, ytick=\empty, every axis plot post/.style={}]
+\addplot[ycomb, nblue, mark=*, mark size=1.6pt] coordinates {(0,10) (100,10) (300,0.5)};
+\node[anchor=south, font=\small] at (axis cs:0,10.3) {$10$};
+\node[anchor=south, font=\small] at (axis cs:100,10.3) {$10$};
+\node[anchor=south, font=\small] at (axis cs:300,0.8) {$0.5$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+每个频率一根线，高度是该频率的平均功率。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 不同频率的 phasor \hot{不能相加}，也不能把它们乘在一起算一个 $\tfrac12\ph{V}\ph{I}^*$。每个频率各算各的。
+\item 同频率的两个电源不能各算功率再相加。比如两个电源在 $1\ohm$ 上各产生 $1\angle0^\circ$ A 的电流：单独算各 $0.5$ W，合起来电流是 2 A，功率 $\tfrac12(2^2)(1) = 2$ W，不是 1 W。
+\end{itemize}
+\end{warn}
+
+\section[练习]{本章练习}\label{sec:pow-practice}
+
+\begin{problem}[Davis 11.3-2 与 11.3-5：拱形波]\label{prob:pow-davis-11-3-2}
+周期波形由一串拱组成：在 $0 < t < 2$ 上 $x(t) = t(2 - t)$，周期为 2 s。求它的平均值和 rms 值，并和一个峰值为 1 的 sinusoid 的 rms 值比较。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm, height=3.8cm, xmin=-2.4, xmax=6.6, ymin=-0.2, ymax=1.35, xlabel={$t$}, ylabel={$x(t)$}, xtick={-2,0,2,4,6}, ytick={1}]
+\addplot[nblue, domain=-2:6, samples=401] {(x-2*floor(x/2))*(2-(x-2*floor(x/2)))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}拱是抛物线，不是 sinusoid，不能用峰值除以 $\sqrt2$。\end{hint}
+\begin{solution}
+按第 \ref{sec:pow-rms} 节的步骤。
+
+第 1 步：$T = 2$，一个周期内 $x = 2t - t^2$。
+
+平均值：$\langle x \rangle = \frac12\int_0^2 (2t - t^2)\,\dd t = \frac12\left(4 - \frac83\right) = \frac23 = 0.667$。
+
+第 2 步：$x^2 = t^2(2 - t)^2 = 4t^2 - 4t^3 + t^4$。
+
+第 3 步：$\langle x^2\rangle = \frac12\int_0^2(4t^2 - 4t^3 + t^4)\,\dd t = \frac12\left(\frac{32}{3} - 16 + \frac{32}{5}\right) = \frac12\cdot\frac{16}{15} = \frac{8}{15}$。
+
+第 4 步：$X_{\rms} = \sqrt{8/15} = 0.730$。
+
+第 5 步：$0.730 > 0.667$，合理。峰值为 1 的 sinusoid 的 rms 是 $0.707$，拱形波稍大一点，因为它一直为正，而且比 $|\sin|$ 的形状“胖”。
+
+\begin{circuitsteps}[拱形波 rms 值的四步图解（平方、平均、开根号）]
+\stepframe[原波形与平均值]{先看一个周期 $0 < t < 2$ 上的抛物线 $x(t) = t(2 - t)$：面积为 $4/3$，故平均值 $\langle x \rangle = 2/3 \approx 0.667$（绿虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.8, xmax=3.2, ymin=0, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={0,1,2,3}, ytick={0.667,1}, yticklabels={$0.667$,$1$}, clip=false]
+\addplot[ngray!45, dashed, thick, domain=-0.8:0, samples=60] {-(x+2)*x};
+\addplot[ngray!45, dashed, thick, domain=2:3.0, samples=60] {(x-2)*(4-x)};
+\addplot[fill=nblue!15, draw=none, domain=0:2, samples=120] {x*(2-x)} \closedcycle;
+\addplot[nblue, very thick, domain=0:2, samples=120] {x*(2-x)};
+\addplot[ngreen, dashed, very thick, domain=0:2] {0.6667};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:1,1.02) {$x(t) = t(2 - t)$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.08,0.667) {$\langle x \rangle = \frac{2}{3} = 0.667$};
+\node[nblue, font=\scriptsize] at (axis cs:1,0.34) {area $= \frac{4}{3}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[先平方 $x^2(t)$]{按 rms 定义先把波形逐点平方得 $x^2(t) = t^2(2 - t)^2$（橙线）：峰值仍为 $1$，两侧收窄，一个周期面积为 $16/15$。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.8, xmax=3.2, ymin=0, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={0,1,2,3}, ytick={0.533,1}, yticklabels={$0.533$,$1$}, clip=false]
+\addplot[ngray!45, dashed, thick, domain=0:2, samples=120] {x*(2-x)};
+\addplot[fill=norange!16, draw=none, domain=0:2, samples=120] {(x*(2-x))^2} \closedcycle;
+\addplot[norange, very thick, domain=0:2, samples=120] {(x*(2-x))^2};
+\node[ngray, font=\scriptsize, anchor=south west] at (axis cs:1.52,0.82) {$x(t)$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:1,1.02) {$x^2(t) = t^2(2 - t)^2$};
+\node[norange, font=\scriptsize] at (axis cs:1,0.34) {$\int_0^2 x^2\,\dd t = \frac{16}{15}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[求平均 $\langle x^2 \rangle$]{把 $x^2(t)$ 的面积 $16/15$ 除以周期 $T = 2$，得到等面积矩形的高度 $\langle x^2 \rangle = 8/15 \approx 0.533$（紫虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.8, xmax=3.2, ymin=0, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={0,1,2,3}, ytick={0.533,1}, yticklabels={$0.533$,$1$}, clip=false]
+\fill[npurple!14] (axis cs:0,0) rectangle (axis cs:2,0.5333);
+\addplot[norange!50, dashed, thick, domain=0:2, samples=120] {(x*(2-x))^2};
+\addplot[npurple, very thick, domain=0:2] {0.5333};
+\draw[npurple, thick, dashed] (axis cs:0,0) -- (axis cs:0,0.5333) (axis cs:2,0) -- (axis cs:2,0.5333);
+\node[npurple, font=\scriptsize, anchor=west] at (axis cs:2.08,0.533) {$\langle x^2 \rangle = \frac{8}{15} = 0.533$};
+\node[npurple, font=\scriptsize] at (axis cs:1,0.26) {equal area $= \frac{16}{15}$};
+\node[norange!75, font=\scriptsize, anchor=south] at (axis cs:1,1.02) {$x^2(t)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[开根号并与正弦对比]{开根号得 $X_{\rms} = \sqrt{8/15} = 0.730$（红线）；抛物线拱比 $|\sin(\pi t/2)|$（灰虚线）更“胖”，因此 $0.730 > 0.707 > 0.667$。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-0.8, xmax=3.2, ymin=0, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={0,1,2,3}, ytick={0.667,0.730,1}, yticklabels={$0.667$,$0.730$,$1$}, clip=false]
+\addplot[nblue, very thick, domain=0:2, samples=120] {x*(2-x)};
+\addplot[ngray, dashed, thick, domain=0:2, samples=120] {sin(deg(pi*x/2))};
+\addplot[nred, very thick, domain=0:2] {0.7303};
+\addplot[ngray, densely dotted, thick, domain=0:2] {0.7071};
+\addplot[ngreen, dashed, thick, domain=0:2] {0.6667};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:2.06,0.82) {$X_{\rms} = 0.730$};
+\draw[nred, thin] (axis cs:1.98,0.730) -- (axis cs:2.05,0.80);
+\node[ngray, font=\scriptsize, anchor=west] at (axis cs:2.06,0.707) {sine rms $= 0.707$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.06,0.58) {$\langle x \rangle = 0.667$};
+\draw[ngreen, thin] (axis cs:1.98,0.667) -- (axis cs:2.05,0.60);
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:1,1.02) {arch $x(t)$ vs $|\sin(\pi t/2)|$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}平均值 $2/3 = 0.667$，rms 值 $\sqrt{8/15} = 0.730$。\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 11.4-2：验证守恒]\label{prob:pow-davis-11-4-2}
+$v_s(t) = 10\sqrt2\cos(4t + 53.13^\circ)$ V。求每个元件吸收的 complex power 和电源送出的 complex power，验证守恒。电源的 power factor 是多少？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_s(t)$] (0,2.6) to[R, l=$2\,\Omega$] (3,2.6) to[C, l_=$0.25\,\mathrm{F}$, *-*] (3,0) -- (0,0);
+\draw (3,2.6) to[L, l=$1\,\mathrm{H}$] (6,2.6) to[R, l=$6\,\Omega$] (6,0) -- (3,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+按第 \ref{sec:pow-conservation} 节的步骤。
+
+第 1 步：$\omega = 4$。$Z_C = \frac{1}{j(4)(0.25)} = -j1\ohm$，$Z_L = j4\ohm$。右边两条支路并联：
+\begin{align*}
+Z_p &= \frac{(-j1)(6 + j4)}{6 + j3} = 0.1333 - j1.0667\ohm,\\
+Z_{\text{in}} &= 2 + Z_p = 2.1333 - j1.0667 = 2.385\angle{-26.57^\circ}\ohm.
+\end{align*}
+电源 $\ph{V}_s = 14.14\angle 53.13^\circ$ V，电源电流（从 $+$ 端流出）
+$\ph{I} = \ph{V}_s/Z_{\text{in}} = 5.929\angle 79.70^\circ$ A，$|\ph{I}|^2 = 35.16$。
+并联部分的电压 $\ph{V}_p = \ph{I}Z_p = 6.374\angle{-3.18^\circ}$ V，$|\ph{V}_p|^2 = 40.63$。
+右支路电流 $\ph{I}_2 = \ph{V}_p/(6 + j4) = 0.884\angle{-36.87^\circ}$ A，$|\ph{I}_2|^2 = 0.781$。
+
+第 2 步：
+\begin{align*}
+S_{2\Omega} &= \tfrac12(35.16)(2) = 35.16\ \mathrm{W}, &
+S_C &= \frac{40.63}{2(+j1)} = -j20.31\ \mathrm{var},\\
+S_{L} &= \tfrac12(0.781)(j4) = j1.563\ \mathrm{var}, &
+S_{6\Omega} &= \tfrac12(0.781)(6) = 2.344\ \mathrm{W}.
+\end{align*}
+总和 $37.50 - j18.75$ VA。
+
+第 3 步：电源送出 $S = \tfrac12\ph{V}_s\ph{I}^* = \tfrac12|\ph{I}|^2Z_{\text{in}} = \tfrac12(35.16)(2.1333 - j1.0667) = 37.50 - j18.75$ VA。
+
+第 4 步：相等，守恒成立。电源的 power factor $= \cos 26.57^\circ = 0.894$ leading（$Q < 0$，电容占上风）。
+
+\begin{circuitsteps}[相量阻抗化简与复功率守恒验证]
+\stepframe[相量阻抗与节点]{在 $\omega = 4$ rad/s 下将元件换为阻抗：$-j1\ohm$、$j4\ohm$，标出电源节点（橙色）与并联公共节点 $\ph{V}_p$（蓝色）。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.8,-1.55) rectangle (12.0,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8) to[R, l={$2\,\Omega$}] (3.0,2.8) to[C, l_={$-j1\,\Omega$}, *-*] (3.0,0) -- (0,0);
+\draw (3.0,2.8) to[L, l={$j4\,\Omega$}] (6.2,2.8) to[R, l={$6\,\Omega$}] (6.2,0) -- (3.0,0);
+\fill[norange] (0,2.8) circle (2.8pt);
+\fill[nblue] (3.0,2.8) circle (2.8pt) node[above=3pt, nblue] {$\ph{V}_p$};
+\node[norange, font=\scriptsize, anchor=south west] at (0.05,2.9) {$\ph{V}_s = 14.14\angle 53.13^\circ$};
+\draw[ngray] (3.0,0) node[ground]{};
+\node[align=left, font=\scriptsize, nblue, draw=nblue!35, rounded corners=4pt, fill=nblue!5, inner sep=6pt] at (9.4,1.5) {$\omega = 4\,\mathrm{rad/s}$\\[2pt]$Z_C = \dfrac{1}{j(4)(0.25)} = -j1\,\Omega$\\[4pt]$Z_L = j(4)(1) = j4\,\Omega$};
+\node[font=\small] at (5.1,-1.18) {Phasor model at $\omega = 4\,\mathrm{rad/s}$};
+\end{circuitikz}
+\stepframe[合并右侧并联支路]{圈出右侧 $-j1\ohm$ 与 $6 + j4\ohm$ 并联支路，合并为等效阻抗 $Z_p = 0.133 - j1.067\ohm$。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.8,-1.55) rectangle (12.0,4.1);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.25,-0.35) rectangle (7.05,3.5);
+\end{scope}
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8) to[R, l={$2\,\Omega$}] (3.0,2.8) to[C, l_={$-j1\,\Omega$}, *-*] (3.0,0) -- (0,0);
+\draw (3.0,2.8) to[L, l={$j4\,\Omega$}] (6.2,2.8) to[R, l={$6\,\Omega$}] (6.2,0) -- (3.0,0);
+\fill[nblue] (3.0,2.8) circle (2.8pt) node[above=3pt, nblue] {$\ph{V}_p$};
+\node[align=left, font=\scriptsize, norange, draw=norange!45, rounded corners=4pt, fill=norange!6, inner sep=6pt] at (9.6,1.5) {$Z_p = (-j1) \parallelop (6 + j4)$\\[3pt]$= \dfrac{(-j1)(6 + j4)}{6 + j3}$\\[4pt]$= 0.133 - j1.067\,\Omega$};
+\node[norange, font=\small] at (5.1,-1.18) {$Z_{\mathrm{in}} = 2 + Z_p = 2.133 - j1.067 = 2.385\angle{-26.57^\circ}\,\Omega$};
+\end{circuitikz}
+\stepframe[求电流与节点电压]{化简为 $2\ohm$ 串 $Z_p$（蓝色），一次除出总电流 $\ph{I}$、节点电压 $\ph{V}_p$ 与右支路电流 $\ph{I}_2$。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.8,-1.55) rectangle (12.0,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8) to[R, l={$2\,\Omega$}, i>^={$\ph{I}$}] (3.2,2.8) -- (4.4,2.8);
+\draw[nblue] (4.4,2.8) to[generic, l={$Z_p$}] (4.4,0);
+\draw (4.4,0) -- (0,0);
+\fill[nblue] (3.2,2.8) circle (2.8pt) node[above=3pt, nblue] {$\ph{V}_p$};
+\node[align=left, font=\scriptsize, nblue, draw=nblue!35, rounded corners=4pt, fill=nblue!5, inner sep=6pt] at (8.7,1.5) {$\ph{I} = \dfrac{\ph{V}_s}{Z_{\mathrm{in}}} = 5.93\angle 79.7^\circ\,\mathrm{A},\quad |\ph{I}|^2 = 35.16$\\[4pt]$\ph{V}_p = \ph{I}Z_p = 6.37\angle{-3.2^\circ}\,\mathrm{V},\quad |\ph{V}_p|^2 = 40.63$\\[4pt]$\ph{I}_2 = \dfrac{\ph{V}_p}{6 + j4} = 0.884\angle{-36.9^\circ}\,\mathrm{A},\quad |\ph{I}_2|^2 = 0.781$};
+\node[nblue, font=\small] at (5.1,-1.18) {Series reduction yields $|\ph{I}|^2$, $|\ph{V}_p|^2$, and $|\ph{I}_2|^2$ directly};
+\end{circuitikz}
+\stepframe[逐项复功率与守恒]{将各元件吸收的 $S_k$ 标回电路，右侧功率三角形验证总吸收 $37.50 - j18.75$ VA 恰好等于电源送出功率（$\mathrm{pf} = 0.894$ leading）。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.8,-1.55) rectangle (12.0,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8) to[R, l={$2\,\Omega$}] (2.9,2.8) to[C, l_={$-j1\,\Omega$}, *-*] (2.9,0) -- (0,0);
+\draw (2.9,2.8) to[L, l={$j4\,\Omega$}] (5.8,2.8) to[R, l={$6\,\Omega$}] (5.8,0) -- (2.9,0);
+\node[nblue, font=\scriptsize] at (1.45,3.55) {$35.16\,\mathrm{W}$};
+\node[nred, font=\scriptsize] at (2.05,1.4) {$-j20.31$};
+\node[nred, font=\scriptsize] at (4.35,3.55) {$+j1.56$};
+\node[nblue, font=\scriptsize] at (6.55,1.4) {$2.34\,\mathrm{W}$};
+\begin{scope}[xshift=7.4cm, yshift=2.4cm, scale=0.078]
+\draw[ngray, thin, ->] (-3,0) -- (46,0) node[right, font=\scriptsize] {$P$};
+\draw[ngray, thin, ->] (0,-27) -- (0,10) node[above, font=\scriptsize] {$Q$};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (37.5,0) node[midway, above, font=\scriptsize] {$P = 37.5$};
+\draw[->, nred, line width=1.3pt] (37.5,0) -- (37.5,-20.31);
+\draw[->, norange, line width=1.2pt] (40.5,-20.31) -- (40.5,-18.75);
+\node[nred, font=\scriptsize, anchor=west] at (38.5,-10) {$Q = -18.75$};
+\draw[->, ngreen, line width=1.4pt] (0,0) -- (37.5,-18.75) node[pos=0.52, sloped, below, font=\scriptsize] {$S_{\mathrm{src}}$};
+\end{scope}
+\node[ngreen, font=\small] at (5.1,-1.18) {$\sum S_k = 37.50 - j18.75\,\mathrm{VA} = S_{\mathrm{src}},\quad \mathrm{pf} = 0.894\text{ leading}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}$S_{2\Omega} = 35.16$，$S_C = -j20.31$，$S_L = j1.56$，$S_{6\Omega} = 2.34$；电源送出 $37.5 - j18.75$ VA，power factor 0.894 leading。\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 11.4-1 与 11.4-3：电流源驱动的并联 RLC]\label{prob:pow-davis-11-4-1}
+$i(t) = 10\sqrt2\cos\omega t$ mA 驱动 3 mS 的电导、$\tfrac12\,\mu$F 的电容和 $\tfrac29$ H 的电感（三者并联）。
+(a) $\omega$ 为多少时，从电源看进去的 admittance $Y$ 的角度是 $+53.13^\circ$？
+(b) $\omega = 1000$ rad/s 时，求每个元件吸收的 $S$ 和负载的 power factor。
+(c) 在 (b) 的频率下，并联什么元件能让 power factor 变成 1？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i(t)$] (0,2.6) -- (6.4,2.6);
+\draw (0,0) -- (6.4,0);
+\draw (2.2,2.6) to[R, l=$3\,\mathrm{mS}$, *-*] (2.2,0);
+\draw (4.3,2.6) to[C, l=$\frac12\,\mu\mathrm{F}$, *-*] (4.3,0);
+\draw (6.4,2.6) to[L, l=$\frac29\,\mathrm{H}$] (6.4,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}并联时用 admittance：$Y = G + j\omega C + \dfrac{1}{j\omega L}$。电流源给定电流，所以用 $S = \tfrac12|\ph{V}|^2Y^*$，其中 $\ph{V} = \ph{I}/Y$。\end{hint}
+\begin{solution}
+(a) $Y = 3\times10^{-3} + j\left(\omega\cdot 0.5\times10^{-6} - \dfrac{4.5}{\omega}\right)$ S。角度 $53.13^\circ$ 意味着 $B/G = \tan 53.13^\circ = \tfrac43$，即 $B = 4$ mS：
+\[
+0.5\times10^{-6}\,\omega - \frac{4.5}{\omega} = 0.004.
+\]
+两边乘 $2\times10^{6}\,\omega$：
+\[
+\omega^2 - 8000\,\omega - 9\times10^{6} = 0
+\;\Rightarrow\;
+(\omega - 9000)(\omega + 1000) = 0
+\;\Rightarrow\;
+\omega = 9000\ \mathrm{rad/s}.
+\]
+（另一个根是负的，舍去。）
+
+(b) 按第 \ref{sec:pow-complex} 节的步骤。第 1 步：$\omega = 1000$ 时 $Y_C = j0.5$ mS，$Y_L = \dfrac{1}{j(1000)(2/9)} = -j4.5$ mS，
+$Y = (3 - j4)$ mS $= 5\angle{-53.13^\circ}$ mS。电源电流峰值 $14.14$ mA，所以
+$\ph{V} = \ph{I}/Y = \dfrac{14.14\angle0^\circ}{5\angle{-53.13^\circ}} = 2.828\angle 53.13^\circ$ V，$|\ph{V}|^2 = 8$。
+
+第 2 步：三个元件同电压，用 $S = \tfrac12|\ph{V}|^2Y^*$：
+\begin{align*}
+S_G &= \tfrac12(8)(0.003) = 12\ \mathrm{mW},\\
+S_C &= \tfrac12(8)(-j0.0005) = -j2\ \mathrm{mvar},\\
+S_L &= \tfrac12(8)(+j0.0045) = j18\ \mathrm{mvar}.
+\end{align*}
+
+第 3 步：总和 $12 + j16$ mVA。检查：电源送出 $\tfrac12\ph{V}\ph{I}^* = \tfrac12(2.828\angle53.13^\circ)(14.14\times10^{-3}) = 20\angle 53.13^\circ$ mVA $= 12 + j16$ mVA。一样。
+
+第 4 步：power factor $= 12/20 = 0.6$ lagging（$Q > 0$，电感占上风）。
+
+(c) 按第 \ref{sec:pow-pfc} 节第 4 步：总 admittance 的虚部要变成 0，$B = -4$ mS，所以并一个电容 $C = 0.004/1000 = 4\,\mu$F（加上原来的 $\frac12\,\mu$F，总电容 $4.5\,\mu$F，正好让 $\omega = 1000 = 1/\sqrt{LC}$）。
+
+\begin{circuitsteps}[并联 RLC 导纳求解与电容校正过程（$\omega = 1000$ rad/s）]
+\stepframe[导纳相量模型]{在 $\omega = 1000$ rad/s 下写出各支路导纳：$G = 3$ mS、$Y_C = j0.5$ mS、$Y_L = -j4.5$ mS，三者共接顶部节点 $\ph{V}$（蓝色）。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\draw (0,0) to[I, l={$\ph{I}$}] (0,2.8) -- (5.8,2.8);
+\draw (0,0) -- (5.8,0);
+\draw (2.9,2.8) to[R, l={\scriptsize $3\,\mathrm{mS}$}, *-*] (2.9,0);
+\draw (4.35,2.8) to[C, l={\scriptsize $j0.5\,\mathrm{mS}$}, *-*] (4.35,0);
+\draw (5.8,2.8) to[L, l={\scriptsize $-j4.5\,\mathrm{mS}$}] (5.8,0);
+\draw[nblue, very thick] (0,2.8) -- (5.8,2.8);
+\fill[nblue] (2.9,2.8) circle (2.6pt) node[above=3pt, nblue] {$\ph{V}$};
+\node[align=left, font=\scriptsize, nblue, draw=nblue!35, rounded corners=4pt, fill=nblue!5, inner sep=6pt] at (9.8,1.4) {$\omega = 1000\,\mathrm{rad/s}$\\[2pt]$\ph{I} = 14.14\angle 0^\circ\,\mathrm{mA}$\\[2pt]$Y_C = j\omega C = j0.5\,\mathrm{mS}$\\[2pt]$Y_L = \dfrac{1}{j\omega L} = -j4.5\,\mathrm{mS}$};
+\node[font=\small] at (5.45,-1.18) {All three branches share the same node voltage $\ph{V}$};
+\end{circuitikz}
+\stepframe[导纳相加求 $\ph{V}$]{并联导纳直接相加得 $Y = 3 - j4 = 5\angle{-53.13^\circ}$ mS，由此求得公共电压 $\ph{V} = \ph{I}/Y = 2.83\angle 53.13^\circ$ V。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.45,-0.35) rectangle (7.35,3.25);
+\end{scope}
+\draw (0,0) to[I, l={$\ph{I}$}] (0,2.8) -- (5.8,2.8);
+\draw (0,0) -- (5.8,0);
+\draw (2.9,2.8) to[R, l={\scriptsize $3\,\mathrm{mS}$}, *-*] (2.9,0);
+\draw (4.35,2.8) to[C, l={\scriptsize $j0.5\,\mathrm{mS}$}, *-*] (4.35,0);
+\draw (5.8,2.8) to[L, l={\scriptsize $-j4.5\,\mathrm{mS}$}] (5.8,0);
+\begin{scope}[xshift=8.2cm, yshift=2.45cm, scale=0.46]
+\draw[ngray, thin, ->] (-0.4,0) -- (4.6,0) node[right, font=\scriptsize] {$G$};
+\draw[ngray, thin, ->] (0,-4.8) -- (0,1.2) node[above, font=\scriptsize] {$B$ (mS)};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (3,0) node[midway, above, font=\scriptsize] {$3$};
+\draw[->, nred, line width=1.3pt] (3,0) -- (3,-4) node[midway, right, font=\scriptsize] {$-j4$};
+\draw[->, norange, line width=1.3pt] (0,0) -- (3,-4) node[midway, sloped, below, font=\scriptsize] {$Y = 5\angle{-53.1^\circ}$};
+\end{scope}
+\node[norange, font=\small] at (5.45,-1.18) {$\ph{V} = \ph{I}/Y = 2.828\angle 53.13^\circ\,\mathrm{V},\quad |\ph{V}|^2 = 8\,\mathrm{V}^2$};
+\end{circuitikz}
+\stepframe[各支路 $S$ 与原功率三角形]{用 $S = \tfrac12|\ph{V}|^2 Y^*$ 得 $S_G = 12$ mW、$S_C = -j2$ mvar、$S_L = j18$ mvar，总功率 $12 + j16$ mVA，$\mathrm{pf} = 0.6$ lagging。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\draw (0,0) to[I, l={$\ph{I}$}] (0,2.8) -- (5.8,2.8);
+\draw (0,0) -- (5.8,0);
+\draw (2.9,2.8) to[R, l={\scriptsize $3\,\mathrm{mS}$}, *-*] (2.9,0);
+\draw (4.35,2.8) to[C, l={\scriptsize $j0.5\,\mathrm{mS}$}, *-*] (4.35,0);
+\draw (5.8,2.8) to[L, l={\scriptsize $-j4.5\,\mathrm{mS}$}] (5.8,0);
+\node[nblue, font=\scriptsize] at (2.9,3.2) {$12\,\mathrm{mW}$};
+\node[npurple, font=\scriptsize] at (4.35,3.2) {$-j2$};
+\node[nred, font=\scriptsize] at (5.8,3.2) {$+j18$};
+\begin{scope}[xshift=8.0cm, yshift=0.15cm, scale=0.15]
+\draw[ngray, thin, ->] (-1,0) -- (18,0) node[right, font=\scriptsize] {$P$ (mW)};
+\draw[ngray, thin, ->] (0,-1) -- (0,20) node[above, font=\scriptsize] {$Q$ (mvar)};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (12,0) node[midway, below, font=\scriptsize] {$12$};
+\draw[->, nred, line width=1.3pt] (12,0) -- (12,16) node[midway, right, font=\scriptsize] {$Q = +16$};
+\draw[->, line width=1.3pt] (0,0) -- (12,16) node[midway, sloped, above, font=\scriptsize] {$|S| = 20$};
+\draw[thin] (4.2,0) arc (0:53.13:4.2);
+\node[font=\scriptsize] at (6.6,2.8) {$53.1^\circ$};
+\end{scope}
+\node[nred, font=\small] at (5.45,-1.18) {$S = 12 + j16\,\mathrm{mVA},\quad \mathrm{pf} = 0.6\text{ lagging}$};
+\end{circuitikz}
+\stepframe[并联 $4\,\mu$F 校正到 $\mathrm{pf} = 1$]{在电源两端并联 $C_{\mathrm{add}} = 4\,\mu$F（$Y_{\mathrm{add}} = j4$ mS，绿色），抵消 $-j4$ mS 电纳与 $+16$ mvar 无功，功率因数升至 $1$。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.55,-0.35) rectangle (2.45,3.2);
+\end{scope}
+\draw (0,0) to[I, l={$\ph{I}$}] (0,2.8) -- (5.8,2.8);
+\draw (0,0) -- (5.8,0);
+\draw[ngreen] (1.15,2.8) to[C, l={\scriptsize $4\,\mu\mathrm{F}$}, *-*] (1.15,0);
+\draw (2.9,2.8) to[R, l={\scriptsize $3\,\mathrm{mS}$}, *-*] (2.9,0);
+\draw (4.35,2.8) to[C, l={\scriptsize $j0.5\,\mathrm{mS}$}, *-*] (4.35,0);
+\draw (5.8,2.8) to[L, l={\scriptsize $-j4.5\,\mathrm{mS}$}] (5.8,0);
+\begin{scope}[xshift=8.0cm, yshift=0.15cm, scale=0.15]
+\draw[ngray, thin, ->] (-1,0) -- (18,0) node[right, font=\scriptsize] {$P$ (mW)};
+\draw[ngray, thin, ->] (0,-1) -- (0,20) node[above, font=\scriptsize] {$Q$ (mvar)};
+\draw[ngray!55, dashed] (0,0) -- (12,16) -- (12,0);
+\draw[->, ngreen, line width=1.6pt] (0,0) -- (12,0) node[midway, below, font=\scriptsize] {$S' = P = 12$};
+\draw[->, ngreen, line width=1.3pt] (13.4,16) -- (13.4,0) node[midway, right, font=\scriptsize] {$Q_C = -16$};
+\end{scope}
+\node[ngreen, font=\small] at (5.45,-1.18) {$Y' = 3\,\mathrm{mS}\;(\text{resonance}),\quad Q' = 0,\quad \mathrm{pf} = 1$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}(a) 9000 rad/s。(b) $S_G = 12$ mW，$S_C = -j2$ mvar，$S_L = j18$ mvar，pf 0.6 lagging。(c) 并联 $4\,\mu$F 电容。\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 11.4-6：含受控源的负载，校正到 0.8 lagging]\label{prob:pow-davis-11-4-6}
+电源 $v(t)$ 的频率是 10 rad/s。受控电压源的值是 $0.5i_1$（左 $-$ 右 $+$），$i_1$ 是流进电容的电流。
+在电源两端并联一个什么元件，能让电源以外整个电路的 power factor 变成 0.8 lagging？
+\begin{center}
+\begin{circuitikz}
+\ctikzset{bipoles/cvsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\draw (0,0) to[V, invert, l=$v(t)$] (0,2.6) to[R, l=$2\,\Omega$] (2.4,2.6) to[cV, invert, l=$0.5i_1$] (4.6,2.6) to[R, l=$4\,\Omega$, *-*] (4.6,0) -- (0,0);
+\draw (4.6,2.6) to[short, i>^=$i_1$] (6.6,2.6) to[C, l=$0.1\,\mathrm{F}$] (6.6,0) -- (4.6,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}设电容上端的节点电压为 $\ph{V}_B$，把 $\ph{I}_1$ 和电源电流都写成 $\ph{V}_B$ 的倍数，求出电源看进去的 $Y_{\text{in}}$。\end{hint}
+\begin{solution}
+第 1 步：$\omega = 10$，$Z_C = \frac{1}{j(10)(0.1)} = -j1\ohm$。所以 $\ph{I}_1 = \ph{V}_B/(-j1) = j\ph{V}_B$。
+流过 $2\ohm$ 的电流 $\ph{I} = \ph{V}_B/4 + j\ph{V}_B = (0.25 + j)\ph{V}_B$。
+从电源出发沿上面走一圈（KVL）：经过 $2\ohm$ 电压降 $2\ph{I}$，经过受控源从 $-$ 到 $+$ 电压升 $0.5\ph{I}_1$：
+\[
+\ph{V} - 2\ph{I} + 0.5\ph{I}_1 = \ph{V}_B \;\Rightarrow\; \ph{V} = \ph{V}_B\bigl[1 + 2(0.25 + j) - 0.5j\bigr] = (1.5 + j1.5)\ph{V}_B.
+\]
+所以 $Y_{\text{in}} = \dfrac{\ph{I}}{\ph{V}} = \dfrac{0.25 + j}{1.5 + j1.5} = 0.4167 + j0.25$ S。
+
+第 2 步：$B = +0.25 > 0$，这个负载是容性的，原来 power factor $= \cos(\arctan\frac{0.25}{0.4167}) = \cos 30.96^\circ = 0.857$ leading。
+目标 0.8 lagging：$\phi_{\text{new}} = +36.87^\circ$。用 admittance 写，lagging 意味着 $B_{\text{new}} < 0$，$B_{\text{new}} = -G\tan 36.87^\circ = -0.4167 \times 0.75 = -0.3125$ S。
+
+第 3 步：要加的电纳 $B_{\text{add}} = -0.3125 - 0.25 = -0.5625$ S。负的电纳是电感。
+
+第 4 步：$\dfrac{1}{\omega L} = 0.5625$，$L = \dfrac{1}{10 \times 0.5625} = 0.178$ H。
+
+第 5 步：检查：$Y = 0.4167 - j0.3125$，$\cos(\arctan 0.75) = 0.8$，lagging。注意这里加的是电感：原来的负载是 leading，要往 lagging 方向拉。
+
+\begin{circuitsteps}[含受控源负载的导纳求解与并联电感校正]
+\stepframe[相量电路与参考节点 $\ph{V}_B$]{令 $\omega = 10$ rad/s，电容阻抗为 $-j1\ohm$；标记受控源（紫色）与关键节点 $\ph{V}_B$（红色），把所有电流写成 $\ph{V}_B$ 的倍数。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\ctikzset{bipoles/cvsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\draw (0,0) to[V, invert, l={$\ph{V}$}] (0,2.8) -- (1.4,2.8) to[R, l={$2\,\Omega$}, i>^={$\ph{I}$}] (3.3,2.8);
+\draw[npurple] (3.3,2.8) to[cV, invert, l={$0.5\ph{I}_1$}] (5.2,2.8);
+\draw (5.2,2.8) to[R, l={$4\,\Omega$}, *-*] (5.2,0) -- (0,0);
+\draw (5.2,2.8) to[short, i>^={$\ph{I}_1$}] (6.9,2.8) to[C, l={$-j1\,\Omega$}] (6.9,0) -- (5.2,0);
+\fill[nred] (5.2,2.8) circle (2.8pt) node[above=3pt, nred] {$\ph{V}_B$};
+\node[align=left, font=\scriptsize, nblue, draw=nblue!35, rounded corners=4pt, fill=nblue!5, inner sep=6pt] at (10.1,1.45) {$\omega = 10\,\mathrm{rad/s}$\\[2pt]$Z_C = -j1\,\Omega$\\[3pt]$\ph{I}_1 = \dfrac{\ph{V}_B}{-j1} = j\ph{V}_B$};
+\node[font=\small] at (5.45,-1.18) {Express every branch current in terms of $\ph{V}_B$};
+\end{circuitikz}
+\stepframe[KCL 与 KVL 求入口导纳 $Y_{\mathrm{in}}$]{圈出电源右侧整个含受控源网络：KCL 得 $\ph{I} = (0.25 + j)\ph{V}_B$，KVL 得 $\ph{V} = (1.5 + j1.5)\ph{V}_B$，比值即 $Y_{\mathrm{in}}$。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\ctikzset{bipoles/cvsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.45,-0.35) rectangle (7.75,3.55);
+\end{scope}
+\draw (0,0) to[V, invert, l={$\ph{V}$}] (0,2.8) -- (1.4,2.8) to[R, l={$2\,\Omega$}, i>^={$\ph{I}$}] (3.3,2.8);
+\draw[npurple] (3.3,2.8) to[cV, invert, l={$0.5\ph{I}_1$}] (5.2,2.8);
+\draw (5.2,2.8) to[R, l={$4\,\Omega$}, *-*] (5.2,0) -- (0,0);
+\draw (5.2,2.8) to[short, i>^={$\ph{I}_1$}] (6.9,2.8) to[C, l={$-j1\,\Omega$}] (6.9,0) -- (5.2,0);
+\fill[nred] (5.2,2.8) circle (2.8pt) node[above=3pt, nred] {$\ph{V}_B$};
+\node[align=left, font=\scriptsize, norange, draw=norange!45, rounded corners=4pt, fill=norange!6, inner sep=6pt] at (10.1,1.45) {$\ph{I} = (0.25 + j)\ph{V}_B$\\[3pt]$\ph{V} = \ph{V}_B + 2\ph{I} - 0.5\ph{I}_1$\\[2pt]$\phantom{\ph{V}} = (1.5 + j1.5)\ph{V}_B$\\[3pt]$Y_{\mathrm{in}} = 0.417 + j0.25\,\mathrm{S}$};
+\node[norange, font=\small] at (5.45,-1.18) {$Y_{\mathrm{in}} = \ph{I}/\ph{V} = 0.4167 + j0.25\,\mathrm{S}\;(B > 0 \Rightarrow \text{leading})$};
+\end{circuitikz}
+\stepframe[等效导纳与超前功率因数]{右侧网络等效为 $Y_{\mathrm{in}} = 0.417 + j0.25$ S（蓝色）；导纳平面上 $B > 0$，对应 $\mathrm{pf} = 0.857$ leading（$\phi = -31.0^\circ$）。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\draw (0,0) to[V, invert, l={$\ph{V}$}] (0,2.8) -- (3.8,2.8);
+\draw[nblue] (3.8,2.8) to[generic, l={$Y_{\mathrm{in}} = 0.417 + j0.25\,\mathrm{S}$}] (3.8,0);
+\draw (3.8,0) -- (0,0);
+\begin{scope}[xshift=8.1cm, yshift=1.7cm, scale=3.5]
+\draw[ngray, thin, ->] (-0.08,0) -- (0.78,0) node[right, font=\scriptsize] {$G$};
+\draw[ngray, thin, ->] (0,-0.46) -- (0,0.44) node[above, font=\scriptsize] {$B$ (S)};
+\draw[->, nblue, line width=1.3pt] (0,0) -- (0.417,0) node[midway, below, font=\scriptsize] {$0.417$};
+\draw[->, nred, line width=1.3pt] (0.417,0) -- (0.417,0.25) node[midway, right, font=\scriptsize] {$+0.25$};
+\draw[->, line width=1.2pt] (0,0) -- (0.417,0.25) node[pos=0.58, sloped, above, font=\scriptsize] {$Y_{\mathrm{in}}$};
+\end{scope}
+\node[nblue, font=\small] at (5.45,-1.18) {Original load is capacitive: $B = +0.25\,\mathrm{S},\quad \mathrm{pf} = 0.857\text{ leading}$};
+\end{circuitikz}
+\stepframe[并联电感 $0.178$ H 校正至 $0.8$ lagging]{在电源两端并联电感 $L = 0.178$ H（$B_{\mathrm{add}} = -0.5625$ S，绿色），将总电纳拉至 $B_{\mathrm{new}} = -0.3125$ S，达到 $\mathrm{pf} = 0.8$ lagging。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (12.4,4.25);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.15,-0.35) rectangle (2.95,3.2);
+\end{scope}
+\draw (0,0) to[V, invert, l={$\ph{V}$}] (0,2.8) -- (3.8,2.8);
+\draw[ngreen] (1.75,2.8) to[L, l={$0.178\,\mathrm{H}$}, *-*] (1.75,0);
+\draw[nblue] (3.8,2.8) to[generic, l={$Y_{\mathrm{in}}$}] (3.8,0);
+\draw (3.8,0) -- (0,0);
+\begin{scope}[xshift=8.1cm, yshift=1.7cm, scale=3.5]
+\draw[ngray, thin, ->] (-0.08,0) -- (0.78,0) node[right, font=\scriptsize] {$G$};
+\draw[ngray, thin, ->] (0,-0.46) -- (0,0.44) node[above, font=\scriptsize] {$B$ (S)};
+\draw[ngray!55, dashed] (0,0) -- (0.417,0.25) -- (0.417,0);
+\draw[->, nblue, line width=1.2pt] (0,0) -- (0.417,0);
+\draw[->, ngreen, line width=1.3pt] (0.48,0.25) -- (0.48,-0.3125) node[midway, right, font=\scriptsize] {$-0.563$};
+\draw[->, ngreen, line width=1.4pt] (0,0) -- (0.417,-0.3125) node[pos=0.52, sloped, below, font=\scriptsize] {$Y_{\mathrm{new}}$};
+\end{scope}
+\node[ngreen, font=\small] at (5.45,-1.18) {$Y_{\mathrm{new}} = 0.417 - j0.3125\,\mathrm{S}\;(\phi = +36.87^\circ),\quad \mathrm{pf} = 0.8\text{ lagging}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}并联一个 $0.178$ H（$= 8/45$ H）的电感。\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 11.4-4（PSet 8）：负载固定，选电源阻抗]\label{prob:pow-davis-11-4-4}
+把练习 \ref{prob:pow-davis-11-4-1} 的电流源换成一个电压源 $\ph{V}_s$（峰值 $V_m$）串电阻 $R$ 和电抗 $jX$，$\omega = 1000$ rad/s。负载（3 mS、$\tfrac12\,\mu$F、$\tfrac29$ H 并联）不变。
+求让 3 mS 电导上平均功率最大的 $R$（$R \ge 0$）和 $X$，以及这个最大功率。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$\ph{V}_s$] (0,2.6) to[R, l=$R$] (2.4,2.6) to[generic, l=$jX$] (4.6,2.6) -- (5.6,2.6);
+\draw (0,0) -- (5.6,0);
+\draw (5.6,2.6) to[generic, l=$Z_{\mathrm{load}}$] (5.6,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+这道题的可调部分在电源一侧，不能直接套共轭匹配。回到第 \ref{sec:pow-max-transfer} 节的功率公式。
+
+负载：练习 \ref{prob:pow-davis-11-4-1} 已算出 $Y_{\text{load}} = (3 - j4)$ mS，所以 $Z_{\text{load}} = \dfrac{1000}{3 - j4} = \dfrac{1000(3 + j4)}{25} = 120 + j160\ohm$。
+
+电容、电感不吃平均功率，所以 3 mS 上的功率就是送进负载的功率：
+\[
+P = \tfrac12|\ph{I}|^2(120) = \frac{\tfrac12V_m^2(120)}{(R + 120)^2 + (X + 160)^2}.
+\]
+$X$ 只在 $(X + 160)^2$ 里，取 $X = -160\ohm$ 让它为 0。然后 $P = \tfrac12V_m^2(120)/(R + 120)^2$ 随 $R$ 增大而减小，在 $R \ge 0$ 的范围内 $R = 0$ 最好。
+物理意义：电源一侧的电阻只会白白消耗功率；$X = -160\ohm$ 抵消负载的电抗，让电流最大。
+$X < 0$ 是电容：$\frac{1}{\omega C_s} = 160$，$C_s = 6.25\,\mu$F。
+
+最大功率 $P = \dfrac{\tfrac12V_m^2(120)}{120^2} = \dfrac{V_m^2}{240}$ W。
+
+\begin{circuitsteps}[固定负载下电源阻抗的优化步骤]
+\stepframe[固定负载与可调电源阻抗]{左侧电源内阻 $R \ge 0$、电抗 $jX$ 可调（橙色）；右侧固定并联负载（蓝框）在 $\omega = 1000$ rad/s 下导纳为 $Y_{\mathrm{load}} = 3 - j4$ mS。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (11.2,4.1);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!6] (5.0,-0.35) rectangle (9.85,3.35);
+\end{scope}
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8);
+\draw[norange] (0,2.8) to[R, l={$R$}] (2.3,2.8) to[generic, l={$jX$}] (4.6,2.8);
+\draw (4.6,2.8) -- (8.8,2.8) (0,0) -- (8.8,0);
+\draw[nblue] (5.6,2.8) to[R, l={$3\,\mathrm{mS}$}, *-*] (5.6,0);
+\draw[nblue] (7.2,2.8) to[C, l={$j0.5$}, *-*] (7.2,0);
+\draw[nblue] (8.8,2.8) to[L, l={$-j4.5$}] (8.8,0);
+\node[nblue, font=\scriptsize] at (7.4,3.6) {fixed load: $Y_{\mathrm{load}} = 3 - j4\,\mathrm{mS}$};
+\node[font=\small] at (4.85,-1.18) {Source impedance $(R + jX)$ is adjustable; load is fixed};
+\end{circuitikz}
+\stepframe[负载化为串联阻抗 $Z_{\mathrm{load}}$]{把并联负载取倒数换成串联阻抗 $Z_{\mathrm{load}} = 1/Y_{\mathrm{load}} = 120 + j160\ohm$（蓝色），写出负载功率表达式。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (11.2,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8);
+\draw[norange] (0,2.8) to[R, l={$R$}] (2.3,2.8) to[generic, l={$jX$}] (4.6,2.8);
+\draw[nblue] (4.6,2.8) to[L, l={$j160\,\Omega$}] (7.2,2.8) to[R, l={$120\,\Omega$}] (7.2,0);
+\draw (7.2,0) -- (0,0);
+\node[nblue, font=\scriptsize, anchor=west] at (7.6,1.4) {$Z_{\mathrm{load}} = 120 + j160\,\Omega$};
+\node[norange, font=\small] at (4.85,-1.18) {$P_{\mathrm{load}} = \dfrac{\tfrac12 V_m^2(120)}{(R + 120)^2 + (X + 160)^2}$};
+\end{circuitikz}
+\stepframe[选 $X = -160\ohm$ 抵消电抗]{先令分母虚部为零：$X = -160\ohm$（串联 $C_s = 6.25\,\mu$F，绿色），与负载 $+j160\ohm$ 串联谐振完全抵消。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (11.2,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8);
+\draw[norange] (0,2.8) to[R, l={$R$}] (2.3,2.8);
+\draw[ngreen] (2.3,2.8) to[C, l={$-j160\,\Omega$}] (4.6,2.8);
+\draw[nblue] (4.6,2.8) to[L, l={$j160\,\Omega$}] (7.2,2.8) to[R, l={$120\,\Omega$}] (7.2,0);
+\draw (7.2,0) -- (0,0);
+\draw[ngreen, decorate, decoration={brace, amplitude=5pt}] (2.5,3.55) -- (7.0,3.55) node[midway, above=5pt, font=\scriptsize] {$-j160 + j160 = 0$ (cancel)};
+\node[ngreen, font=\small] at (4.85,-1.18) {$X = -160\,\Omega\;(C_s = 6.25\,\mu\mathrm{F}) \;\Rightarrow\; P = \dfrac{60V_m^2}{(R + 120)^2}$};
+\end{circuitikz}
+\stepframe[取 $R = 0$ 使负载功率最大]{分母随 $R \ge 0$ 单调增大，故取 $R = 0$ 短路（而非 $R = 120\ohm$），电源无损直驱 $120\ohm$，得 $P_{\max} = V_m^2/240$ W。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.5,-1.55) rectangle (11.2,4.1);
+\draw (0,0) to[V, invert, l={$\ph{V}_s$}] (0,2.8);
+\draw[ngray!45, dashed] (0.5,2.35) rectangle (1.8,3.25);
+\node[ngray, font=\scriptsize] at (1.15,2.05) {$R = 0$};
+\draw[ngreen, very thick] (0,2.8) -- (2.3,2.8);
+\draw[ngreen] (2.3,2.8) to[C, l={$-j160\,\Omega$}] (4.6,2.8);
+\draw[nblue] (4.6,2.8) to[L, l={$j160\,\Omega$}] (7.2,2.8) to[R, l={$120\,\Omega$}] (7.2,0);
+\draw (7.2,0) -- (0,0);
+\node[ngreen, font=\scriptsize, anchor=west] at (7.6,1.4) {$Z_{\mathrm{tot}} = 120\,\Omega$};
+\node[ngreen, font=\small] at (4.85,-1.18) {$R = 0,\quad X = -160\,\Omega \;\Rightarrow\; P_{\max} = \dfrac{V_m^2}{240}\,\mathrm{W}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}$R = 0$，$X = -160\ohm$（串一个 $6.25\,\mu$F 电容），$P_{\max} = V_m^2/240$ W。\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 11.4-5：直流加交流]\label{prob:pow-davis-11-4-5}
+$v_s(t) = 8\sqrt2\cos 2t$ V，电流源是 3 A 的直流。电路已经进入稳态。求 $2\ohm$ 电阻吸收的平均功率。（用到选读的第 \ref{sec:pow-multi-frequency} 节。）
+\begin{center}
+\begin{circuitikz}
+\ctikzset{bipoles/vsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\draw (0,0) to[L, l=$1\,\mathrm{H}$] (0,1.6) to[R, l=$4\,\Omega$] (0,3.2) to[V, invert, l=$v_s$] (2.6,3.2);
+\draw (2.6,3.2) to[R, l_=$2\,\Omega$, *-*] (2.6,0);
+\draw (2.6,3.2) to[R, l=$1\,\Omega$] (4.4,3.2) to[C, l=$0.25\,\mathrm{F}$] (6.2,3.2) to[L, l=$0.5\,\mathrm{H}$] (6.2,0);
+\draw (2.6,3.2) -- (2.6,4.2) -- (7.8,4.2) to[I, l_=$3\,\mathrm{A}$, invert] (7.8,0);
+\draw (0,0) -- (7.8,0);
+\node[font=\small] at (2.85,3.5) {$A$};
+\end{circuitikz}
+\end{center}
+\begin{hint}两个源的频率不同（0 和 2 rad/s），按频率拆开分别算 $2\ohm$ 上的功率，再相加。\end{hint}
+\begin{solution}
+按第 \ref{sec:pow-multi-frequency} 节的步骤。
+
+第 1 步：直流部分只有 3 A 电流源；交流部分只有 $v_s$（$\omega = 2$）。
+
+第 2 步，直流（$\omega = 0$）：电感短路，电容开路，$v_s$ 没有直流成分，相当于短路。
+右边那条支路有电容，断开。3 A 流进节点 $A$，分给 $2\ohm$ 和左边的 $4\ohm$（经过短路的电感和 $v_s$ 到地）：$2 \parallel 4 = \tfrac43\ohm$，$V_A = 3 \times \tfrac43 = 4$ V。
+$P_{\mathrm{dc}} = 4^2/2 = 8$ W。
+
+交流（$\omega = 2$）：直流电流源在这个频率下是 0，相当于开路。左支路 impedance $4 + j2$，右支路 $1 + \frac{1}{j(2)(0.25)} + j(2)(0.5) = 1 - j1$。节点 $A$ 的 KCL（$\ph{V}_s = 11.31\angle0^\circ$）：
+\[
+\frac{\ph{V}_A - \ph{V}_s}{4 + j2} + \frac{\ph{V}_A}{2} + \frac{\ph{V}_A}{1 - j} = 0
+\;\Rightarrow\;
+\ph{V}_A(1.2 + j0.4) = \ph{V}_s(0.2 - j0.1)
+\;\Rightarrow\;
+\ph{V}_A = 2\angle{-45^\circ}\ \mathrm{V}.
+\]
+
+第 3 步：$P_{\mathrm{ac}} = \dfrac{|\ph{V}_A|^2}{2R} = \dfrac{4}{4} = 1$ W。
+
+第 4 步：不同频率，功率直接相加：$P = 8 + 1 = 9$ W。
+
+\begin{circuitsteps}[双频电路按频率拆解与功率叠加]
+\stepframe[原双频电路]{电路同时受交流源 $v_s$（$\omega = 2$，蓝色）与直流源 $3$ A（$\omega = 0$，橙色）激励；需按频率分别求 $2\ohm$ 电阻功率再相加。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\ctikzset{bipoles/vsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\useasboundingbox (-1.6,-1.45) rectangle (10.6,4.85);
+\draw (0,0) to[L, l={$1\,\mathrm{H}$}] (0,1.6) to[R, l={$4\,\Omega$}] (0,3.2);
+\draw[nblue] (0,3.2) to[V, invert, l={$v_s\;(\omega=2)$}] (2.8,3.2);
+\draw[nred] (2.8,3.2) to[R, l_={$2\,\Omega$}, *-*] (2.8,0);
+\draw (2.8,3.2) to[R, l={$1\,\Omega$}] (4.6,3.2) to[C, l={$0.25\,\mathrm{F}$}] (6.4,3.2) to[L, l={$0.5\,\mathrm{H}$}] (6.4,0);
+\draw[norange] (2.8,3.2) -- (2.8,4.2) -- (8.0,4.2) to[I, l_={$3\,\mathrm{A}$}, invert] (8.0,0);
+\draw (0,0) -- (8.0,0);
+\fill[nred] (2.8,3.2) circle (2.6pt) node[above right=1pt, nred] {$A$};
+\node[font=\small] at (4.5,-1.05) {Two frequencies ($\omega = 0$ and $\omega = 2$): solve separately, then add $P$};
+\end{circuitikz}
+\stepframe[直流子电路（$\omega = 0$）]{置零 $v_s$（短路）、电感短路、电容开路（右支路灰化断开）；$3$ A 流过 $4\ohm \parallelop 2\ohm = \frac43\ohm$，得 $V_A = 4$ V、$P_{\mathrm{dc}} = 8$ W。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.6,-1.45) rectangle (10.6,4.85);
+\draw[norange, thick] (0,0) -- (0,1.6) to[R, l={$4\,\Omega$}] (0,3.2) -- (2.8,3.2);
+\node[ngray, font=\scriptsize] at (1.4,3.55) {$v_s = 0$ (short)};
+\node[ngray, font=\scriptsize, left] at (-0.1,0.8) {$L$ short};
+\draw[norange, thick] (2.8,3.2) to[R, l_={$2\,\Omega$}, *-*] (2.8,0);
+\draw[ngray!40] (2.8,3.2) to[R, l={$1\,\Omega$}] (4.6,3.2) -- (5.15,3.2) node[ocirc]{} (5.85,3.2) node[ocirc]{} -- (6.4,3.2) -- (6.4,0);
+\node[ngray, font=\scriptsize] at (5.5,3.62) {$C$ open};
+\draw[norange, thick] (2.8,3.2) -- (2.8,4.2) -- (8.0,4.2) to[I, l_={$3\,\mathrm{A}$}, invert] (8.0,0) -- (0,0);
+\fill[norange] (2.8,3.2) circle (2.6pt) node[above right=1pt, norange] {$V_A = 4\,\mathrm{V}$};
+\node[norange, font=\small] at (4.5,-1.05) {$\omega = 0:\quad V_A = 3(4 \parallelop 2) = 4\,\mathrm{V},\quad P_{\mathrm{dc}} = 4^2/2 = 8\,\mathrm{W}$};
+\end{circuitikz}
+\stepframe[交流子电路（$\omega = 2$）]{直流源开路（灰化），各元件换为 $\omega = 2$ 相量阻抗：左 $4 + j2\ohm$、中 $2\ohm$、右 $1 - j1\ohm$，KCL 得 $\ph{V}_A = 2\angle{-45^\circ}$ V、$P_{\mathrm{ac}} = 1$ W。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\ctikzset{bipoles/vsourceam/inner minus={\rotatebox[origin=c]{90}{$-$}}}
+\useasboundingbox (-1.6,-1.45) rectangle (10.6,4.85);
+\draw[nblue] (0,0) to[L, l={$j2\,\Omega$}] (0,1.6) to[R, l={$4\,\Omega$}] (0,3.2) to[V, invert, l={$8\sqrt{2}\angle 0^\circ$}] (2.8,3.2);
+\draw[nblue] (2.8,3.2) to[R, l_={$2\,\Omega$}, *-*] (2.8,0);
+\draw[nblue] (2.8,3.2) to[R, l={$1\,\Omega$}] (4.6,3.2) to[C, l={$-j2\,\Omega$}] (6.4,3.2) to[L, l={$j1\,\Omega$}] (6.4,0);
+\draw[nblue] (0,0) -- (6.4,0);
+\draw[ngray!40, dashed] (2.8,3.2) -- (2.8,4.2) -- (8.0,4.2) -- (8.0,2.5) node[ocirc]{} (8.0,1.7) node[ocirc]{} -- (8.0,0) -- (6.4,0);
+\node[ngray, font=\scriptsize] at (8.0,2.1) {DC open};
+\fill[nblue] (2.8,3.2) circle (2.6pt) node[above right=1pt, nblue] {$\ph{V}_A$};
+\node[nblue, font=\small] at (4.5,-1.05) {$\omega = 2:\quad \ph{V}_A = 2\angle{-45^\circ}\,\mathrm{V},\quad P_{\mathrm{ac}} = |\ph{V}_A|^2/(2\cdot 2) = 1\,\mathrm{W}$};
+\end{circuitikz}
+\stepframe[不同频率功率直接相加]{直流与 $\omega = 2$ 频率不同、交叉项均值为零，故 $2\ohm$ 电阻总平均功率为 $P = P_{\mathrm{dc}} + P_{\mathrm{ac}} = 8 + 1 = 9$ W。}
+\begin{circuitikz}[>=Stealth, font=\small]
+\useasboundingbox (-1.6,-1.45) rectangle (10.6,4.85);
+\draw[ngray, thin, ->] (0.5,0.4) -- (5.8,0.4) node[right] {$\omega$ (rad/s)};
+\draw[ngray, thin, ->] (1.2,0.4) -- (1.2,4.3) node[above] {$P_{2\Omega}$ (W)};
+\fill[norange!75] (1.6,0.4) rectangle (2.6,3.6);
+\node[norange, font=\scriptsize, above] at (2.1,3.65) {$P_{\mathrm{dc}} = 8\,\mathrm{W}$};
+\node[font=\scriptsize, below] at (2.1,0.35) {$\omega = 0$};
+\fill[nblue!75] (3.9,0.4) rectangle (4.9,0.8);
+\node[nblue, font=\scriptsize, above] at (4.4,0.85) {$P_{\mathrm{ac}} = 1\,\mathrm{W}$};
+\node[font=\scriptsize, below] at (4.4,0.35) {$\omega = 2$};
+\node[align=left, font=\small, ngreen, draw=ngreen!50, very thick, rounded corners=6pt, fill=ngreen!7, inner sep=8pt] at (8.2,2.2) {$P = P_{\mathrm{dc}} + P_{\mathrm{ac}}$\\[4pt]$\phantom{P} = 8 + 1 = 9\,\mathrm{W}$};
+\node[ngreen, font=\small] at (4.5,-1.05) {Distinct frequencies $\Rightarrow$ zero cross-term $\Rightarrow$ $P = 9\,\mathrm{W}$};
+\end{circuitikz}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}$9$ W（直流 8 W 加交流 1 W）。\end{answer}
+\end{problem}

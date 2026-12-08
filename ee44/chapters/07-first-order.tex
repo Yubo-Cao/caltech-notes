@@ -1,0 +1,2503 @@
+\chapter[一阶电路]{电容、电感和一阶电路}
+\chapterlede{电容和电感会“记住”过去：电容记住电压，电感记住电流。本章先引入 Laplace 方法（$s$ 域阻抗）作为统一工具，再用时域与 $s$ 域双视角讲清电容、电感与初始条件模型；在此基础上给出常数源一阶电路的“三个数”速算公式、多次开关、阶跃/冲激响应与运放积分器。}
+\chapterwhen{第 4 周 · 10/20、10/22 · Davis 第 6–7 章 · PSet 4、PSet 6}
+
+到第 5 章为止，电路里只有电阻和源。电阻电路没有记忆：现在的电压只由现在的源决定。
+这一章加入两个有记忆的元件，电容和电感。它们让电路的反应需要时间：开关合上以后，电压不会马上到达新的值，而是沿一条指数曲线慢慢过去。
+
+记号和 Davis 一样：$u(0) = 0$，所以 $v(0)$ 指开关动作\textbf{前}一刻的值（常写作 $v(0^-)$）；$0^+$ 指动作\textbf{后}一刻。卷积记作 $*$。
+
+\section[Laplace 方法速览]{先看一把万能钥匙：Laplace 方法与 $s$ 域阻抗}\label{sec:first-laplace-preview}
+
+电阻电路好算，因为电阻满足纯代数关系 $v = Ri$；电容和电感引入了导数与积分（$i = C\frac{\dd v}{\dd t}$、$v = L\frac{\dd i}{\dd t}$），直接列方程会得到微分方程。在正式展开电容和电感之前，先握住一把能把微积分直接变回代数的工具：\term{Laplace transform}（拉普拉斯变换）。
+
+\paragraph{核心定义与三条够用的规则。}
+对 $t \ge 0^-$ 的信号 $f(t)$，单边 Laplace 变换定义为
+\[
+F(s) = \Lap\{f(t)\} = \int_{0^-}^{\infty} f(t)\,e^{-st}\,\dd t.
+\]
+本章先不必纠结积分推导（第 9 章会系统展开），只要记住它把微积分翻译成代数的四条常用对应即可：
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lll}
+\toprule
+时域 $f(t)$（$t \ge 0$） & $s$ 域 $F(s)$ & 本章用途 \\
+\midrule
+$\delta(t)$ & $1$ & 冲激响应 \\
+$u(t)$ & $\dfrac{1}{s}$ & 直流/开关阶跃源 \\
+$e^{-at}u(t)$ & $\dfrac{1}{s + a}$ & 一阶指数衰减（$a = 1/\tau$） \\
+$\dfrac{\dd f}{\dd t}$ & $sF(s) - f(0^-)$ & 电容、电感元件方程 \\
+\bottomrule
+\end{tabular}
+\caption{一阶电路所需的四条 Laplace 变换对（完整表与推导见第 9 章）。}\label{tab:first-laplace-mini}
+\end{table}
+
+\paragraph{为什么在讲电容电感之前先看它。}
+把 $\frac{\dd}{\dd t} \mapsto s$（顺带自动保留初值 $-f(0^-)$）代入元件方程，电阻、电容、电感在零初始状态下就拥有完全统一的\term{$s$ 域阻抗}（$s$-domain impedance）：
+\[
+Z_R(s) = R, \qquad Z_C(s) = \frac{1}{sC}, \qquad Z_L(s) = sL.
+\]
+\begin{itemize}
+\item \textbf{前 3 章的全部方法直接生效}：串并联、分压、分流、节点法、网孔法与 Thévenin 等效在 $s$ 域一字不改。
+\item \textbf{极限行为一眼看穿}：直流稳态对应 $s = 0$，于是 $Z_C(0) = \infty$（开路）、$Z_L(0) = 0$（短路）；高频或开关瞬间跳变对应 $s \to \infty$，两者正好反过来。
+\item \textbf{衔接后续章节}：第 8 章 Davis 课本使用的算子 $p$ 只是把零初值下的 $s$ 写成 $p$；第 9 章把 $s$ 域拓展到任意高阶电路；第 10 章代 $s = j\omega$ 即得相量阻抗与频率响应。
+\end{itemize}
+
+\section[电容]{电容：电流正比于电压的变化率}\label{sec:first-capacitor}
+
+\term{capacitor}（电容）是两块靠得很近、中间隔着绝缘层的导体板。
+两板之间加上电压 $v$，一块板上存进电荷 $+q$，另一块存进 $-q$。$q$ 和 $v$ 成正比：
+\[ q = C\,v . \]
+比例系数 $C$ 叫 \term{capacitance}（电容值），单位是 farad（F）。例如 $C = 2$ F 的电容加 3 V，存 6 C 的电荷。
+实际电容多在 pF 到 mF 之间。
+
+\paragraph{元件方程。}
+电流就是电荷流动的速度，$i = \dd q/\dd t$。把 $q = Cv$ 代进去：
+\[ i = C\,\frac{\dd v}{\dd t} . \]
+这里用 passive sign convention（第 1 章）：电流从标 $+$ 的那一端流进电容。
+例：$C = 1\ \mu$F，电压每秒升高 10 V，电流就是 $10^{-6} \times 10 = 10\ \mu$A。
+再例：$C = 0.1$ F，$v = 5\cos 2t$ V，则 $i = 0.1 \times (-10\sin 2t) = -\sin 2t$ A。
+\hot{电流取决于电压变得多快，不取决于电压有多大。}电压很高但不变时，电流是 0。
+
+\begin{figure}[htbp]
+\centering
+\begin{circuitikz}
+\draw (0,2.8) to[short, o-, i=$i$] (0,2.2) to[C, l_=$C$, v^=$v$, -o] (0,0);
+\draw (3,2.8) to[short, o-, i=$i$] (3,2.2) to[L, l_=$L$, v^=$v$, -o] (3,0);
+\end{circuitikz}
+\caption{电容（左）和电感（右）的参考方向：电流从 $+$ 端流进元件（passive sign convention）。}\label{fig:first-symbols}
+\end{figure}
+
+\paragraph{积分形式。}
+已知电流求电压，就把元件方程两边积分：
+\[ v(t) = v(t_0) + \frac{1}{C}\int_{t_0}^{t} i(t')\,\dd t' . \]
+它说：\hot{现在的电压 = 起点的电压 + 这段时间流进来的电荷除以 $C$。}
+例：$C = 2$ F，$v(0) = 1$ V，从 $t = 0$ 起流进 4 A 的恒定电流。到 $t = 0.5$ s 流进 $4 \times 0.5 = 2$ C，所以 $v(0.5) = 1 + 2/2 = 2$ V。
+
+\paragraph{能量。}
+电容吸收的功率是 $p = v\,i = C\,v\,\frac{\dd v}{\dd t} = \frac{\dd}{\dd t}\big(\tfrac12 C v^2\big)$。所以电容里储存的能量是
+\[ w = \tfrac12\, C\, v^2 . \]
+它只由现在的电压决定，和电压是怎样变过来的无关。例：2 F 的电容在 3 V 时储存 $\tfrac12 \times 2 \times 9 = 9$ J。
+电容不消耗能量：充电时吸进去的能量，放电时全部还回来。
+
+\paragraph{直流时是开路。}
+电压不变时 $\dd v/\dd t = 0$，所以 $i = 0$。\hot{在直流（dc）下电容相当于开路。}
+
+\paragraph{Laplace（$s$ 域）写法。}
+对 $i = C\,\dd v/\dd t$ 两边取 Laplace 变换（表 \ref{tab:first-laplace-mini}）：
+\[
+I(s) = sC\,V(s) - C\,v(0^-) \qquad \Longleftrightarrow \qquad V(s) = \frac{1}{sC}\,I(s) + \frac{v(0^-)}{s}.
+\]
+当初始电压 $v(0^-) = 0$ 时，电容就是阻值为 $Z_C(s) = \frac{1}{sC}$ 的广义电阻。这个式子把两条性质装进了一行：$s \to 0$（直流）时 $Z_C \to \infty$（开路）；两个电容串联时总阻抗 $\frac{1}{sC_1} + \frac{1}{sC_2} = \frac{1}{sC_{\text{eq}}}$，立刻给出下文串联按倒数相加的公式。
+
+\begin{recipe}[已知电流，求电容电压]
+\begin{enumerate}
+\item 找起点：第一段开始时的电压（题目给的初值，常常是 0）。
+\item 把 $i(t)$ 按时间分段，每一段里 $i$ 是常数或者简单的函数。
+\item 在一段里，$v(t) = v(\text{段起点}) + \frac1C \times (\text{从段起点到 } t \text{ 这段 } i \text{ 曲线下的面积})$。
+\item 这一段终点的电压，就是下一段的起点。
+\item 检查：$v$ 处处连续；每段里 $v$ 的斜率等于 $i/C$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[分段电流给电容充电]\label{ex:first-cap-current}
+$C = 2$ F 的电容原来不带电。从 $t = 0$ 起流进的电流是：$0 < t < 1$ s 时 4 A，$1 < t < 4$ s 时 $-2$ A，之后为 0。
+求 $v(t)$，以及 $t = 1$ s 和 $t = 4$ s 时储存的能量。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.4\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i(t)$] (0,2.2) -- (1.8,2.2) to[C, l=$2\,\mathrm{F}$, v_=$v$] (1.8,0) -- (0,0);
+\end{circuitikz}
+\end{minipage}
+\begin{minipage}[t]{0.56\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.6cm, xmin=-0.5, xmax=5.5, ymin=-3, ymax=5, xtick={1,2,3,4,5}, ytick={-2,4}, xticklabel style={anchor=north west, inner sep=1pt}, xlabel={$t$}, ylabel={$i$ (A)}]
+\addplot[nblue, very thick] coordinates {(-0.5,0) (0,0) (0,4) (1,4) (1,-2) (4,-2) (4,0) (5.3,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+第 1 步：电容原来不带电，$v(0) = 0$。
+
+第 2 步：分成三段：$(0, 1)$、$(1, 4)$、$t > 4$。
+
+第 3 步，第一段：面积是 $4t$，所以 $v = 0 + \frac{4t}{2} = 2t$ V。段终点 $v(1) = 2$ V。
+
+第 4 步，第二段从 $v(1) = 2$ 出发。从 1 到 $t$ 的面积是 $-2(t-1)$，所以
+\[ v = 2 + \frac{-2(t-1)}{2} = 2 - (t - 1) = 3 - t \ \text{V}, \qquad 1 < t < 4 . \]
+$v(3) = 0$，$v(4) = -1$ V。
+
+第三段 $i = 0$，没有电荷流进来，电压停在 $-1$ V 不变。
+
+第 5 步：三段在 $t = 1$、$t = 4$ 处接得上，$v$ 连续 \checkmark。第一段斜率 $4/2 = 2$，第二段斜率 $-2/2 = -1$ \checkmark。
+
+能量：$w(1) = \tfrac12 \times 2 \times 2^2 = 4$ J；$w(4) = \tfrac12 \times 2 \times (-1)^2 = 1$ J。
+在 $1 < t < 3$ 里 $v > 0$、$i < 0$，功率 $v\,i < 0$：电容把存的 4 J 还给外面。$t = 3$ 时能量是 0，之后又反向充到 1 J。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.5, xmax=5.5, ymin=-1.6, ymax=2.6, xtick={1,2,3,4,5}, ytick={-1,1,2}, xlabel={$t$}, ylabel={$v$ (V)}]
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0) (1,2) (4,-1) (5.3,-1)};
+\addplot[ngray, dashed, thin] coordinates {(1,0) (1,2)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$v = 2t$（$0 < t < 1$），$3 - t$（$1 < t < 4$），$-1$ V（$t > 4$）；$w(1) = 4$ J，$w(4) = 1$ J。
+\end{answer}
+\end{example}
+
+\begin{warn}[积分要从这一段的起点出发]
+\begin{itemize}
+\item 第二段写成 $v = -(t-1)$，忘了加上段起点的 2 V，会得到 $v(4) = -3$ V。正确是 $-1$ V。积分只给出“变了多少”，要加在起点的值上。
+\item 电流停了，电压不回到 0。上例 $t > 4$ 时 $i = 0$，电压停在 $-1$ V，因为电荷还留在板上。
+\end{itemize}
+\end{warn}
+
+\subsection{串联和并联}
+
+\paragraph{并联。} 并联的电容电压相同，电荷相加：$q = C_1 v + C_2 v$。所以
+\[ C_{eq} = C_1 + C_2 \qquad (\text{并联}) . \]
+例：2 F 并 4 F 等于 6 F。注意这和电阻正好相反：电阻是串联时相加。
+
+\paragraph{串联。} 串联的电容流过同一个电流，所以（从不带电开始）每个电容存的电荷 $q$ 一样多。电压相加：$v = q/C_1 + q/C_2$。所以
+\[ \frac{1}{C_{eq}} = \frac{1}{C_1} + \frac{1}{C_2} \qquad (\text{串联}) . \]
+例：3 F 串 6 F：$1/C_{eq} = 1/3 + 1/6 = 1/2$，$C_{eq} = 2$ F。
+
+\begin{recipe}[串联电容分电压（都从不带电开始）]
+\begin{enumerate}
+\item 求 $C_{eq}$：$1/C_{eq} = \sum 1/C_k$。
+\item 每个电容的电荷都等于 $q = C_{eq}\,v$。
+\item 每个电容的电压 $v_k = q / C_k$。
+\item 检查：$\sum v_k = v$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两个电容串联接到 12 V]\label{ex:first-series-cap}
+3 F 和 6 F 的电容串联，原来都不带电，接到 12 V 的电源上，等到电流停下。求每个电容的电压和储能。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$12\,\mathrm{V}$] (0,2.4) to[C, l=$3\,\mathrm{F}$, v_=$v_1$] (2.6,2.4) to[C, l_=$6\,\mathrm{F}$, v^=$v_2$] (2.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$C_{eq} = 2$ F（上面算过）。
+
+第 2 步：$q = 2 \times 12 = 24$ C。两个电容各存 24 C。
+
+第 3 步：$v_1 = 24/3 = 8$ V，$v_2 = 24/6 = 4$ V。\hot{电容小的分到的电压大}，和串联电阻正好相反。
+
+第 4 步：$8 + 4 = 12$ \checkmark。
+
+储能：$w_1 = \tfrac12 \times 3 \times 64 = 96$ J，$w_2 = \tfrac12 \times 6 \times 16 = 48$ J，合计 144 J。用 $C_{eq}$ 算：$\tfrac12 \times 2 \times 144 = 144$ J \checkmark。
+\end{solution}
+\begin{answer}
+$v_1 = 8$ V，$v_2 = 4$ V；96 J 和 48 J。
+\end{answer}
+\end{example}
+
+如果串联的电容原来就带着不同的电压，第 2 步的“电荷一样多”就不成立了。那时每个电容要单独用积分形式（起点不同），或者用第 \ref{sec:first-ic-models} 节的初始条件模型。
+
+\section[电感]{电感：电压正比于电流的变化率}\label{sec:first-inductor}
+
+\term{inductor}（电感）是绕成线圈的导线。电流 $i$ 在线圈里产生磁场，穿过线圈的总磁通叫 flux linkage $\lambda$，它和电流成正比：$\lambda = L\,i$。
+$L$ 叫 \term{inductance}（电感值），单位是 henry（H）。
+磁通变化时线圈两端感应出电压（Faraday 定律）$v = \dd\lambda/\dd t$，所以
+\[ v = L\,\frac{\dd i}{\dd t} . \]
+参考方向同样是 passive sign convention（图 \ref{fig:first-symbols} 右）。
+例：$L = 10$ mH，电流每毫秒增加 2 A（即 2000 A/s），电压是 $0.01 \times 2000 = 20$ V。
+
+\paragraph{Laplace（$s$ 域）写法。}
+对 $v = L\,\dd i/\dd t$ 两边取 Laplace 变换：
+\[
+V(s) = sL\,I(s) - L\,i(0^-) \qquad \Longleftrightarrow \qquad I(s) = \frac{1}{sL}\,V(s) + \frac{i(0^-)}{s}.
+\]
+零初始电流 $i(0^-) = 0$ 时，电感就是阻值为 $Z_L(s) = sL$ 的广义电阻：$s = 0$（直流）时 $Z_L = 0$（短路），且串并联规则与电阻完全一致（$sL_1 + sL_2 = s(L_1 + L_2)$）。
+
+电感和电容是一对“对偶”：把电容的每句话里的 $v$ 和 $i$ 对调、$C$ 换成 $L$，就得到电感的结论。表 \ref{tab:first-dual} 把它们放在一起。
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lll}
+\toprule
+ & 电容 $C$ & 电感 $L$ \\
+\midrule
+元件方程 & $i = C\,\dfrac{\dd v}{\dd t}$ & $v = L\,\dfrac{\dd i}{\dd t}$ \\
+积分形式 & $v(t) = v(t_0) + \frac1C\int_{t_0}^t i\,\dd t'$ & $i(t) = i(t_0) + \frac1L\int_{t_0}^t v\,\dd t'$ \\
+$s$ 域方程 & $I(s) = sC\,V(s) - C\,v(0^-)$ & $V(s) = sL\,I(s) - L\,i(0^-)$ \\
+零状态阻抗 $Z(s)$ & $\dfrac{1}{sC}$ & $sL$ \\
+储能 & $\tfrac12 C v^2$ & $\tfrac12 L i^2$ \\
+直流时（$s = 0$） & 开路（$i = 0$） & 短路（$v = 0$） \\
+不能跳的量 & 电压 $v_C$ & 电流 $i_L$ \\
+串联 & $1/C_{eq} = \sum 1/C_k$ & $L_{eq} = \sum L_k$ \\
+并联 & $C_{eq} = \sum C_k$ & $1/L_{eq} = \sum 1/L_k$ \\
+\bottomrule
+\end{tabular}
+\caption{电容和电感对照。电感的串并联和电阻一样，电容的正好相反。}\label{tab:first-dual}
+\end{table}
+
+数字例子：2 H 串 3 H 等于 5 H；4 H 并 12 H 等于 $\frac{4 \times 12}{4 + 12} = 3$ H。2 H 的电感通 3 A 时储存 $\tfrac12 \times 2 \times 9 = 9$ J。
+
+\paragraph{两个方向。}
+已知电流求电压，是求导：在每一段里求 $i$ 的斜率，乘 $L$。已知电压求电流，是积分：用第 \ref{sec:first-capacitor} 节的 recipe，把 $C$ 换成 $L$、$v$ 和 $i$ 对调。
+
+\begin{recipe}[已知电流，求电感电压]
+\begin{enumerate}
+\item 把 $i(t)$ 分段，每段里写出斜率 $\dd i/\dd t$。
+\item 每段里 $v = L \times$ 斜率。
+\item 在 $i$ 的拐角处，$v$ 从一个值直接跳到另一个值。
+\item 检查：$v$ 在一段里的面积除以 $L$，等于这一段里 $i$ 的变化量。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[三角形电流流过电感]\label{ex:first-ind-triangle}
+$L = 2$ H。电流在 $0 < t < 1$ s 里从 0 线性升到 2 A，在 $1 < t < 2$ s 里线性降回 0，其他时候为 0。求电感电压 $v(t)$，以及储能最大的时刻和最大能量。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i(t)$] (0,2.2) -- (1.8,2.2) to[L, l=$2\,\mathrm{H}$, v_=$v$] (1.8,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：第一段斜率 $2/1 = 2$ A/s，第二段斜率 $-2$ A/s，其他时候斜率 0。
+
+第 2 步：$v = 2 \times 2 = 4$ V（$0 < t < 1$），$v = 2 \times (-2) = -4$ V（$1 < t < 2$），其他时候 $v = 0$。
+
+第 3 步：在 $t = 0$、1、2 处 $i$ 有拐角，$v$ 在这三处跳：$0 \to 4$、$4 \to -4$、$-4 \to 0$。
+\hot{电感电流是连续的，电感电压可以跳。}
+
+第 4 步：第一段 $v$ 的面积 $4 \times 1 = 4$，除以 $L = 2$ 得 2 A，正是第一段 $i$ 的增量 \checkmark。
+
+储能 $\tfrac12 L i^2$ 在电流最大时最大：$t = 1$ s，$\tfrac12 \times 2 \times 2^2 = 4$ J。第二段 $v < 0$、$i > 0$，电感把这 4 J 还回去。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.5, xmax=3, ymin=-5, ymax=5, xtick={1,2}, ytick={-4,2,4}, xticklabel style={anchor=north west, inner sep=1pt}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick] coordinates {(-0.5,0) (0,0) (1,2) (2,0) (2.8,0)};
+\addlegendentry{$i$ (A)}
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0) (0,4) (1,4) (1,-4) (2,-4) (2,0) (2.8,0)};
+\addlegendentry{$v$ (V)}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$v = 4$ V（$0 < t < 1$），$-4$ V（$1 < t < 2$），其他为 0；$t = 1$ s 时最大，4 J。
+\end{answer}
+\end{example}
+
+\section[连续性]{为什么电容电压和电感电流不能跳}\label{sec:first-continuity}
+
+上一节的例子里，电感电压在一瞬间从 4 V 跳到 $-4$ V，电流却是连续的。这不是巧合。
+
+\paragraph{理由。}
+假设电容电压在 $t_0$ 一下子跳了 $\Delta v$。它的导数就是一个冲激 $\Delta v\,\delta(t - t_0)$（第 6 章），电流就是
+\[ i = C\,\frac{\dd v}{\dd t} = C\,\Delta v\,\delta(t - t_0) , \]
+一个冲激电流：在零时间里送进有限的电荷 $C\Delta v$。
+电路里的源都是有限大小、中间隔着电阻时，没有东西能提供冲激电流。所以\hot{电容电压不能跳，电感电流不能跳}：
+\[ v_C(0^+) = v_C(0), \qquad i_L(0^+) = i_L(0) . \]
+电感一样：电流跳 $\Delta i$ 需要冲激电压 $L\,\Delta i\,\delta(t - t_0)$。
+从能量看也一样：$v_C$ 跳就是能量 $\tfrac12 Cv_C^2$ 在零时间里改变，那需要无穷大的功率。
+
+\paragraph{哪些量可以跳。}
+除了 $v_C$ 和 $i_L$，其余量都可以跳变：电容电流、电感电压、电阻上的电压与电流，以及不直接接在电容两端的节点电压。
+
+\paragraph{什么时候 $v_C$ 真的会跳。}
+只有电路逼着它跳的时候：开关把一个电容直接接到电压不同的理想电压源上，或者把两个电压不同的电容直接并联，中间没有电阻。
+这时会有冲激电流，电荷在一瞬间重新分配。电感的情况对偶：开关把电流不同的电感直接串联，或者把电感和电流源直接串联。
+做题时遇到这种电路，用下面的 recipe。
+
+\begin{recipe}[电容被直接并联时，求跳变后的电压]
+\begin{enumerate}
+\item 开关后连在同一对节点之间的电容，电压必须相等，记为 $v(0^+)$。
+\item 这些电容的总电荷不变（没有别的路可以让电荷离开）：$\sum C_k\,v_k(0) = \big(\sum C_k\big)\,v(0^+)$。
+\item 解出 $v(0^+)$。
+\item 每个电容的电荷变化量 $C_k\,[v(0^+) - v_k(0)]$，就是流进它的冲激电流的面积。
+\item 检查：跳变以后的总储能比跳变前小。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两个电容直接并联]\label{ex:first-charge-jump}
+4 F 的电容充到 10 V，1 F 的电容不带电。$t = 0$ 时开关把它们直接并联（导线没有电阻）。求开关后的电压、流过开关的电流和前后的总储能。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2.2) to[C, l_=$4\,\mathrm{F}$, v^=$10\,\mathrm{V}$] (0,0) -- (4,0);
+\draw (0,2.2) -- (1,2.2) to[cspst, l={$t=0$}, i>_=$i$] (3,2.2) -- (4,2.2) to[C, l=$1\,\mathrm{F}$, v_=$0\,\mathrm{V}$] (4,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：开关合上以后，两个电容接在同一对节点之间，电压都等于 $v(0^+)$。
+
+第 2 步：总电荷 $4 \times 10 + 1 \times 0 = 40$ C 不变：$40 = (4 + 1)\,v(0^+)$。
+
+第 3 步：$v(0^+) = 8$ V。4 F 的电容电压从 10 V 跳到 8 V，1 F 的从 0 跳到 8 V。
+
+第 4 步：1 F 的电容得到 $1 \times 8 = 8$ C，全部在 $t = 0$ 一瞬间流过开关，所以 $i = 8\,\delta(t)$ A。4 F 的电容正好失去 $4 \times 2 = 8$ C \checkmark。
+
+第 5 步：之前 $\tfrac12 \times 4 \times 100 = 200$ J；之后 $\tfrac12 \times 5 \times 64 = 160$ J。少了 40 J。
+\end{solution}
+\begin{answer}
+$v(0^+) = 8$ V，$i = 8\delta(t)$ A，储能 200 J $\to$ 160 J。
+\end{answer}
+\end{example}
+
+少掉的 40 J 到哪里去了？真实的导线总有一点电阻。练习 \ref{prob:first-davis-7119}（Davis 7.1-19）会算出：中间串一个电阻 $R$ 时，电阻吸收的能量正好等于储能减少的量，而且和 $R$ 的大小无关。$R$ 越小，电流越大、越短；$R \to 0$ 时电流变成冲激，这部分能量仍然被电阻吸收。
+
+\section[直流稳态]{直流稳态：电容开路，电感短路}\label{sec:first-dc}
+
+电路里的源都是常数，并且已经接了很久时，所有电压和电流最后都不再变化。这叫 \term{dc steady state}（直流稳态）。
+例如开关在很久以前就合上了，那么在 $t < 0$ 时电路就处在直流稳态。
+这时 $\dd v_C/\dd t = 0$，电容电流为 0；$\dd i_L/\dd t = 0$，电感电压为 0。所以\hot{直流稳态下电容是开路，电感是短路。}
+剩下的就是一个电阻电路，用第 1–3 章的方法解。
+
+\begin{recipe}[求直流稳态]
+\begin{enumerate}
+\item 每个电容换成开路，每个电感换成短路。
+\item 解剩下的电阻电路。
+\item 电容电压就是开路两端的电压；电感电流就是短路线里的电流。
+\item 需要的话，用 $\tfrac12 Cv^2$、$\tfrac12 Li^2$ 求储能。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一个电容、一个电感的直流稳态]\label{ex:first-dc}
+12 V 的电源经过 $2\ohm$ 接到节点 a。a 和地之间接着 0.5 F 的电容；另一条支路是 $4\ohm$ 串 1 H 的电感，也接在 a 和地之间。电路已经接了很久。求 $v_C$、$i_L$ 和两个元件的储能。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$12\,\mathrm{V}$] (0,2.4) to[R, l=$2\,\Omega$] (2.4,2.4) node[above]{a} to[C, l_=$0.5\,\mathrm{F}$, v^=$v_C$, *-*] (2.4,0);
+\draw (2.4,2.4) to[short, i=$i_L$] (4.4,2.4) to[R, l=$4\,\Omega$] (4.4,1.2) to[L, l=$1\,\mathrm{H}$] (4.4,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+将电容换成开路、电感换成短路，逐步等效如下：
+
+\begin{circuitsteps}[直流稳态等效变换]
+\stepframe[原电路]{直流电源已接入很久，电路处于直流稳态。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (6.2,3.45);
+\draw (0,0) to[V, invert, l={$12\,\mathrm{V}$}] (0,2.8) to[R, l={$2\,\Omega$}] (2.4,2.8) node[above]{a} to[C, l_={$0.5\,\mathrm{F}$}, v^=$v_C$, *-*] (2.4,0);
+\draw (2.4,2.8) to[short, i=$i_L$] (4.6,2.8) to[R, l={$4\,\Omega$}] (4.6,1.4) to[L, l={$1\,\mathrm{H}$}] (4.6,0) -- (0,0);
+\end{circuitikz}
+
+\stepframe[标出 $C$ 与 $L$]{直流稳态下 $\dd v_C/\dd t = 0$、$\dd i_L/\dd t = 0$：电容等效为开路，电感等效为短路。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (6.2,3.45);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.0,0.22) rectangle (3.35,2.58);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.05,0.12) rectangle (5.72,1.34);
+\end{scope}
+\draw (0,0) to[V, invert, l={$12\,\mathrm{V}$}] (0,2.8) to[R, l={$2\,\Omega$}] (2.4,2.8) node[above]{a} to[C, l_={$0.5\,\mathrm{F}$}, v^=$v_C$, *-*] (2.4,0);
+\draw (2.4,2.8) to[short, i=$i_L$] (4.6,2.8) to[R, l={$4\,\Omega$}] (4.6,1.4) to[L, l={$1\,\mathrm{H}$}] (4.6,0) -- (0,0);
+\node[norange, font=\scriptsize] at (2.35,-0.35) {$C \to \text{open}$};
+\node[norange, font=\scriptsize] at (4.88,-0.35) {$L \to \text{short}$};
+\end{circuitikz}
+
+\stepframe[直流等效电路]{只剩单一回路：$i_L = \frac{12}{2+4} = 2\ \text{A}$，$v_C = 4 \times 2 = 8\ \text{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (6.2,3.45);
+\begin{scope}[on background layer]
+\draw[nblue!10, line width=7pt, line join=round] (0,0) -- (0,2.8) -- (4.6,2.8) -- (4.6,0) -- cycle;
+\end{scope}
+\draw (0,0) to[V, invert, l={$12\,\mathrm{V}$}] (0,2.8) to[R, l={$2\,\Omega$}] (2.4,2.8) node[above]{a};
+\draw[nblue] (2.4,2.8) to[short, *-o] (2.4,1.95);
+\draw[nblue] (2.4,0) to[short, *-o] (2.4,0.85);
+\draw[nblue] (2.4,1.95) to[open, v^={$v_C = 8\,\mathrm{V}$}] (2.4,0.85);
+\draw[nblue, thick] (2.4,2.8) to[short, i={$i_L = 2\,\mathrm{A}$}] (4.6,2.8);
+\draw (4.6,2.8) to[R, l={$4\,\Omega$}] (4.6,1.4);
+\draw[nblue, very thick] (4.6,1.4) -- (4.6,0);
+\node[right, nblue, font=\scriptsize] at (4.7,0.7) {short};
+\draw (4.6,0) -- (0,0);
+\end{circuitikz}
+\end{circuitsteps}
+
+只剩一个回路（12 V、$2\ohm$、$4\ohm$），电流 $i_L = 12/(2 + 4) = 2$ A。$v_C$ 是节点 a 的电压，即 $4\ohm$ 上的电压：$v_C = 4 \times 2 = 8$ V。
+储能为 $w_C = \tfrac12 \times 0.5 \times 64 = 16$ J，$w_L = \tfrac12 \times 1 \times 4 = 2$ J。
+\end{solution}
+\begin{answer}
+$v_C = 8$ V，$i_L = 2$ A，$w_C = 16$ J，$w_L = 2$ J。
+\end{answer}
+\end{example}
+
+\begin{warn}[不是每个电路都会到直流稳态]
+\begin{itemize}
+\item 2 H 的电感直接接在 12 V 电源上：$\dd i/\dd t = 12/2 = 6$ A/s，电流 $i = 6t$ 一直增大，永远不是常数。电容直接接在电流源上也一样。
+\item 带受控源的电路可能不稳定，电压越来越大（第 8 章讲稳定性）。
+\end{itemize}
+用第 1 步之前，先确认电路是稳定的。题目说“开关已经放了很久”时，默认 $t < 0$ 的电路在直流稳态。
+\end{warn}
+
+\section[初始条件模型]{初始条件模型：把储存的能量画成电源}\label{sec:first-ic-models}
+
+开关动作时，电容和电感里往往已经存着能量。前面刚刚写出的 Laplace 元件方程已经自动把初始条件拆成了独立电源：剩下的元件阻抗（$\frac{1}{sC}$、$sL$）全从零状态开始，可以直接用 $s$ 域代数、卷积或算子法求解。
+
+\paragraph{Laplace（$s$ 域）与 Davis 算子 $p$ 的对照。}
+电容的 $s$ 域方程 $V(s) = \frac{1}{sC}I(s) + \frac{v(0^-)}{s}$ 在时域里正是 $v(t) = v(0^-)u(t) + \frac{1}{C}\int_0^t i\,\dd t'$。
+Davis 课本把求导 $\dd/\dd t$ 写成算子 $p$、积分写成 $1/p$，于是把同一套关系记作 $\frac{1}{Cp}$ 串联 $v(0)u(t)$、$Lp$ 并联 $i(0)u(t)$。两套写法完全等价：做 $s$ 域 Laplace 计算时只需把 $p \to s$、$u(t) \to \frac{1}{s}$（详见第 9 章 \ref{sec:lap-circuits} 节）。
+
+\paragraph{电容。}
+对 $t > 0$，积分形式是
+\[ v(t) = v(0) + \frac1C\int_0^t i(t')\,\dd t' . \]
+右边第一项是一个在 $t = 0$ 接上的常数电压，写成 $v(0)\,u(t)$。第二项是一个不带电的电容对同一个电流 $i$ 的电压，写成 $\frac{1}{Cp}\,i$。
+两个电压相加，等于两个元件串联。所以：\hot{带初始电压的电容 = 不带电的电容串联一个电压源 $v(0)u(t)$，电源的 $+$ 和 $v$ 的 $+$ 在同一边。}
+
+\paragraph{电感。}
+对 $t > 0$，$i(t) = i(0) + \frac1L\int_0^t v\,\dd t'$。两个电流相加，等于两个元件并联。
+所以：\hot{带初始电流的电感 = 不带电流的电感并联一个电流源 $i(0)u(t)$，箭头和 $i$ 的方向相同。}
+
+\begin{figure}[htbp]
+\centering
+\begin{circuitikz}
+\draw (0,2.9) to[short, o-, i=$i$] (0,2.4) to[C, l_=$C$, v^=$v$, -o] (0,0);
+\draw (1.2,1.45) node{$=$};
+\draw (2.4,2.9) node[ocirc]{} to[V, l=$v(0)u(t)$] (2.4,1.45) to[C, l=$\frac{1}{Cp}$, -o] (2.4,0);
+\draw (6,2.9) to[short, o-, i=$i$] (6,2.4) to[L, l_=$L$, v^=$v$, -o] (6,0);
+\draw (7.2,1.45) node{$=$};
+\draw (8.6,2.9) node[ocirc]{} -- (8.6,2.1) -- (8.2,2.1) to[L, l_=$Lp$] (8.2,0.3) -- (8.6,0.3) -- (8.6,0) node[ocirc]{};
+\draw (8.6,2.1) -- (9.2,2.1) to[I, l=$i(0)u(t)$] (9.2,0.3) -- (8.6,0.3);
+\end{circuitikz}
+\caption{初始条件模型。左：电容的初始电压画成串联的电压源。右：电感的初始电流画成并联的电流源。模型里的 $\frac{1}{Cp}$ 和 $Lp$ 是从零开始的元件。}\label{fig:first-ic-models}
+\end{figure}
+
+\paragraph{自检。}
+方向最容易画错，用两个端口测试检查：
+\begin{itemize}
+\item 电容模型的端口开路：电流为 0，不带电的电容一直是 0 V，所以端口电压是 $v(0)$。正好是原来的电容 \checkmark。
+\item 电感模型的端口短路：端口电压为 0，不带电流的电感一直是 0 A，所以电流源的 $i(0)$ 全部流过短路线，方向和 $i$ 相同 \checkmark。
+\end{itemize}
+
+\begin{recipe}[画开关后的模型电路]
+\begin{enumerate}
+\item 开关前（$t < 0$）用直流稳态求每个 $v_C(0)$ 和 $i_L(0)$。只求这两种量。
+\item 每个电容换成“$\frac{1}{Cp}$ 串联 $v_C(0)u(t)$”，电源的 $+$ 在 $v_C$ 的 $+$ 那一边。
+\item 每个电感换成“$Lp$ 并联 $i_L(0)u(t)$”，箭头沿 $i_L$ 的方向。
+\item 自检：电容端口开路应得 $v_C(0)$，电感端口短路应得 $i_L(0)$。
+\item 解模型电路。要元件真实的电压、电流，读整个模型的两个端子，不读模型里面那一段。
+\end{enumerate}
+\end{recipe}
+
+模型在两个时刻特别好用。
+\begin{itemize}
+\item $t = 0^+$：不带电的电容电压还是 0，相当于一根导线；不带电流的电感电流还是 0，相当于断开。所以\hot{$t = 0^+$ 时，电容就是一个电压为 $v_C(0)$ 的电压源，电感就是一个电流为 $i_L(0)$ 的电流源。}
+\item $t \to \infty$（电路稳定、源是常数时）：回到直流稳态，电容开路，电感短路。
+\end{itemize}
+
+\begin{example}[带电的电容接到电流源上]\label{ex:first-ic-cap}
+$C = \tfrac12$ F 的电容充到 4 V。$t = 0$ 时开关把它接到一个 3 A 电流源和 $2\ohm$ 电阻的并联上。
+求 $t = 0^+$ 和 $t \to \infty$ 时的 $v$ 和 $i_C$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$3\,\mathrm{A}$] (0,2.4) -- (1.8,2.4) to[R, l=$2\,\Omega$, *-*] (1.8,0);
+\draw (1.8,2.4) to[cspst, l={$t=0$}] (3.4,2.4) to[short, i=$i_C$] (4.6,2.4) to[C, l=$\frac12\,\mathrm{F}$, v_=$v$] (4.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：题目给出 $v(0) = 4$ V。
+
+第 2 步：电容换成 $\frac{2}{p}$（即 $\frac{1}{Cp}$）串联 $4u(t)$，$+$ 在上面（下面左图）。
+
+第 3 步：没有电感，跳过。
+
+第 4 步：把模型的端口断开，电流为 0，$\frac2p$ 上没有电压，端口电压是 4 V \checkmark。
+
+第 5 步，$t = 0^+$：模型里的 $\frac2p$ 还是 0 V，相当于导线，于是电容就是一个 4 V 的电压源（中图）。
+$v(0^+) = 4$ V。电阻电流 $4/2 = 2$ A，电流源的 3 A 剩下 $3 - 2 = 1$ A 流进电容：$i_C(0^+) = 1$ A。
+开关前 $i_C = 0$，所以 $i_C$ 跳了，$v$ 没跳。
+
+$t \to \infty$：电容开路（右图），3 A 全部流过 $2\ohm$：$v(\infty) = 6$ V，$i_C(\infty) = 0$。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[I, l=$3\,\mathrm{A}$] (0,2.6) -- (1.6,2.6) to[R, l=$2\,\Omega$, *-*] (1.6,0);
+\draw (1.6,2.6) -- (3,2.6) to[V, l_=$4u$] (3,1.3) to[C, l_=$\frac{2}{p}$] (3,0) -- (0,0);
+\end{circuitikz}
+
+模型电路（$t > 0$）
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[I, l=$3\,\mathrm{A}$] (0,2.6) -- (1.6,2.6) to[R, l=$2\,\Omega$, i>_=$2\,\mathrm{A}$, *-*] (1.6,0);
+\draw (1.6,2.6) to[short, i=$1\,\mathrm{A}$] (3.2,2.6) to[V, l=$4\,\mathrm{V}$] (3.2,0) -- (0,0);
+\end{circuitikz}
+
+$t = 0^+$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[I, l=$3\,\mathrm{A}$] (0,2.6) -- (1.6,2.6) to[R, l=$2\,\Omega$, *-*] (1.6,0) -- (0,0);
+\draw (1.6,2.6) -- (2.6,2.6) node[ocirc]{} node[above]{$v = 6\,\mathrm{V}$};
+\draw (1.6,0) -- (2.6,0) node[ocirc]{};
+\end{circuitikz}
+
+$t \to \infty$
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\end{solution}
+\begin{answer}
+$v(0^+) = 4$ V，$i_C(0^+) = 1$ A；$v(\infty) = 6$ V，$i_C(\infty) = 0$。
+\end{answer}
+\end{example}
+
+\begin{warn}[两个常见的错]
+\begin{itemize}
+\item \textbf{读错电压。}电容真实的电压是模型的端口电压（$\frac{1}{Cp}$ 上的电压加上电源的电压），不是里面那个 $\frac{1}{Cp}$ 的电压。上例 $t = 0^+$ 时 $\frac{2}{p}$ 上是 0 V，真实的电容电压是 4 V。电感同理：真实电流是两支电流按箭头合起来。
+\item \textbf{初值是负数。}方向照 recipe 画，数值写成负数（比如 $-3u(t)$）。不要为了写正数把电源翻过来，翻方向和改符号很容易只做了一个。
+\end{itemize}
+\end{warn}
+
+\begin{deeper}[冲激形式的模型]
+对电容模型做一次源变换（第 3 章）：$\frac{1}{Cp}$ 串联 $v(0)u(t)$，等价于 $\frac{1}{Cp}$ 并联一个电流源 $Cp\,[v(0)u(t)] = C\,v(0)\,\delta(t)$。
+意思是：在 $t = 0$ 一瞬间往一个空电容里灌进电荷 $Cv(0)$，它的电压就变成 $v(0)$。例：$C = \tfrac12$ F，$v(0) = 4$ V，等价于 $2\delta(t)$ A。
+电感对偶：$Lp$ 并联 $i(0)u(t)$，等价于 $Lp$ 串联电压源 $L\,i(0)\,\delta(t)$。两种画法给出同样的答案；这本笔记默认用阶跃形式。
+\end{deeper}
+
+\section[三个数的公式]{一阶电路：三个数决定整条曲线}\label{sec:first-recipe}
+
+\term{first-order circuit}（一阶电路）是只含一个储能元件的电路：一个电容或一个电感（几个能合并成一个的也算），再加上电阻和源。
+
+\subsection{推导}
+
+\paragraph{电容电压。}
+开关以后，把电容以外的部分看成一个一端口。它只含电阻和常数源，所以可以换成 Thévenin equivalent（第 3 章）：电压源 $\Vth$ 串联电阻 $\Rth$（图 \ref{fig:first-thevenin} 左）。
+回路里只有一个电流 $i = C\,\dd v/\dd t$，KVL 给出
+\[ \Vth = \Rth\,C\,\frac{\dd v}{\dd t} + v . \]
+记 $\tau = \Rth C$，叫 \term{time constant}（时间常数），单位是秒。这个方程的解是
+\[ v(t) = \Vth + \big[v(0^+) - \Vth\big]\,e^{-t/\tau}, \qquad t > 0 . \]
+为什么：代回去，$\tau \cdot \frac{\dd v}{\dd t} = -\big[v(0^+) - \Vth\big]e^{-t/\tau}$，加上 $v$ 正好剩下 $\Vth$ \checkmark；$t = 0^+$ 时指数等于 1，$v = v(0^+)$ \checkmark。
+$t \to \infty$ 时指数趋于 0，$v \to \Vth$：这就是直流稳态下电容开路时的电压 $v(\infty)$。
+
+例：上一节例 \ref{ex:first-ic-cap} 里，电容外面是 3 A 并 $2\ohm$，它的 Thévenin equivalent 是 $\Vth = 6$ V、$\Rth = 2\ohm$。
+$\tau = 2 \times \tfrac12 = 1$ s，所以 $v = 6 + (4 - 6)e^{-t} = 6 - 2e^{-t}$ V。$i_C = C\,\dd v/\dd t = \tfrac12 \times 2e^{-t} = e^{-t}$ A。和上一节算出的 $0^+$、$\infty$ 的值都对得上。
+
+\paragraph{用 Laplace 方法直接推一遍（三行代数）。}
+把同一电路画进 $s$ 域：常数源 $\Vth u(t) \to \frac{\Vth}{s}$，电容换成阻抗 $\frac{1}{sC}$ 串联初值电压源 $\frac{v(0^-)}{s}$。用普通电阻分压（叠加或节点 KCL）直接写出端口电压：
+\[
+\frac{V(s) - \Vth/s}{\Rth} + sC\left(V(s) - \frac{v(0^-)}{s}\right) = 0
+\;\Longrightarrow\;
+V(s) = \frac{\Vth/\tau + s\,v(0^-)}{s(s + 1/\tau)} = \frac{\Vth}{s} + \frac{v(0^-) - \Vth}{s + 1/\tau},
+\]
+其中 $\tau = \Rth C$。对照表 \ref{tab:first-laplace-mini} 逐项反变换，立即得到 $v(t) = \Vth + [v(0^-) - \Vth]e^{-t/\tau}$。
+\hot{“三个数的公式”本质上就是常数源下 Laplace 方法的预计算结果}：源是常数时直接套三数法最快；一旦遇到斜坡、指数或正弦源，甚至多阶电路，回到 Laplace $s$ 域依然是同样的三行代数。
+
+\paragraph{电感电流。}
+电感外面换成 Norton equivalent：电流源 $I_N$ 并联 $\Rth$（图 \ref{fig:first-thevenin} 右）。KCL 给出 $I_N = \frac{L}{\Rth}\frac{\dd i}{\dd t} + i$，所以
+\[ \tau = \frac{L}{\Rth}, \qquad i(t) = I_N + \big[i(0^+) - I_N\big]e^{-t/\tau} . \]
+例：$L = 2$ H，$\Rth = 4\ohm$，$\tau = 0.5$ s。
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$\Vth$] (0,2.4) to[R, l=$\Rth$, i>^=$i$] (2.6,2.4) to[C, l=$C$, v_=$v$] (2.6,0) -- (0,0);
+\end{circuitikz}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[I, l=$I_N$] (0,2.4) -- (1.6,2.4) to[R, l=$\Rth$, *-*] (1.6,0);
+\draw (1.6,2.4) -- (3,2.4) to[L, l=$L$, i>^=$i$] (3,0) -- (0,0);
+\end{circuitikz}
+\end{minipage}
+\end{sidebyside}
+\caption{开关以后，储能元件外面的电阻电路换成 Thévenin（左）或 Norton（右）等效。$\tau = \Rth C$ 或 $\tau = L/\Rth$。}\label{fig:first-thevenin}
+\end{figure}
+
+\paragraph{别的电压和电流。}
+求出 $v_C(t)$ 以后，可以把电容换成一个电压等于 $v_C(t)$ 的电压源（替代定理，第 3 章）。剩下的是电阻电路，任何别的量 $x$ 都是 $v_C$ 和常数源的线性组合：$x = a\,v_C + b$。
+所以 $x(t)$ 也是“常数 + 常数 $\times\, e^{-t/\tau}$”，而且 $\tau$ 一样。把 $t = 0^+$ 和 $t \to \infty$ 代进去确定两个常数，就得到这一章最重要的公式：
+
+\begin{idea}[一阶电路的公式]
+源是常数时，开关以后（$t > 0$）一阶电路里的任何电压或电流都是
+\[ x(t) = x(\infty) + \big[x(0^+) - x(\infty)\big]\,e^{-t/\tau}, \qquad \tau = \Rth C \ \text{或}\ \frac{L}{\Rth} . \]
+同一个电路里所有量的 $\tau$ 都相同。
+\end{idea}
+
+\paragraph{$\tau$ 有多长。}
+过了一个 $\tau$，$e^{-1} = 0.368$：离终值还差 36.8\%，也就是走完了 63.2\%。
+过 $2\tau$、$3\tau$、$5\tau$ 后，还差 13.5\%、5.0\%、0.67\%。工程上常说“$5\tau$ 以后就到了”。
+另一个读法：曲线在 $0^+$ 处的切线，正好在 $t = \tau$ 时碰到终值（图 \ref{fig:first-tau}）。
+例：$\tau = 2$ ms，要到 99\%，需要 $\tau \ln 100 = 2 \times 4.6 = 9.2$ ms。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=4.6cm, xmin=-0.3, xmax=5.6, ymin=0, ymax=1.25, xtick={1,2,3,4,5}, xticklabels={$\tau$,$2\tau$,$3\tau$,$4\tau$,$5\tau$}, ytick={0.632,1}, yticklabels={$0.632$,$1$}, xlabel={$t$}]
+\addplot[nblue, very thick, domain=0:5.4] {1 - exp(-x)};
+\addplot[norange, dashed, thick, domain=0:1.15] {x};
+\addplot[ngray, dashed, thin] coordinates {(0,1) (5.4,1)};
+\addplot[ngray, dotted, thin] coordinates {(1,0) (1,0.632) (0,0.632)};
+\addplot[ngray, dotted, thin] coordinates {(2,0) (2,0.865) (0,0.865)};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:1.12,1.1) {tangent at $0^+$};
+\end{axis}
+\end{tikzpicture}
+\caption{从 0 走向 1 的指数曲线 $1 - e^{-t/\tau}$。一个 $\tau$ 走完 63.2\%；$0^+$ 处的切线（虚线）在 $t = \tau$ 时到达终值。}\label{fig:first-tau}
+\end{figure}
+
+\subsection{固定步骤}
+
+\begin{recipe}[一阶电路的三个数]
+\begin{enumerate}
+\item 开关前（$t < 0$，直流稳态，电容开路、电感短路）：求 $v_C(0)$ 或 $i_L(0)$。只求这一个量。
+\item 画 $t = 0^+$ 的电路：电容换成电压为 $v_C(0)$ 的电压源，电感换成电流为 $i_L(0)$ 的电流源。解这个电阻电路，得到要求的 $x(0^+)$。
+\item 画 $t \to \infty$ 的电路（开关后的电路，电容开路、电感短路），得到 $x(\infty)$。
+\item 在开关后的电路里把独立源置零（电压源短路、电流源开路），从电容或电感的两端看进去求 $\Rth$。$\tau = \Rth C$ 或 $L/\Rth$。
+\item 写出 $x(t) = x(\infty) + [x(0^+) - x(\infty)]e^{-t/\tau}$（$t > 0$），再接上 $t < 0$ 的值。检查 $0^+$ 和 $\infty$ 两头。
+\end{enumerate}
+\end{recipe}
+
+第 2 步的理由来自第 \ref{sec:first-ic-models} 节：$t = 0^+$ 时模型里不带电的元件不起作用，只剩下代表初值的电源。
+第 1 步只要 $v_C(0)$ 或 $i_L(0)$，因为只有它们在开关时刻不跳（第 \ref{sec:first-continuity} 节）。
+Davis 7.7 把这套做法叫 equivalent circuit method，并把答案写成 $A + Be^{-t/\tau}$：$A$ 是 forced response $x(\infty)$，$B = x(0^+) - x(\infty)$。
+
+\begin{example}[Davis 例 7.24：开关断开，RC 电路]\label{ex:first-davis-724}
+开关在 $t < 0$ 时一直合着，$t = 0$ 时断开。求所有 $t$ 的 $i(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$4\,\mathrm{V}$] (0,2.4) to[R, l=$2\,\Omega$] (2.2,2.4) node[above]{A}
+  to[C, l=$\frac16\,\mathrm{F}$, v_=$v_C$] (4.4,2.4) node[above]{B} to[ospst, l={$t=0$}] (6.4,2.4) to[V, invert, l=$6\,\mathrm{V}$] (6.4,0) -- (0,0);
+\draw (2.2,2.4) to[R, l_=$2\,\Omega$, i>_=$i$, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l=$2\,\Omega$, *-*] (4.4,0);
+\end{circuitikz}
+\end{center}
+（右边电源的 $-$ 在上面，所以开关合着时 B 点是 $-6$ V。）
+\begin{solution}
+\begin{circuitsteps}[一阶 RC 三数法步骤]
+\stepframe[原电路]{开关在 $t < 0$ 时闭合、$t = 0$ 时断开，求所有时刻的 $i(t)$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (7.6,3.45);
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) to[R, l={$2\,\Omega$}] (2.2,2.4) node[above]{A}
+  to[C, l={$\frac16\,\mathrm{F}$}, v_=$v_C$] (4.4,2.4) node[above]{B} to[ospst, l={$t=0$}] (6.4,2.4) to[V, invert, l={$6\,\mathrm{V}$}] (6.4,0) -- (0,0);
+\draw (2.2,2.4) to[R, l_={$2\,\Omega$}, i>_=$i$, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l={$2\,\Omega$}, *-*] (4.4,0);
+\end{circuitikz}
+
+\stepframe[$t < 0$ 稳态]{开关闭合、电容开路：$v_A = 2\ \text{V}$，$v_B = -6\ \text{V}$，得 $v_C(0) = 8\ \text{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (7.6,3.45);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.42,1.56) rectangle (4.18,2.66);
+\end{scope}
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) to[R, l={$2\,\Omega$}] (2.2,2.4);
+\draw[nblue, thick] (2.2,2.4) to[short, -o] (2.8,2.4);
+\draw[nblue, thick] (3.8,2.4) to[short, o-] (4.4,2.4);
+\node[nblue, font=\scriptsize] at (2.78,2.14) {$+$};
+\node[nblue, font=\scriptsize] at (3.82,2.14) {$-$};
+\node[nblue, font=\scriptsize] at (3.3,1.82) {$v_C(0)=8\,\mathrm{V}$};
+\draw (4.4,2.4) -- (6.4,2.4) to[V, invert, l={$6\,\mathrm{V}$}] (6.4,0) -- (0,0);
+\draw (2.2,2.4) to[R, l_={$2\,\Omega$}, i>_={$1\,\mathrm{A}$}, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l={$2\,\Omega$}, *-*] (4.4,0);
+\node[above, nblue, font=\scriptsize] at (2.15,2.76) {$v_A = 2\,\mathrm{V}$};
+\node[above, nblue, font=\scriptsize] at (4.55,2.76) {$v_B = -6\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值]{开关断开，电容换成 $8\ \text{V}$ 电压源（$+$ 在 A 侧），由 KCL 得 $v_A = 4\ \text{V}$、$i(0^+) = 2\ \text{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (7.6,3.45);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.68,1.72) rectangle (3.92,3.15);
+\end{scope}
+\draw[ngray!35] (4.4,2.4) to[ospst] (6.4,2.4) to[V, invert, l={$6\,\mathrm{V}$}] (6.4,0) -- (4.4,0);
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) to[R, l={$2\,\Omega$}] (2.2,2.4);
+\draw[norange, thick] (2.2,2.4) to[V, l={$8\,\mathrm{V}$}] (4.4,2.4);
+\draw (2.2,2.4) to[R, l_={$2\,\Omega$}, i>_={$i(0^+)=2\,\mathrm{A}$}, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l={$2\,\Omega$}] (4.4,0) -- (0,0);
+\node[above, norange, font=\scriptsize] at (2.05,2.76) {$v_A = 4\,\mathrm{V}$};
+\node[above, font=\scriptsize] at (4.4,2.52) {B};
+\end{circuitikz}
+
+\stepframe[$t \to \infty$ 终值]{开关断开、电容重新开路，右侧 $2\,\Omega$ 无电流，左侧回路给出 $i(\infty) = 1\ \text{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (7.6,3.45);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (2.55,1.85) rectangle (4.05,2.95);
+\end{scope}
+\draw[ngray!35] (4.4,2.4) to[ospst] (6.4,2.4) to[V, invert, l={$6\,\mathrm{V}$}] (6.4,0) -- (4.4,0);
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) to[R, l={$2\,\Omega$}] (2.2,2.4) node[above]{A};
+\draw[ngreen, thick] (2.2,2.4) to[short, -o] (2.8,2.4);
+\draw[ngreen, thick] (3.8,2.4) to[short, o-] (4.4,2.4) node[above, black]{B};
+\node[ngreen, font=\scriptsize] at (3.3,2.65) {open};
+\draw (2.2,2.4) to[R, l_={$2\,\Omega$}, i>_={$i(\infty)=1\,\mathrm{A}$}, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l={$2\,\Omega$}] (4.4,0) -- (0,0);
+\end{circuitikz}
+
+\stepframe[求 $\Rth$]{$4\ \text{V}$ 电源短路、移去电容，从端口看入得 $\Rth = (2 \parallel 2) + 2 = 3\,\Omega$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.65) rectangle (7.6,3.45);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.98,0.25) rectangle (0.35,2.15);
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (2.45,1.82) rectangle (4.15,3.12);
+\end{scope}
+\draw[ngray!35] (4.4,2.4) to[ospst] (6.4,2.4) to[V, invert, l={$6\,\mathrm{V}$}] (6.4,0) -- (4.4,0);
+\draw[nblue, very thick] (0,0) -- (0,2.4);
+\node[left, nblue, font=\scriptsize] at (-0.1,1.2) {short};
+\draw (0,2.4) to[R, l={$2\,\Omega$}] (2.2,2.4);
+\draw[nblue, thick] (2.2,2.4) to[short, -o] (2.8,2.4) node[below, font=\scriptsize]{A};
+\draw[nblue, thick] (3.8,2.4) node[below, font=\scriptsize]{B} to[short, o-] (4.4,2.4);
+\draw[<->, nblue, thick] (2.92,2.4) -- (3.68,2.4);
+\node[above, nblue, font=\scriptsize] at (3.3,2.55) {$\Rth = 3\,\Omega$};
+\draw (2.2,2.4) to[R, l_={$2\,\Omega$}, *-*] (2.2,0);
+\draw (4.4,2.4) to[R, l={$2\,\Omega$}] (4.4,0) -- (0,0);
+\end{circuitikz}
+\end{circuitsteps}
+
+$t < 0$ 时，B 点直接接在 6 V 电源的 $-$ 端，故 $v_B = -6$ V；左侧回路（4 V、$2\ohm$、$2\ohm$）电流为 $i = 4/4 = 1$ A，得 $v_A = 2$ V，从而 $v_C(0) = v_A - v_B = 8$ V。
+
+$t = 0^+$ 时，电容等效为 8 V 电压源（$+$ 在 A 侧），故 $v_B = v_A - 8$。流过该支路的电流等于 B 侧 $2\ohm$ 向下的电流 $(v_A - 8)/2$，对 A 点写 KCL：
+\[ \frac{v_A - 4}{2} + \frac{v_A}{2} + \frac{v_A - 8}{2} = 0 \quad\Longrightarrow\quad v_A = 4\ \text{V}, \qquad i(0^+) = \frac{4}{2} = 2\ \text{A}. \]
+
+$t \to \infty$ 时，电容开路且右侧 $2\ohm$ 无电流，左侧回路与 $t < 0$ 相同，得 $i(\infty) = 1$ A。将 4 V 源短路后，A 侧两只 $2\ohm$ 并联（$1\ohm$）再经地串联 B 侧 $2\ohm$，得 $\Rth = 1 + 2 = 3\ohm$，$\tau = 3 \times \tfrac16 = 0.5$ s。
+
+代入一阶公式：
+\begin{equation*}
+i(t) = \begin{cases} 1\ \text{A}, & t < 0 \\ 1 + (2 - 1)e^{-2t} = 1 + e^{-2t}\ \text{A}, & t > 0 \end{cases}
+\end{equation*}
+检查：$i(0^+) = 2$ \checkmark，$i(\infty) = 1$ \checkmark。同样方法可得 $v_C(t) = 2 + 6e^{-2t}$ V（从 8 V 连续降到 2 V），而 $i$ 在 $t = 0$ 从 1 A 跳到 2 A。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=3.8cm, xmin=-1, xmax=3.2, ymin=0, ymax=2.5, xtick={-0.5,0.5,1,2,3}, ytick={2}, xlabel={$t$}, ylabel={$i$ (A)}]
+\addplot[norange, very thick] coordinates {(-1,1) (0,1)};
+\node[font=\small, above] at (axis cs:-0.5,1) {$1$};
+\addplot[norange, very thick, domain=0:3] {1 + exp(-2*x)};
+\addplot[ngray, dashed, thin] coordinates {(0,1) (0,2)};
+\addplot[ngray, dotted, thin, domain=0:3] {1};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$i = 1$ A（$t < 0$），$i = 1 + e^{-2t}$ A（$t > 0$）。
+\end{answer}
+\end{example}
+
+\begin{example}[Davis 例 7.25：电流源被拨走，RL 电路]\label{ex:first-davis-725}
+开关在 $t < 0$ 时把 2 A 电流源接到电路上，$t = 0$ 时拨到左边，电流源被自己短路，和右边的电路断开。求所有 $t$ 的 $i(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$2\,\mathrm{A}$] (0,1.5) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw[-{Stealth[length=4pt]}] (0.35,2.55) arc[start angle=40, end angle=140, radius=0.45] node[above, pos=0.5, yshift=1pt] {$t=0$};
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (SB) -- (2,2.2) to[R, l_=$2\,\Omega$, i>_=$i$, *-*] (2,0) -- (0,0);
+\draw (2,2.2) to[R, l=$2\,\Omega$] (4,2.2) to[L, l=$2\,\mathrm{H}$, i>^=$i_L$] (4,0) -- (2,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[一阶 RL 三数法步骤]
+\stepframe[原电路]{单刀双掷开关在 $t < 0$ 接右端，$t = 0$ 拨向左端将 $2\ \text{A}$ 源断开。}
+\begin{circuitikz}
+\useasboundingbox (-1.8,-0.65) rectangle (6.2,3.35);
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,1.5) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw[-{Stealth[length=4pt]}] (0.35,2.55) arc[start angle=40, end angle=140, radius=0.45] node[above, pos=0.5, yshift=1pt] {$t=0$};
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (SB) -- (2,2.2) to[R, l_={$2\,\Omega$}, i>_=$i$, *-*] (2,0) -- (0,0);
+\draw (2,2.2) to[R, l={$2\,\Omega$}] (4,2.2) to[L, l={$2\,\mathrm{H}$}, i>^=$i_L$] (4,0) -- (2,0);
+\end{circuitikz}
+
+\stepframe[$t < 0$ 稳态]{开关接右端、电感短路，$2\ \text{A}$ 在两支 $2\,\Omega$ 上平分，得 $i_L(0) = 1\ \text{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.8,-0.65) rectangle (6.2,3.35);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.65,0.2) rectangle (5.85,2.0);
+\end{scope}
+\draw[ngray!35] (-0.5,2.2) node[ocirc] (SA) {} -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,1.5) node[ocirc] (P) {};
+\draw (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw (SB) -- (2,2.2) to[R, l_={$2\,\Omega$}, i>_={$1\,\mathrm{A}$}, *-*] (2,0) -- (0,0);
+\draw (2,2.2) to[R, l={$2\,\Omega$}] (4,2.2);
+\draw[nblue, very thick] (4,2.2) to[short, i>^={\scriptsize$i_L(0)=1\,\mathrm{A}$}] (4,0);
+\draw (4,0) -- (2,0);
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值]{开关拨左断开 $2\ \text{A}$ 源，电感换成向下 $1\ \text{A}$ 电流源，电流反向经中间 $2\,\Omega$ 流回，故 $i(0^+) = -1\ \text{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.8,-0.65) rectangle (6.2,3.35);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.45,0.18) rectangle (5.2,2.02);
+\end{scope}
+\draw[ngray!35] (0,0) to[I, l={$2\,\mathrm{A}$}] (0,1.5) node[ocirc] (P) {};
+\draw[ngray!35] (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[ngray!35, thick] (P) -- (SA);
+\draw[ngray!35] (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0) -- (2,0);
+\draw[ngray!35] (SB) -- (2,2.2);
+\draw (2,2.2) to[R, l_={$2\,\Omega$}, i>_={\scriptsize\color{norange}$i(0^+)=-1\,\mathrm{A}$}] (2,0);
+\draw (2,2.2) to[R, l={$2\,\Omega$}] (4,2.2);
+\draw[norange, thick] (4,2.2) to[I, l={$1\,\mathrm{A}$}] (4,0);
+\draw (4,0) -- (2,0);
+\end{circuitikz}
+
+\stepframe[$t \to \infty$ 终值]{开关在左、电感短路；右侧回路无独立源，电流全部衰减至 $i(\infty) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.8,-0.65) rectangle (6.2,3.35);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.65,0.2) rectangle (5.15,2.0);
+\end{scope}
+\draw[ngray!35] (0,0) to[I, l={$2\,\mathrm{A}$}] (0,1.5) node[ocirc] (P) {};
+\draw[ngray!35] (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[ngray!35, thick] (P) -- (SA);
+\draw[ngray!35] (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0) -- (2,0);
+\draw[ngray!35] (SB) -- (2,2.2);
+\draw (2,2.2) to[R, l_={$2\,\Omega$}, i>_={\scriptsize\color{ngreen}$i(\infty)=0$}] (2,0);
+\draw (2,2.2) to[R, l={$2\,\Omega$}] (4,2.2);
+\draw[ngreen, very thick] (4,2.2) -- (4,0);
+\node[right, ngreen, font=\scriptsize] at (4.1,1.1) {short};
+\draw (4,0) -- (2,0);
+\end{circuitikz}
+
+\stepframe[求 $\Rth$]{移去电感，从端口看入两只 $2\,\Omega$ 串联，得 $\Rth = 2 + 2 = 4\,\Omega$。}
+\begin{circuitikz}
+\useasboundingbox (-1.8,-0.65) rectangle (6.2,3.35);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.65,0.38) rectangle (5.85,1.82);
+\end{scope}
+\draw[ngray!35] (0,0) to[I, l={$2\,\mathrm{A}$}] (0,1.5) node[ocirc] (P) {};
+\draw[ngray!35] (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[ngray!35, thick] (P) -- (SA);
+\draw[ngray!35] (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0) -- (2,0);
+\draw[ngray!35] (SB) -- (2,2.2);
+\draw (2,2.2) to[R, l_={$2\,\Omega$}] (2,0);
+\draw (2,2.2) to[R, l={$2\,\Omega$}] (4,2.2);
+\draw[nblue, thick] (4,2.2) to[short, -o] (4,1.6);
+\draw[nblue, thick] (4,0) to[short, -o] (4,0.6);
+\draw[<->, nblue, thick] (4,0.72) -- (4,1.48);
+\node[right, nblue, font=\scriptsize] at (4.12,1.1) {$\Rth = 4\,\Omega$};
+\draw (4,0) -- (2,0);
+\end{circuitikz}
+\end{circuitsteps}
+
+$t < 0$ 时电感短路，2 A 在两条并联的 $2\ohm$ 支路上平分，得 $i_L(0) = 1$ A、$i(0) = 1$ A。
+$t = 0^+$ 时，电流源已与右回路断开，电感等效为向下 1 A 的电流源，这 1 A 经地只能从中间 $2\ohm$ 向上流回，故 $i(0^+) = -1$ A。
+$t \to \infty$ 时右回路无独立源，$i(\infty) = 0$。从电感两端看入两只 $2\ohm$ 串联，$\Rth = 4\ohm$，$\tau = 2/4 = 0.5$ s。
+
+代入一阶公式：
+\begin{equation*}
+i(t) = \begin{cases} 1\ \text{A}, & t < 0 \\ 0 + (-1 - 0)e^{-2t} = -e^{-2t}\ \text{A}, & t > 0 \end{cases}
+\end{equation*}
+电感电流 $i_L = e^{-2t}$ A（$t > 0$）在 $t = 0$ 处连续，而电阻电流 $i$ 从 $+1$ A 跳到 $-1$ A。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=-1, xmax=3.2, ymin=-1.3, ymax=1.5, xtick={-0.5,1,2,3}, ytick={-1}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[norange, very thick] coordinates {(-1,1) (0,1)};
+\addlegendentry{$i$}
+\addplot[nblue, very thick, dashed] coordinates {(-1,1.04) (0,1.04)};
+\addlegendentry{$i_L$}
+\addplot[norange, very thick, domain=0:3, forget plot] {-exp(-2*x)};
+\addplot[nblue, very thick, dashed, domain=0:3, forget plot] {exp(-2*x)};
+\addplot[ngray, dashed, thin, forget plot] coordinates {(0,1) (0,-1)};
+\node[font=\small, above] at (axis cs:-0.5,1.04) {$1$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$i = 1$ A（$t < 0$），$i = -e^{-2t}$ A（$t > 0$）。
+\end{answer}
+\end{example}
+
+\begin{warn}[只有 $v_C$ 和 $i_L$ 不跳，$x(0^+)$ 不能照抄]
+上例中 $i(0) = 1$ A，但 $i(0^+) = -1$ A。只有电容电压 $v_C$ 和电感电流 $i_L$ 在开关时刻连续；其余量（电容电流、电感电压、电阻电压电流、节点电压）都必须在 $t = 0^+$ 等效电路里重新求。$t < 0$ 时求出的 $i(0)$ 只用于写 $t < 0$ 段，不能当作 $i(0^+)$。
+\end{warn}
+
+\begin{deeper}[什么时候不能用这个公式]
+\begin{itemize}
+\item 开关以后的输入不是常数（指数、斜坡、正弦）：$x(\infty)$ 不是常数。这时用第 \ref{sec:first-step-impulse} 节的冲激响应做卷积，或者用第 8 章的方法。
+\item 有两个不能合并的储能元件互相影响：那是二阶电路（第 8 章）。如果两个储能元件被一个理想电源隔开，互不影响，就可以各算各的。
+\item 算出来 $\Rth < 0$（带受控源的电路可能这样）：$\tau < 0$，指数越来越大，$x(\infty)$ 永远到不了。Davis 7.7 指出，公式本身仍然成立，只要求 $t < 0$ 的电路是稳定的。
+\end{itemize}
+\end{deeper}
+
+\section[多次开关和脉冲]{开关不止一次：分段用公式}\label{sec:first-switching}
+
+开关在 $t = 0$ 动作以后，可能在 $t_1$ 又动作一次；或者输入是一个脉冲，先打开再关上。
+做法是把时间轴切成几段，每一段都是一个“开关刚动作”的问题。关键是：\hot{下一段的初值用上一段在 $t_1$ 时刻的实际值。}
+
+\begin{recipe}[多次开关]
+\begin{enumerate}
+\item 按开关时刻把时间轴切成几段：$(0, t_1)$、$(t_1, t_2)$、……
+\item 第一段用第 \ref{sec:first-recipe} 节的五步。
+\item 用第一段的公式算出 $t_1$ 时刻 $v_C$ 或 $i_L$ 的实际值，作为下一段的初值。
+\item 下一段画新的电路，重新求 $x(\infty)$ 和 $\tau$，公式里的 $t$ 换成 $t - t_1$：$x(t) = x(\infty) + [x(t_1^+) - x(\infty)]e^{-(t - t_1)/\tau}$。
+\item 重复到最后一段。画图检查 $v_C$ 或 $i_L$ 在每个开关时刻都连续。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[Davis 7.1-13：脉冲输入的 RC 电路]\label{ex:first-pulse}
+$2\ohm$ 和 2 F 串联，电容原来不带电。输入 $v_s(t) = 10\,[u(t) - u(t - 4)]$ V：10 V 的脉冲，宽度正好是一个 $\tau = 4$ s。求 $v(t)$ 和 $i(t)$，并画图。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_s(t)$] (0,2.4) to[R, l=$2\,\Omega$, i>^=$i$] (2.6,2.4) to[C, l=$2\,\mathrm{F}$, v_=$v$] (2.6,0) -- (0,0);
+\end{circuitikz}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-1, xmax=9, ymin=0, ymax=12.5, xtick={4,8}, ytick={10}, xlabel={$t$}, ylabel={$v_s$ (V)}]
+\addplot[nblue, very thick] coordinates {(-1,0) (0,0) (0,10) (4,10) (4,0) (8.8,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+第 1 步：两段，$(0, 4)$ 和 $t > 4$。
+
+第 2 步，第一段：电源是 10 V（下面左图）。$v(0^+) = v(0) = 0$；$v(\infty) = 10$ V（电容开路，电阻上没有压降）；电源短路后从电容看进去只有 $2\ohm$，$\tau = 2 \times 2 = 4$ s。
+\[ v = 10\big(1 - e^{-t/4}\big)\ \text{V}, \qquad i = \frac{10 - v}{2} = 5e^{-t/4}\ \text{A}, \qquad 0 < t < 4 . \]
+
+第 3 步：$v(4) = 10(1 - e^{-1}) = 6.32$ V。这时电流是 $i(4^-) = (10 - 6.32)/2 = 1.84$ A。
+
+第 4 步，第二段：电源是 0 V，相当于一根导线（下面右图）。初值 $v(4^+) = 6.32$ V，终值 $v(\infty) = 0$，$\tau$ 还是 4 s：
+\[ v = 6.32\,e^{-(t-4)/4}\ \text{V}, \qquad i = \frac{0 - v}{2} = -3.16\,e^{-(t-4)/4}\ \text{A}, \qquad t > 4 . \]
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) to[V, invert, l=$10\,\mathrm{V}$] (0,2.4) to[R, l=$2\,\Omega$, i>^=$i$] (2.6,2.4) to[C, l=$2\,\mathrm{F}$, v_=$v$] (2.6,0) -- (0,0);
+\end{circuitikz}
+
+$0 < t < 4$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) to[short] (0,2.4) to[R, l=$2\,\Omega$, i>^=$i$] (2.6,2.4) to[C, l=$2\,\mathrm{F}$, v_=$v$] (2.6,0) -- (0,0);
+\end{circuitikz}
+
+$t > 4$：电源为 0，换成导线
+\end{minipage}
+\end{sidebyside}
+\end{center}
+第 5 步：$v$ 在 $t = 4$ 连续（两边都是 6.32 V）\checkmark。电流从 $+1.84$ A 跳到 $-3.16$ A：电源一撤，电容开始通过电阻反向放电。
+$t = 8$ s 时 $v = 6.32\,e^{-1} = 2.33$ V。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=4.4cm, xmin=-1, xmax=12.5, ymin=-4.2, ymax=8, xtick={4,8,12}, xticklabel style={anchor=north west, inner sep=1pt}, ytick={-3.16,1.84,5,6.32}, yticklabels={$-3.16$,$1.84$,$5$,$6.32$}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[norange, very thick, domain=0:4] {10*(1 - exp(-x/4))};
+\addlegendentry{$v$ (V)}
+\addplot[nblue, very thick, domain=0:4] {5*exp(-x/4)};
+\addlegendentry{$i$ (A)}
+\addplot[norange, very thick, domain=4:12, forget plot] {6.321*exp(-(x-4)/4)};
+\addplot[nblue, very thick, domain=4:12, forget plot] {-3.161*exp(-(x-4)/4)};
+\addplot[nblue, very thick, forget plot] coordinates {(-1,0) (0,0) (0,5)};
+\addplot[norange, very thick, forget plot] coordinates {(-1,0.05) (0,0.05)};
+\addplot[nblue, dashed, thin, forget plot] coordinates {(4,1.84) (4,-3.16)};
+\addplot[ngray, dotted, thin, forget plot] coordinates {(4,0) (4,6.32)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+用第 6 章核对：输入是 $10u(t) - 10u(t-4)$，所以输出是阶跃响应减去晚 4 秒的阶跃响应。阶跃响应 $s(t) = 10(1 - e^{-t/4})u(t)$，于是
+$v(8) = s(8) - s(4) = 10(1 - e^{-2}) - 10(1 - e^{-1}) = 10(e^{-1} - e^{-2}) = 2.33$ V \checkmark。
+\end{solution}
+\begin{answer}
+$v = 10(1 - e^{-t/4})$，$i = 5e^{-t/4}$（$0 < t < 4$）；$v = 6.32e^{-(t-4)/4}$ V，$i = -3.16e^{-(t-4)/4}$ A（$t > 4$）。
+\end{answer}
+\end{example}
+
+\begin{warn}[下一段的起点是实际值，不是上一段的终值]
+第二段的初值是 $v(4) = 6.32$ V。如果误用第一段的终值 10 V，会得到 $v(8) = 10e^{-1} = 3.68$ V，错了。
+第一段只走了一个 $\tau$，离 10 V 还远。只有当一段持续了 $5\tau$ 以上，才可以近似用终值当下一段的起点。
+\end{warn}
+
+\section[阶跃和冲激响应]{阶跃响应和冲激响应}\label{sec:first-step-impulse}
+
+第 6 章说过：一个 LTI 系统由它的冲激响应 $h(t)$ 决定，任何输入的输出都是 $h * x$。一阶电路正好给出最简单的 $h(t)$。
+
+\paragraph{定义。}
+所有电容、电感从 0 开始（zero state）。输入是 $u(t)$ 时的输出叫 \term{step response}（阶跃响应），记作 $s(t)$。输入是 $\delta(t)$ 时的输出叫 \term{impulse response}（冲激响应），记作 $h(t)$。
+
+\paragraph{两者的关系。}
+$\delta(t)$ 是 $u(t)$ 的导数。系统是 LTI，输入求导，输出也求导，所以
+\[ h(t) = \frac{\dd s}{\dd t}, \qquad s(t) = \int_{-\infty}^{t} h(\lambda)\,\dd\lambda . \]
+第二个式子就是第 6 章的“阶跃响应是冲激响应的 running integral”。
+
+\paragraph{求导时注意跳变。}
+$s(t)$ 写成 $f(t)\,u(t)$ 的形式。乘积求导：
+\[ \frac{\dd}{\dd t}\big[f(t)\,u(t)\big] = f'(t)\,u(t) + f(0)\,\delta(t) . \]
+第二项来自 $u(t)$ 在 0 处的跳变：$s$ 从 0 跳到 $f(0) = s(0^+)$，导数里就有一个面积为 $s(0^+)$ 的冲激。
+例：$s = e^{-t/2}u(t)$，$h = -\tfrac12 e^{-t/2}u(t) + \delta(t)$。
+
+\begin{recipe}[求一阶电路的 $s(t)$ 和 $h(t)$]
+\begin{enumerate}
+\item 所有初值设为 0，输入换成 $u(t)$（一个在 $t = 0$ 接上的 1 V 或 1 A 的源）。
+\item 用第 \ref{sec:first-recipe} 节的三个数写出 $s(t) = \big\{s(\infty) + [s(0^+) - s(\infty)]e^{-t/\tau}\big\}\,u(t)$。
+\item $h = \dd s/\dd t$：指数部分求导，再加上 $s(0^+)\,\delta(t)$（只有 $s$ 在 0 处跳时才有）。
+\item 别的输入：$y = h * x$（第 6 章）。分段常数的输入，也可以直接把平移过的 $s$ 加起来。
+\item 检查：$h$ 下的总面积（冲激算它的面积）等于 $s(\infty)$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[RL 电路的阶跃、冲激响应和指数输入]\label{ex:first-rl-response}
+电压源 $v_s$、$4\ohm$ 和 2 H 的电感串联，输出是回路电流 $i$。求 $s(t)$、$h(t)$，再求 $v_s = 3e^{-t}u(t)$ V 时的 $i(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_s$] (0,2.4) to[R, l=$4\,\Omega$, i>^=$i$] (2.6,2.4) to[L, l=$2\,\mathrm{H}$] (2.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$i_L(0) = 0$，$v_s = u(t)$，即 1 V。
+
+第 2 步：电感电流不跳，$s(0^+) = 0$。直流时电感短路，$s(\infty) = 1/4$ A。电源短路后从电感看进去是 $4\ohm$，$\tau = 2/4 = 0.5$ s。
+\[ s(t) = \tfrac14\big(1 - e^{-2t}\big)\,u(t)\ \text{A}. \]
+
+第 3 步：$s(0^+) = 0$，没有冲激项。
+\[ h(t) = \frac{\dd s}{\dd t} = \tfrac14 \times 2e^{-2t}\,u(t) = \tfrac12\,e^{-2t}\,u(t)\ \text{A}. \]
+$h(0^+) = \tfrac12 = 1/L$：一个 1 V·s 的冲激电压一瞬间给电感加上 flux linkage $\lambda = 1$，所以电流一下子变成 $\lambda/L = 0.5$ A，然后按 $\tau = 0.5$ s 衰减。
+
+第 4 步：$i = h * v_s = \tfrac12 e^{-2t}u(t) * 3e^{-t}u(t)$。用第 6 章卷积表 $e^{-at}u * e^{-bt}u = \frac{e^{-at} - e^{-bt}}{b - a}u$（$a = 1$，$b = 2$）：
+\[ i(t) = \tfrac12 \times 3 \times \frac{e^{-t} - e^{-2t}}{2 - 1}\,u(t) = 1.5\,\big(e^{-t} - e^{-2t}\big)\,u(t)\ \text{A}. \]
+核对微分方程：KVL 给出 $2\frac{\dd i}{\dd t} + 4i = 3e^{-t}$。代入：$2 \times 1.5(-e^{-t} + 2e^{-2t}) + 6(e^{-t} - e^{-2t}) = 3e^{-t}$ \checkmark。
+电流在 $e^{-t} = 2e^{-2t}$ 即 $t = \ln 2 = 0.69$ s 时最大，$1.5 \times (0.5 - 0.25) = 0.375$ A。
+
+第 5 步：$h$ 的面积 $\int_0^\infty \tfrac12 e^{-2t}\,\dd t = \tfrac14 = s(\infty)$ \checkmark。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.8cm, xmin=-0.4, xmax=3.2, ymin=0, ymax=0.62, xtick={0.5,1,2,3}, ytick={0.25,0.5}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick, domain=0:3] {0.25*(1 - exp(-2*x))};
+\addlegendentry{$s(t)$}
+\addplot[norange, very thick, domain=0:3] {0.5*exp(-2*x)};
+\addlegendentry{$h(t)$}
+\end{axis}
+\end{tikzpicture}
+
+$s$ 和 $h$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.8cm, xmin=-0.4, xmax=5.2, ymin=0, ymax=0.48, xtick={0.69,2,4}, xticklabels={$\ln 2$,$2$,$4$}, ytick={0.375}, yticklabels={$0.375$}, xlabel={$t$}, ylabel={$i$ (A)}]
+\addplot[norange, very thick, domain=0:5] {1.5*(exp(-x) - exp(-2*x))};
+\addplot[ngray, dotted, thin] coordinates {(0.693,0) (0.693,0.375) (0,0.375)};
+\end{axis}
+\end{tikzpicture}
+
+$v_s = 3e^{-t}u(t)$ 时的 $i$
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\end{solution}
+\begin{answer}
+$s = \tfrac14(1 - e^{-2t})u$，$h = \tfrac12 e^{-2t}u$，$i = 1.5(e^{-t} - e^{-2t})u$ A。
+\end{answer}
+\end{example}
+
+\begin{example}[输出取在电阻上：$h$ 里有冲激]\label{ex:first-rc-highpass}
+电压源 $v_s$、1 F 的电容和 $2\ohm$ 的电阻串联，输出是电阻电压 $v_R$。求 $s(t)$ 和 $h(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_s$] (0,2.4) to[C, l=$1\,\mathrm{F}$] (2.6,2.4) to[R, l=$2\,\Omega$, v_=$v_R$] (2.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：电容不带电，$v_s = u(t)$。
+
+第 2 步：$t = 0^+$，电容是 0 V 的电压源，也就是一根导线，1 V 全部加在电阻上：$s(0^+) = 1$。
+$t \to \infty$，电容开路，没有电流：$s(\infty) = 0$。电源短路，从电容看进去是 $2\ohm$，$\tau = 2$ s。
+\[ s(t) = e^{-t/2}\,u(t)\ \text{V}. \]
+
+第 3 步：$s$ 在 0 处从 0 跳到 1，所以有冲激项 $1 \cdot \delta(t)$：
+\[ h(t) = \delta(t) - \tfrac12\,e^{-t/2}\,u(t)\ \text{V}. \]
+意思是：一个 1 V·s 的冲激电压一瞬间全部落在电阻上（电容来不及充电），产生冲激电流，给电容充进 $\tfrac12$ C，电容电压变成 $\tfrac12$ V。之后电容通过电阻放电，$v_R$ 是负的。
+
+第 5 步：面积 $1 - \tfrac12 \times 2 = 0 = s(\infty)$ \checkmark。直流过不去，所以总面积是 0。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=-0.6, xmax=6.4, ymin=-0.7, ymax=1.35, xtick={2,4,6}, ytick={-0.5,1}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick, domain=0:6] {exp(-x/2)};
+\addlegendentry{$s(t)$}
+\addplot[norange, very thick, domain=0:6] {-0.5*exp(-x/2)};
+\addlegendentry{$h(t)$}
+\addplot[nblue, very thick, forget plot] coordinates {(-0.6,0) (0,0) (0,1)};
+\draw[norange, very thick, -{Stealth[length=5pt]}] (axis cs:0.06,0) -- (axis cs:0.06,1.2) node[right, font=\scriptsize] {$\delta(t)$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$s = e^{-t/2}u(t)$，$h = \delta(t) - \tfrac12 e^{-t/2}u(t)$。
+\end{answer}
+\end{example}
+
+\begin{warn}[$s$ 在 0 处跳，$h$ 里就有 $\delta$]
+求导时只对 $e^{-t/2}$ 求导、忘了 $u(t)$ 的跳变，会把上例的 $h$ 写成 $-\tfrac12 e^{-t/2}u(t)$。用第 5 步一查就知道错了：面积是 $-1$，不等于 $s(\infty) = 0$。
+输出是电容电压或电感电流时 $s(0^+) = 0$，不会有冲激；输出是电阻电压、电容电流、电感电压时要小心。
+\end{warn}
+
+\section[op amp 积分器和微分器]{op amp 积分器和微分器}\label{sec:first-opamp}
+
+第 4 章最后一节（选读）预告了这两个电路。现在有了电容的元件方程，可以完整地分析它们。
+
+\paragraph{积分器。}
+反相放大器的反馈电阻换成电容 $C$（例 \ref{ex:first-integrator} 的左图）。负反馈让 $v_- = 0$。
+输入电流 $v_{in}/R$ 不能流进 op amp，只能流过电容。电容两端电压是 $v_- - v_o = -v_o$，所以
+\[ \frac{v_{in}}{R} = C\,\frac{\dd(-v_o)}{\dd t} \quad\Longrightarrow\quad v_o(t) = v_o(0) - \frac{1}{RC}\int_0^t v_{in}\,\dd t' . \]
+用 $p$ 写：$v_o = -\frac{1}{RCp}\,v_{in}$，也就是反馈阻抗除以输入阻抗再加负号。
+例：$R = 10\kohm$，$C = 1\ \mu$F，$RC = 10$ ms。输入 2 V 不变时，输出的斜率是 $-2/0.01 = -200$ V/s，即 $-0.2$ V/ms。
+
+\paragraph{微分器。}
+把 $R$ 和 $C$ 对调：输入经过电容，反馈是电阻。电容电流 $C\,\dd v_{in}/\dd t$ 全部流过 $R$，
+\[ v_o = -RC\,\frac{\dd v_{in}}{\dd t} . \]
+例：$RC = 1$ ms，输入是每毫秒上升 5 V 的斜坡，输出是 $-1\ \text{ms} \times 5\ \text{V/ms} = -5$ V 的常数。
+
+\begin{recipe}[积分器的输出波形]
+\begin{enumerate}
+\item 求 $RC$。
+\item 把 $v_{in}$ 分成常数段。每一段里 $v_o$ 是直线，斜率是 $-v_{in}/(RC)$。
+\item 每一段从上一段终点的值出发（和第 \ref{sec:first-capacitor} 节的 recipe 一样）。
+\item 检查：$|v_o|$ 不能超过 op amp 的电源电压，否则输出饱和（第 4 章）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[方波进积分器，再进微分器]\label{ex:first-integrator}
+积分器 $R = 10\kohm$、$C = 1\ \mu$F，$v_o(0) = 0$。输入是方波：$0 < t < 5$ ms 时 $+2$ V，$5 < t < 10$ ms 时 $-2$ V，以后每 10 ms 重复。电源 $\pm 15$ V。
+(a) 画出积分器的输出 $v_o$。(b) 把 $v_o$ 接到 $RC = 1$ ms 的微分器上，求微分器的输出 $v_2$。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.5,0) coordinate (m) to[R, l_=$R$] ++(-2,0) to[short, -o] ++(-0.3,0) node[left]{$v_{in}$};
+\draw (m) -- ++(0,1.3) coordinate (t) to[C, l=$C$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.6,0) node[right]{$v_o$};
+\draw (m) node[circ]{};
+\end{circuitikz}
+
+积分器
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.5,0) coordinate (m) to[C, l_=$C_d$] ++(-2,0) to[short, -o] ++(-0.3,0) node[left]{$v_o$};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$R_d$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.6,0) node[right]{$v_2$};
+\draw (m) node[circ]{};
+\end{circuitikz}
+
+微分器
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+(a) 第 1 步：$RC = 10^4 \times 10^{-6} = 10$ ms。
+
+第 2 步：输入 $+2$ V 时斜率 $-2/10 = -0.2$ V/ms；输入 $-2$ V 时斜率 $+0.2$ V/ms。
+
+第 3 步：$0 < t < 5$ ms，从 0 出发，降到 $-0.2 \times 5 = -1$ V。$5 < t < 10$ ms，从 $-1$ V 出发，升回 0。之后重复。
+$v_o$ 是在 0 和 $-1$ V 之间来回的三角波。
+
+第 4 步：$|v_o| \le 1$ V，远小于 15 V，不饱和 \checkmark。
+
+(b) 微分器输出 $v_2 = -R_dC_d \times$（$v_o$ 的斜率）。$0 < t < 5$ ms 时斜率 $-0.2$ V/ms，$v_2 = -1 \times (-0.2) = +0.2$ V；$5 < t < 10$ ms 时 $v_2 = -0.2$ V。
+三角波又变回方波，大小是输入的 $\frac{R_dC_d}{RC} = 0.1$ 倍。两个负号相消，所以和 $v_{in}$ 同号。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-2, xmax=21, ymin=-2.8, ymax=2.8, xtick={5,10,20}, ytick={-2,2}, xticklabel style={anchor=north west, inner sep=1pt}, xlabel={$t$}, title={$v_{in}$ (V)}, title style={font=\scriptsize}]
+\addplot[nblue, very thick] coordinates {(-2,0) (0,0) (0,2) (5,2) (5,-2) (10,-2) (10,2) (15,2) (15,-2) (20,-2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-2, xmax=21, ymin=-1.4, ymax=0.6, xtick={5,10,20}, ytick={-1}, xlabel={$t$}, title={$v_o$ (V)}, title style={font=\scriptsize}, xticklabel style={anchor=south, yshift=2pt}]
+\addplot[norange, very thick] coordinates {(-2,0) (0,0) (5,-1) (10,0) (15,-1) (20,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-2, xmax=21, ymin=-0.3, ymax=0.3, xtick={5,10,20}, ytick={-0.2,0.2}, xticklabel style={anchor=north west, inner sep=1pt}, xlabel={$t$}, title={$v_2$ (V)}, title style={font=\scriptsize}]
+\addplot[npurple, very thick] coordinates {(-2,0) (0,0) (0,0.2) (5,0.2) (5,-0.2) (10,-0.2) (10,0.2) (15,0.2) (15,-0.2) (20,-0.2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+（横轴单位 ms。）
+\end{solution}
+\begin{answer}
+(a) 0 和 $-1$ V 之间的三角波，斜率 $\mp 0.2$ V/ms。(b) $\pm 0.2$ V 的方波，和 $v_{in}$ 同相。
+\end{answer}
+\end{example}
+
+\paragraph{实际电路的两个问题。}
+\begin{itemize}
+\item \textbf{积分器会漂。}输入里只要有一点直流偏差，比如 1 mV，积分器就会把它一直积下去：$RC = 10$ ms 时每秒漂 0.1 V，几分钟后就饱和了。
+常用的办法是在电容两端并一个大电阻 $R_f$。这样电路变成一阶电路：$v_o(0^+) = 0$（电容电压不跳），$v_o(\infty) = -\frac{R_f}{R}v_{in}$（电容开路，变回反相放大器），$\tau = R_f C$。
+例：$R_f = 100\kohm$，$\tau = 0.1$ s，输入 2 V 阶跃时 $v_o = -20\big(1 - e^{-t/0.1}\big)$ V。$t = 5$ ms 时 $v_o = -0.975$ V，和理想积分器的 $-1$ V 很接近；它的初始斜率也正好是 $-20/0.1 = -0.2$ V/ms。
+所以\hot{只要时间比 $R_f C$ 短得多，它就是一个好的积分器。}
+\item \textbf{微分器放大突变和噪声。}输入里的阶跃求导以后是冲激，输出会冲到饱和；高频噪声的斜率很大，也被放大。实际电路常在电容前串一个小电阻来限制。
+\end{itemize}
+
+\section[时域里的滤波]{时域里看 lowpass 和 highpass}\label{sec:first-filters}
+\optionalsection
+
+把一个 RC 串联电路接到输入 $v_s$ 上，可以从两处取输出：电容电压 $v_C$，或者电阻电压 $v_R = v_s - v_C$。
+\begin{itemize}
+\item $v_C$ 不能跳，只能用 $\tau$ 这么长的时间慢慢跟上输入。输入变得比 $\tau$ 慢，它跟得上；变得比 $\tau$ 快，它跟不上，只留下平均值。所以 $v_C$ 让慢变化通过，叫 \term{lowpass}（低通）。
+\item $v_R = v_s - v_C$ 正好相反：输入一跳，$v_R$ 跟着跳；输入不变时，$v_R$ 衰减到 0。直流过不去，只让快变化通过，叫 \term{highpass}（高通）。上一节例 \ref{ex:first-rc-highpass} 的 $h$ 里有冲激，就是这个原因。
+\end{itemize}
+
+\paragraph{方波输入。}
+输入是在 0 和 1 V 之间跳的方波，周期 $T$，一半时间是 1 V。接了很久以后，$v_C$ 每个周期重复同一个形状：在 1 V 那半周从最低值 $V_{\min}$ 升到 $V_{\max}$，在 0 V 那半周再降回 $V_{\min}$。
+记 $a = e^{-T/(2\tau)}$（半个周期的衰减倍数）。两个半周各用一次第 \ref{sec:first-recipe} 节的公式：
+\[ V_{\max} = 1 + (V_{\min} - 1)\,a, \qquad V_{\min} = V_{\max}\,a \quad\Longrightarrow\quad V_{\max} = \frac{1}{1 + a}, \quad V_{\min} = \frac{a}{1 + a} . \]
+例：$\tau = T/10$，$a = e^{-5} = 0.0067$，$V_{\max} = 0.993$ V，$V_{\min} = 0.007$ V，$v_C$ 几乎就是方波。
+$\tau = 2T$，$a = e^{-1/4} = 0.779$，$V_{\max} = 0.562$ V，$V_{\min} = 0.438$ V，$v_C$ 只在平均值 0.5 V 附近小幅波动。
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=0, xmax=2.1, ymin=-1.15, ymax=1.75, xtick={0.5,1,1.5,2}, xticklabels={,$T$,,$2T$}, ytick={-1,0.5,1}, xlabel={$t$}, title={$\tau = T/10$}, title style={font=\scriptsize}, xticklabel style={anchor=north west, inner sep=1pt}]
+\addplot[ngray, thin] coordinates {(0,1) (0.5,1) (0.5,0) (1,0) (1,1) (1.5,1) (1.5,0) (2,0)};
+\addplot[nblue, very thick, domain=0:0.5] {1 - 0.9933*exp(-x/0.1)};
+\addplot[nblue, very thick, domain=0.5:1] {0.9933*exp(-(x-0.5)/0.1)};
+\addplot[nblue, very thick, domain=1:1.5] {1 - 0.9933*exp(-(x-1)/0.1)};
+\addplot[nblue, very thick, domain=1.5:2] {0.9933*exp(-(x-1.5)/0.1)};
+\addplot[norange, very thick, domain=0:0.5] {0.9933*exp(-x/0.1)};
+\addplot[norange, very thick, domain=0.5:1] {-0.9933*exp(-(x-0.5)/0.1)};
+\addplot[norange, very thick, domain=1:1.5] {0.9933*exp(-(x-1)/0.1)};
+\addplot[norange, very thick, domain=1.5:2] {-0.9933*exp(-(x-1.5)/0.1)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=0, xmax=2.1, ymin=-1.15, ymax=1.75, xtick={0.5,1,1.5,2}, xticklabels={,$T$,,$2T$}, ytick={-1,0.5,1}, xlabel={$t$}, title={$\tau = 2T$}, title style={font=\scriptsize}, xticklabel style={anchor=north west, inner sep=1pt}, legend style={font=\scriptsize, at={(0.55,0.99)}, anchor=north, fill=white, draw=none, legend columns=3}]
+\addplot[ngray, thin] coordinates {(0,1) (0.5,1) (0.5,0) (1,0) (1,1) (1.5,1) (1.5,0) (2,0)};
+\addlegendentry{$v_s$}
+\addplot[nblue, very thick, domain=0:0.5] {1 - 0.5622*exp(-x/2)};
+\addlegendentry{$v_C$}
+\addplot[norange, very thick, domain=0:0.5] {0.5622*exp(-x/2)};
+\addlegendentry{$v_R$}
+\addplot[nblue, very thick, domain=0.5:1, forget plot] {0.5622*exp(-(x-0.5)/2)};
+\addplot[nblue, very thick, domain=1:1.5, forget plot] {1 - 0.5622*exp(-(x-1)/2)};
+\addplot[nblue, very thick, domain=1.5:2, forget plot] {0.5622*exp(-(x-1.5)/2)};
+\addplot[norange, very thick, domain=0.5:1, forget plot] {-0.5622*exp(-(x-0.5)/2)};
+\addplot[norange, very thick, domain=1:1.5, forget plot] {0.5622*exp(-(x-1)/2)};
+\addplot[norange, very thick, domain=1.5:2, forget plot] {-0.5622*exp(-(x-1.5)/2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\caption{方波（灰）接到 RC 电路上，周期稳态下的电容电压 $v_C$（蓝，lowpass）和电阻电压 $v_R = v_s - v_C$（橙，highpass）。左：$\tau$ 比周期短得多，$v_C$ 跟得上，$v_R$ 只剩下边沿处的尖峰。右：$\tau$ 比周期长，$v_C$ 只剩平均值附近的小波动，$v_R$ 是去掉平均值以后的方波。}\label{fig:first-square}
+\end{figure}
+
+\paragraph{和频率的联系。}
+“比 $\tau$ 慢”和“比 $\tau$ 快”可以换成角频率来说：$\omega \ll 1/\tau$ 的正弦分量通过 lowpass，$\omega \gg 1/\tau$ 的分量通过 highpass。
+分界的 $\omega_c = 1/\tau$ 叫 cutoff frequency。例：$\tau = 1$ ms，$\omega_c = 1000$ rad/s。第 10 章用 phasor 把这句话变成准确的公式。
+本章练习 \ref{prob:first-pset6-buck} 的 DC-DC 变换器，就是用这种周期稳态的算法。
+
+\section[练习]{本章练习}\label{sec:first-practice}
+
+\begin{problem}[PSet 4 P2：两个开关先后合上]\label{prob:first-pset4-seq}
+两个开关在 $t < 0$ 时都断开，电感电流 $i(0) = 0$。第一个开关在 $t_1 = 0$ 合上，第二个在 $t_2 = \ln 5$ s 合上。
+(a) 求所有 $t \ge 0$ 的电感电流 $i(t)$（向下为正）。(b) 画出 $i(t)$，标出两段的终值和 time constant。(c) 电感电压 $v_L$ 在 $t_2$ 处跳不跳？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l={$V_1 = 4\,\mathrm{V}$}] (0,2.4) to[cspst, l={$t_1 = 0$}] (1.6,2.4) to[R, l={$R_1 = 2\,\Omega$}] (3.6,2.4) to[L, l_=$2\,\mathrm{H}$, i>^=$i$, *-*] (3.6,0);
+\draw (3.6,2.4) to[cspst, l={$t_2 = \ln 5$}] (5.6,2.4) to[R, l={$R_2 = 2\,\Omega$}, *-*] (5.6,0);
+\draw (5.6,2.4) -- (8.2,2.4) to[I, l={$I_1 = 1\,\mathrm{A}$}] (8.2,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}
+用第 \ref{sec:first-switching} 节的 recipe。选 $t_2 = \ln 5$ 是为了让 $e^{-t_2} = 1/5$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[两次开关分段三数法步骤]
+\stepframe[原电路]{$t < 0$ 时两开关均断开，电感电流 $i(0^-) = 0$；先标出关键节点 $a$、$b$ 与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\draw (0,0) to[V, invert, l={$V_1 = 4\,\mathrm{V}$}] (0,2.4) to[cspst, l={$t_1 = 0$}] (1.8,2.4) to[R, l={$R_1 = 2\,\Omega$}] (3.8,2.4) to[L, l_={$2\,\mathrm{H}$}, i>^=$i$] (3.8,0);
+\draw (3.8,2.4) to[cspst, l={$t_2 = \ln 5$}] (5.8,2.4) to[R, l={$R_2 = 2\,\Omega$}] (5.8,0);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$I_1 = 1\,\mathrm{A}$}] (8.2,0) -- (0,0);
+\node[circ, nblue] at (3.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$a$};
+\node[circ, npurple] at (5.8,2.4) {};
+\node[npurple, font=\scriptsize, above] at (5.8,2.55) {$b$};
+\node[circ, ngray] at (3.8,0) {};
+\node[circ, ngray] at (5.8,0) {};
+\node[ngray, font=\scriptsize, below] at (1.9,-0.05) {GND ($0\,\mathrm{V}$)};
+\node[nblue, font=\footnotesize] at (4.1,-0.78) {$t < 0$: both switches open $\Rightarrow i(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[第一段：$0 < t < \ln 5$]{$t_1 = 0$ 时左开关闭合、右开关仍断开（右侧灰隐）：$i(0^+) = 0$，若一直持续则电感短路得 $i(\infty) = 2\,\mathrm{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.95,0.22) rectangle (4.55,2.18);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (3.8,2.4) to[cspst] (5.8,2.4) to[R, l={$R_2 = 2\,\Omega$}] (5.8,0);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$I_1 = 1\,\mathrm{A}$}] (8.2,0) -- (3.8,0);
+\end{scope}
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4);
+\draw[nblue, very thick] (0,2.4) -- node[above, font=\scriptsize] {closed} (1.8,2.4);
+\draw (1.8,2.4) to[R, l={$2\,\Omega$}] (3.8,2.4) to[L, l_={$2\,\mathrm{H}$}, i>^=$i$] (3.8,0) -- (0,0);
+\node[circ, nblue] at (3.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$a$};
+\node[ngray, font=\scriptsize, below] at (1.9,-0.05) {GND};
+\node[norange, font=\footnotesize] at (4.1,-0.78) {Stage 1: $i(0^+) = 0$,\quad $i(\infty) = 4/2 = 2\,\mathrm{A}$ ($L \to \text{short}$)};
+\end{circuitikz}
+
+\stepframe[第一段 $\Rth$ 与 $\tau_1$]{$4\,\mathrm{V}$ 源置零短路（灰隐），从电感端口看入得 $\Rth = 2\,\Omega$、$\tau_1 = 1\,\mathrm{s}$，算得 $i(\ln 5) = 1.6\,\mathrm{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.15,0.45) rectangle (5.65,1.95);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4);
+\draw (3.8,2.4) to[cspst] (5.8,2.4) to[R, l={$R_2 = 2\,\Omega$}] (5.8,0);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$I_1 = 1\,\mathrm{A}$}] (8.2,0) -- (3.8,0);
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.4);
+\node[nblue, font=\scriptsize, right] at (0.12,1.2) {short};
+\draw (0,2.4) -- (1.8,2.4) to[R, l={$2\,\Omega$}] (3.8,2.4);
+\draw[nblue, thick] (3.8,2.4) to[short, -o] (3.8,1.7);
+\draw[nblue, thick] (3.8,0) to[short, -o] (3.8,0.7);
+\draw[<->, nblue, thick] (3.8,0.82) -- (3.8,1.58);
+\node[nblue, font=\scriptsize, right] at (3.92,1.2) {$\Rth = 2\,\Omega$};
+\draw (3.8,0) -- (0,0);
+\node[circ, nblue] at (3.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$a$};
+\node[nblue, font=\footnotesize] at (4.1,-0.78) {$\tau_1 = L/\Rth = 1\,\mathrm{s} \Rightarrow i(\ln 5^-) = 2(1 - \tfrac15) = 1.6\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[$t = \ln 5^+$ 连续性初值]{右开关闭合使 $a$、$b$ 合并；电感换成向下 $1.6\,\mathrm{A}$ 电流源，由 KCL 得 $v_a = v_L(\ln 5^+) = -0.6\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.95,0.22) rectangle (4.65,2.18);
+\end{scope}
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) -- (1.8,2.4) to[R, l={$2\,\Omega$}] (3.8,2.4);
+\draw[norange, thick] (3.8,2.4) to[I, l_={$1.6\,\mathrm{A}$}] (3.8,0);
+\draw[nblue, very thick] (3.8,2.4) -- node[above, font=\scriptsize] {closed} (5.8,2.4);
+\draw (5.8,2.4) to[R, l={$2\,\Omega$}] (5.8,0);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$1\,\mathrm{A}$}] (8.2,0) -- (0,0);
+\node[circ, nblue] at (3.8,2.4) {};
+\node[circ, nblue] at (5.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$a{=}b$};
+\node[norange, font=\footnotesize] at (4.1,-0.78) {$i(\ln 5^+) = 1.6\,\mathrm{A}$,\quad $v_a(\ln 5^+) = 1 - 1.6 = -0.6\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[第二段 $t \to \infty$ 终值]{两开关闭合、电感短路使 $v_{a=b} = 0$：$R_1$ 送入 $2\,\mathrm{A}$，$R_2$ 电流为 $0$，$I_1$ 取走 $1\,\mathrm{A}$，故 $i(\infty) = 1\,\mathrm{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.1,0.22) rectangle (4.9,2.18);
+\end{scope}
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4) -- (1.8,2.4) to[R, l={$2\,\Omega$}, i>^={$2\,\mathrm{A}$}] (3.8,2.4);
+\draw[ngreen, very thick] (3.8,2.4) to[short, i>^={$1\,\mathrm{A}$}] (3.8,0);
+\draw (3.8,2.4) -- (5.8,2.4) to[R, l={$2\,\Omega$}] (5.8,0);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$1\,\mathrm{A}$}] (8.2,0) -- (0,0);
+\node[circ, ngreen] at (3.8,2.4) {};
+\node[circ, ngreen] at (5.8,2.4) {};
+\node[ngreen, font=\scriptsize, above] at (4.8,2.55) {$v_a = v_b = 0$};
+\node[ngreen, font=\footnotesize] at (4.1,-0.78) {$L \to \text{short} \Rightarrow i(\infty) = 2 - 0 - 1 = 1\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[第二段 $\Rth$ 与 $\tau_2$]{独立源全置零（$4\,\mathrm{V}$ 短路、$1\,\mathrm{A}$ 开路，均灰隐），从电感看入得 $\Rth = R_1 \parallelop R_2 = 1\,\Omega$，$\tau_2 = 2\,\mathrm{s}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.15) rectangle (9.6,3.75);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.1,0.45) rectangle (5.45,1.95);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$4\,\mathrm{V}$}] (0,2.4);
+\draw (5.8,2.4) -- (8.2,2.4) to[I, l={$1\,\mathrm{A}$}] (8.2,0) -- (5.8,0);
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.4);
+\node[nblue, font=\scriptsize, right] at (0.12,1.2) {short};
+\draw[nblue, thick] (8.2,2.4) to[short, -o] (8.2,1.75);
+\draw[nblue, thick] (8.2,0) to[short, -o] (8.2,0.65);
+\node[nblue, font=\scriptsize, left] at (8.05,1.2) {open};
+\draw (0,2.4) -- (1.8,2.4) to[R, l={$2\,\Omega$}] (3.8,2.4) -- (5.8,2.4) to[R, l={$2\,\Omega$}] (5.8,0) -- (0,0);
+\draw[nblue, thick] (3.8,2.4) to[short, -o] (3.8,1.7);
+\draw[nblue, thick] (3.8,0) to[short, -o] (3.8,0.7);
+\draw[<->, nblue, thick] (3.8,0.82) -- (3.8,1.58);
+\node[nblue, font=\scriptsize, right] at (3.92,1.2) {$\Rth = 1\,\Omega$};
+\node[circ, nblue] at (3.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$a{=}b$};
+\node[nblue, font=\footnotesize] at (4.1,-0.78) {$\Rth = 2 \parallelop 2 = 1\,\Omega \Rightarrow \tau_2 = L/\Rth = 2\,\mathrm{s}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+多次开关 recipe 第 1 步：两段，$(0, \ln 5)$ 和 $t > \ln 5$。
+
+第 2 步，第一段（下面左图）：只有 4 V、$R_1$ 和电感。用三个数：$i(0^+) = i(0) = 0$（电感电流不跳）；$i(\infty) = 4/2 = 2$ A（电感短路）；$\Rth = R_1 = 2\ohm$，$\tau_1 = 2/2 = 1$ s。
+\[ i = 2\big(1 - e^{-t}\big)\ \text{A}, \qquad 0 < t < \ln 5 . \]
+
+第 3 步：$i(\ln 5) = 2(1 - \tfrac15) = 1.6$ A。注意它还没到 2 A。
+
+第 4 步，第二段（下面右图）。
+$i(\infty)$：电感短路，节点电压为 0。$R_1$ 送进来 $4/2 = 2$ A，$R_2$ 两端 0 V 没有电流，$I_1$ 拿走 1 A，剩下 $i(\infty) = 2 - 1 = 1$ A。
+$\Rth$：4 V 短路、1 A 开路，从电感看进去是 $R_1 \parallel R_2 = 1\ohm$，$\tau_2 = 2/1 = 2$ s。
+\[ i = 1 + (1.6 - 1)\,e^{-(t - \ln 5)/2} = 1 + 0.6\,e^{-(t - \ln 5)/2}\ \text{A}, \qquad t > \ln 5 . \]
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[V, invert, l=$4\,\mathrm{V}$] (0,2.4) to[R, l=$2\,\Omega$] (2.4,2.4) to[L, l=$2\,\mathrm{H}$, i>^=$i$] (2.4,0) -- (0,0);
+\end{circuitikz}
+
+$0 < t < \ln 5$：$\tau_1 = 1$ s
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[V, invert, l=$4\,\mathrm{V}$] (0,2.4) to[R, l=$2\,\Omega$] (2.2,2.4) to[L, l_=$2\,\mathrm{H}$, i>^=$i$, *-*] (2.2,0);
+\draw (2.2,2.4) -- (3.8,2.4) to[R, l=$2\,\Omega$, *-*] (3.8,0);
+\draw (3.8,2.4) -- (5.2,2.4) to[I, l=$1\,\mathrm{A}$] (5.2,0) -- (0,0);
+\end{circuitikz}
+
+$t > \ln 5$：$\tau_2 = 2$ s
+\end{minipage}
+\end{sidebyside}
+\end{center}
+第 5 步：$i$ 在 $\ln 5 = 1.61$ s 处两边都是 1.6 A，连续 \checkmark。$i(5) = 1 + 0.6\,e^{-1.70} = 1.11$ A。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=4.6cm, xmin=-0.3, xmax=8.6, ymin=0, ymax=2.5, xtick={1.609,3.609,5,8}, xticklabels={$\ln 5$,$\ln 5 + 2$,5,8}, ytick={1,1.6,2}, xlabel={$t$}, ylabel={$i$ (A)}, xticklabel style={font=\scriptsize}]
+\addplot[norange, very thick, domain=0:1.609] {2*(1 - exp(-x))};
+\addplot[norange, very thick, domain=1.609:8.4] {1 + 0.6*exp(-(x - 1.609)/2)};
+\addplot[ngray, dashed, thin, domain=0:3] {2};
+\addplot[ngray, dashed, thin, domain=1.609:8.4] {1};
+\addplot[ngray, dotted, thin] coordinates {(1.609,0) (1.609,1.6)};
+\addplot[ngray, dotted, thin] coordinates {(3.609,0) (3.609,1.221)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+(c) $v_L = L\,\dd i/\dd t$。$t_2^-$：$v_L = 2 \times 2e^{-\ln 5} = 0.8$ V。$t_2^+$：$v_L = 2 \times (-0.3) = -0.6$ V。
+用节点电压核对：第二段 KCL $(4 - v)/2 = v/2 + 1 + i$，得 $v = 1 - i$，$t_2^+$ 时 $1 - 1.6 = -0.6$ V \checkmark。所以 $v_L$ 从 0.8 V 跳到 $-0.6$ V，而 $i$ 不跳。
+\end{solution}
+\begin{answer}
+$i = 2(1 - e^{-t})$ A（$0 < t < \ln 5$）；$i = 1 + 0.6e^{-(t - \ln 5)/2}$ A（$t > \ln 5$）。$v_L$ 从 0.8 V 跳到 $-0.6$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 7.1-16：两个电感并到一起]\label{prob:first-davis-7116}
+$t < 0$ 时左边的开关把 4 A 电流源接到左边的电感上，中间的开关断开，两边都已到直流稳态。
+$t = 0$ 时左边的开关拨到左边（电流源被自己短路，和电路断开），同时中间的开关合上。求所有 $t$ 的 $v(t)$ 和 $i(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$4\,\mathrm{A}$] (0,1.5) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw[-{Stealth[length=4pt]}] (0.35,2.55) arc[start angle=40, end angle=140, radius=0.45] node[above, pos=0.5, yshift=1pt] {$t=0$};
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (SB) -- (1.8,2.2) to[L, l_=$4\,\mathrm{H}$, *-*] (1.8,0);
+\draw (1.8,2.2) to[cspst, l={$t=0$}] (3.6,2.2) to[L, l=$4\,\mathrm{H}$, i>^=$i$, *-*] (3.6,0);
+\draw (3.6,2.2) to[R, l=$8\,\Omega$, v_<=$v$] (5.8,2.2) to[V, l=$16\,\mathrm{V}$] (5.8,0) -- (-1.2,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}
+开关后两个电感并联，可以合成一个电感，初始电流是两个初始电流之和。但最后每个电感各剩多少电流，要回到单个电感的方程。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[双电感并联的三数法步骤]
+\stepframe[原电路]{$t < 0$ 时左开关接右触点、中间开关断开；$t = 0$ 时左开关拨向左端且中间开关闭合，标出节点 $a$、$b$、$c$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.15) rectangle (7.8,3.65);
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,1.4) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw[-{Stealth[length=4pt]}] (0.35,2.55) arc[start angle=40, end angle=140, radius=0.45] node[above, pos=0.5, yshift=1pt, font=\scriptsize] {$t=0$};
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (SB) -- (1.8,2.2) to[L, l_={$4\,\mathrm{H}$}, i>^={$i_1$}] (1.8,0);
+\draw (1.8,2.2) to[cspst, l={$t=0$}] (3.8,2.2) to[L, l_={$4\,\mathrm{H}$}, i>^=$i$] (3.8,0);
+\draw (3.8,2.2) to[R, l={$8\,\Omega$}, v_<=$v$] (6.2,2.2) to[V, l={$16\,\mathrm{V}$}] (6.2,0) -- (-1.2,0);
+\node[circ, nblue] at (1.8,2.2) {};
+\node[nblue, font=\scriptsize, above] at (1.8,2.35) {$a$};
+\node[circ, npurple] at (3.8,2.2) {};
+\node[npurple, font=\scriptsize, above] at (3.8,2.35) {$b$};
+\node[circ, nred] at (6.2,2.2) {};
+\node[nred, font=\scriptsize, above] at (6.2,2.35) {$c\,(16\,\mathrm{V})$};
+\node[ngray, font=\scriptsize, below] at (2.8,-0.05) {GND ($0\,\mathrm{V}$)};
+\end{circuitikz}
+
+\stepframe[$t < 0$ 稳态]{两电感短路（$v_a = v_b = 0$）：左回路得 $i_1(0^-) = 4\,\mathrm{A}$，右回路得 $i(0^-) = 16/8 = 2\,\mathrm{A}$、$v(0^-) = 16\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.15) rectangle (7.8,3.65);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (1.15,0.2) rectangle (4.55,2.0);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (-0.5,2.2) node[ocirc] (SA) {} -- (-1.2,2.2) -- (-1.2,0) -- (0,0);
+\draw (1.8,2.2) to[cspst] (3.8,2.2);
+\end{scope}
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,1.4) node[ocirc] (P) {};
+\draw (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SB);
+\draw (SB) -- (1.8,2.2);
+\draw[nblue, very thick] (1.8,2.2) to[short, i>^={$4\,\mathrm{A}$}] (1.8,0);
+\draw[nblue, very thick] (3.8,2.2) to[short, i>^={$2\,\mathrm{A}$}] (3.8,0);
+\draw (3.8,2.2) to[R, l={$8\,\Omega$}, v_<={$16\,\mathrm{V}$}] (6.2,2.2) to[V, l={$16\,\mathrm{V}$}] (6.2,0) -- (0,0);
+\node[circ, nblue] at (1.8,2.2) {};
+\node[nblue, font=\scriptsize, above] at (1.8,2.35) {$a\,(0\,\mathrm{V})$};
+\node[circ, npurple] at (3.8,2.2) {};
+\node[npurple, font=\scriptsize, above] at (3.8,2.35) {$b\,(0\,\mathrm{V})$};
+\node[circ, nred] at (6.2,2.2) {};
+\node[nred, font=\scriptsize, above] at (6.2,2.35) {$c\,(16\,\mathrm{V})$};
+\node[nblue, font=\footnotesize] at (3.0,-0.78) {$i_1(0^-) = 4\,\mathrm{A}$,\quad $i(0^-) = 2\,\mathrm{A}$,\quad $v(0^-) = 16\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值]{$4\,\mathrm{A}$ 源脱离（灰隐），$a$、$b$ 合并；两电感换成 $4\,\mathrm{A}$ 与 $2\,\mathrm{A}$ 电流源，合流 $6\,\mathrm{A}$ 经 $8\,\Omega$ 得 $v(0^+) = 48\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.15) rectangle (7.8,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.05,0.18) rectangle (4.55,2.02);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,1.4) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SA);
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (1.8,0);
+\draw (SB) -- (1.8,2.2);
+\end{scope}
+\draw[norange, thick] (1.8,2.2) to[I, l_={$4\,\mathrm{A}$}] (1.8,0);
+\draw[nblue, very thick] (1.8,2.2) -- node[above, font=\scriptsize] {closed} (3.8,2.2);
+\draw[norange, thick] (3.8,2.2) to[I, l_={$2\,\mathrm{A}$}] (3.8,0);
+\draw (3.8,2.2) to[R, l={$8\,\Omega$}, v_<={$48\,\mathrm{V}$}] (6.2,2.2) to[V, l={$16\,\mathrm{V}$}] (6.2,0) -- (1.8,0);
+\node[circ, nblue] at (1.8,2.2) {};
+\node[circ, nblue] at (3.8,2.2) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.35) {$a{=}b\,(-32\,\mathrm{V})$};
+\node[circ, nred] at (6.2,2.2) {};
+\node[nred, font=\scriptsize, above] at (6.2,2.35) {$c\,(16\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (3.0,-0.78) {$i_1 + i = 6\,\mathrm{A} \Rightarrow v(0^+) = 8 \times 6 = 48\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$t \to \infty$ 终值]{并联电感短路使 $v_{a=b} = 0$，电阻电压回到 $v(\infty) = 16\,\mathrm{V}$，总电感电流为 $2\,\mathrm{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.15) rectangle (7.8,3.65);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.25,0.2) rectangle (4.5,2.0);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,1.4) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SA);
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (1.8,0);
+\draw (SB) -- (1.8,2.2);
+\end{scope}
+\draw[ngreen, very thick] (1.8,2.2) -- (1.8,0);
+\draw (1.8,2.2) -- (3.8,2.2);
+\draw[ngreen, very thick] (3.8,2.2) -- (3.8,0);
+\node[ngreen, font=\scriptsize] at (2.8,1.1) {short};
+\draw (3.8,2.2) to[R, l={$8\,\Omega$}, v_<={$16\,\mathrm{V}$}] (6.2,2.2) to[V, l={$16\,\mathrm{V}$}] (6.2,0) -- (1.8,0);
+\node[circ, ngreen] at (3.8,2.2) {};
+\node[ngreen, font=\scriptsize, above] at (3.6,2.35) {$a{=}b\,(0\,\mathrm{V})$};
+\node[circ, nred] at (6.2,2.2) {};
+\node[nred, font=\scriptsize, above] at (6.2,2.35) {$c\,(16\,\mathrm{V})$};
+\node[ngreen, font=\footnotesize] at (3.0,-0.78) {$v(\infty) = 16\,\mathrm{V}$,\quad $i_1(\infty) + i(\infty) = 16/8 = 2\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[求 $\Rth$ 与 $\tau$]{$16\,\mathrm{V}$ 源置零短路（灰隐），合并 $L_{\mathrm{eq}} = 4 \parallelop 4 = 2\,\mathrm{H}$ 后从端口看入得 $\Rth = 8\,\Omega$，$\tau = 0.25\,\mathrm{s}$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.15) rectangle (7.8,3.65);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (1.65,0.4) rectangle (4.35,1.85);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,1.4) node[ocirc] (P) {};
+\draw (-0.5,2.2) node[ocirc] (SA) {} (0.5,2.2) node[ocirc] (SB) {};
+\draw[thick] (P) -- (SA);
+\draw (SA) -- (-1.2,2.2) -- (-1.2,0) -- (3.8,0);
+\draw (SB) -- (1.8,2.2) -- (3.8,2.2);
+\draw (6.2,2.2) to[V, l={$16\,\mathrm{V}$}] (6.2,0);
+\end{scope}
+\draw[nblue, very thick] (6.2,2.2) -- (6.2,0);
+\node[nblue, font=\scriptsize, left] at (6.05,1.1) {short};
+\draw[nblue, thick] (3.8,2.2) to[short, -o] (3.8,1.55);
+\draw[nblue, thick] (3.8,0) to[short, -o] (3.8,0.65);
+\draw[<->, nblue, thick] (3.8,0.77) -- (3.8,1.43);
+\node[nblue, font=\scriptsize, left] at (3.65,1.1) {$\Rth = 8\,\Omega$};
+\draw (3.8,2.2) to[R, l={$8\,\Omega$}] (6.2,2.2);
+\draw (6.2,0) -- (3.8,0);
+\node[circ, nblue] at (3.8,2.2) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.35) {$a{=}b$};
+\node[nblue, font=\footnotesize] at (3.0,-0.78) {$L_{\mathrm{eq}} = 4 \parallelop 4 = 2\,\mathrm{H} \Rightarrow \tau = L_{\mathrm{eq}}/\Rth = 2/8 = 0.25\,\mathrm{s}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+三个数的 recipe，第 1 步：$t < 0$，电感都短路（下面左图）。左边：4 A 全部流过左电感，$i_1(0) = 4$ A（向下）。右边：16 V、$8\ohm$、右电感组成回路，$i(0) = 16/8 = 2$ A（向下），$v = 8 \times 2 = 16$ V。
+
+开关以后，电流源离开电路，两个 4 H 都接在同一个节点和地之间：并联，$L_{eq} = 4 \parallel 4 = 2$ H。
+两个模型电流源（第 \ref{sec:first-ic-models} 节）也并联，合起来是 $4 + 2 = 6$ A，向下。
+
+第 2 步：$t = 0^+$，两个电感换成 4 A 和 2 A 的电流源（下面右图）。6 A 只能经过 $8\ohm$ 从 16 V 电源流过来，所以 $v(0^+) = 8 \times 6 = 48$ V。节点电压是 $16 - 48 = -32$ V。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[I, l=$4\,\mathrm{A}$] (0,2.2) -- (1.4,2.2) to[short, i>^=$4\,\mathrm{A}$] (1.4,0) -- (0,0);
+\draw (2.8,2.2) to[short, i>_=$i$] (2.8,0);
+\draw (2.8,2.2) to[R, l=$8\,\Omega$, v_<=$v$] (5,2.2) to[V, l=$16\,\mathrm{V}$] (5,0) -- (2.8,0);
+\end{circuitikz}
+
+$t < 0$：电感短路
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,2.2) to[I, l_=$4\,\mathrm{A}$] (0,0);
+\draw (0,2.2) -- (1.6,2.2) to[I, l=$2\,\mathrm{A}$, *-*] (1.6,0) -- (0,0);
+\draw (1.6,2.2) to[R, l=$8\,\Omega$, v_<=$v$] (3.8,2.2) to[V, l=$16\,\mathrm{V}$] (3.8,0) -- (1.6,0);
+\end{circuitikz}
+
+$t = 0^+$：电感换成电流源
+\end{minipage}
+\end{sidebyside}
+\end{center}
+第 3 步：$t \to \infty$，电感短路，节点电压 0，$v(\infty) = 16$ V，两个电感合起来的电流是 $16/8 = 2$ A。
+
+第 4 步：16 V 短路，从并联的电感看进去是 $8\ohm$，$\tau = 2/8 = 0.25$ s。
+
+第 5 步：$v = 16 + (48 - 16)e^{-4t} = 16 + 32e^{-4t}$ V，$t > 0$。两个电感的总电流 $2 + 4e^{-4t}$ A。
+
+现在分开。两个电感的电压相同，都等于节点电压 $16 - v = -32e^{-4t}$ V。用积分形式（第 \ref{sec:first-inductor} 节）：
+\[ i(t) = 2 + \frac14\int_0^t \big(-32e^{-4t'}\big)\,\dd t' = 2 - 2\big(1 - e^{-4t}\big) = 2e^{-4t}\ \text{A}. \]
+左电感 $i_1 = 4 - 2(1 - e^{-4t}) = 2 + 2e^{-4t}$ A。两者之和 $2 + 4e^{-4t}$ \checkmark。
+
+注意终值：左电感剩 2 A，右电感剩 0。这 2 A 在左电感里流下去，再经过 16 V 电源和 $8\ohm$ 回来。
+直流稳态本身决定不了两个并联理想电感怎么分电流（两个短路并联，怎么分都满足 KCL、KVL），是初值决定的。
+
+储能：开关前 $\tfrac12 \times 4 \times 16 + \tfrac12 \times 4 \times 4 = 40$ J，最后 $\tfrac12 \times 4 \times 4 = 8$ J。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.8cm, xmin=-0.5, xmax=1.6, ymin=0, ymax=55, xtick={-0.25,0.25,1,1.5}, ytick={48}, xlabel={$t$}, title={$v$ (V)}, title style={font=\scriptsize}, xticklabel style={font=\scriptsize}]
+\addplot[norange, very thick] coordinates {(-0.5,16) (0,16)};
+\node[font=\small, above] at (axis cs:-0.25,16) {$16$};
+\addplot[norange, very thick, domain=0:1.5] {16 + 32*exp(-4*x)};
+\addplot[ngray, dashed, thin] coordinates {(0,16) (0,48)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.8cm, xmin=-0.5, xmax=1.6, ymin=0, ymax=5.2, xtick={-0.25,0.25,1,1.5}, ytick=\empty, xlabel={$t$}, title={$i$ and $i_1$ (A)}, title style={font=\scriptsize}, xticklabel style={font=\scriptsize}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick] coordinates {(-0.5,2) (0,2)};
+\addlegendentry{$i$ (right)}
+\addplot[npurple, very thick, dashed] coordinates {(-0.5,4) (0,4)};
+\addlegendentry{$i_1$ (left)}
+\addplot[nblue, very thick, domain=0:1.5, forget plot] {2*exp(-4*x)};
+\addplot[npurple, very thick, dashed, domain=0:1.5, forget plot] {2 + 2*exp(-4*x)};
+\node[font=\small, above] at (axis cs:-0.25,2) {$2$};
+\node[font=\small, above] at (axis cs:-0.25,4) {$4$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+$v$ 从 16 V 跳到 48 V，再回到 16 V；两个电感电流都连续，右边的降到 0，左边的停在 2 A。
+\end{solution}
+\begin{answer}
+$v = 16$ V（$t < 0$），$16 + 32e^{-4t}$ V（$t > 0$）；$i = 2$ A（$t < 0$），$2e^{-4t}$ A（$t > 0$）。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 7.1-19：两个电容通过电阻分电荷]\label{prob:first-davis-7119}
+两个电容都是 $C$。$t < 0$ 时开关把左边的电容接在电压源 $V$ 上，右边的电容不带电。$t = 0$ 时开关拨到右边，左边的电容通过电阻 $R$ 给右边的电容充电。
+(a) 求 $t \le 0$ 时两个电容的储能。(b) 求所有 $t$ 的 $i(t)$。(c) 求电阻吸收的总能量。它和 $R$ 有关吗？(d) 和例 \ref{ex:first-charge-jump}（没有电阻、直接并联）比较：少掉的能量到哪里去了？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$V$] (0,2.4) -- (1.1,2.4) node[ocirc] (SA) {};
+\draw (2.1,2.4) node[ocirc] (SB) {};
+\draw (1.6,1.7) node[ocirc] (P) {};
+\draw[thick] (P) -- (SA);
+\draw[-{Stealth[length=4pt]}] (1.25,2.75) arc[start angle=140, end angle=40, radius=0.45] node[above, pos=0.5, yshift=1pt] {$t=0$};
+\draw (P) to[C, l_=$C$, v^=$v_1$] (1.6,0);
+\draw (SB) to[R, l=$R$, i>^=$i$] (4,2.4) to[C, l=$C$, v_=$v_2$] (4,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[双电容分电荷的三数法步骤]
+\stepframe[原电路]{$t < 0$ 时开关接左触点给左电容充电，$t = 0$ 拨向右触点经 $R$ 向右电容充电；标出节点 $a$、$b$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.2,3.65);
+\draw (0,0) to[V, invert, l={$V$}] (0,2.4) -- (1.1,2.4) node[ocirc] (SA) {};
+\draw (2.3,2.4) node[ocirc] (SB) {};
+\draw (1.7,1.7) node[ocirc] (P) {};
+\draw[thick] (P) -- (SA);
+\draw[-{Stealth[length=4pt]}] (1.35,2.75) arc[start angle=140, end angle=40, radius=0.45] node[above, pos=0.5, yshift=1pt, font=\scriptsize] {$t=0$};
+\draw (P) to[C, l_={$C$}, v^={$v_1$}] (1.7,0);
+\draw (SB) to[R, l={$R$}, i>^={$i$}] (4.6,2.4) to[C, l={$C$}, v_={$v_2$}] (4.6,0) -- (0,0);
+\node[circ, nblue] at (1.7,1.7) {};
+\node[nblue, font=\scriptsize, left] at (1.55,1.7) {$a$};
+\node[circ, npurple] at (4.6,2.4) {};
+\node[npurple, font=\scriptsize, above] at (4.6,2.55) {$b$};
+\node[ngray, font=\scriptsize, below] at (2.3,-0.05) {GND ($0\,\mathrm{V}$)};
+\end{circuitikz}
+
+\stepframe[$t < 0$ 稳态]{开关接左端、两电容开路：$v_1(0^-) = V$、$v_2(0^-) = 0$、$i(0^-) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (1.1,0.18) rectangle (2.6,1.6);
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.85,0.18) rectangle (5.45,2.2);
+\end{scope}
+\draw (0,0) to[V, invert, l={$V$}] (0,2.4) -- (1.1,2.4) node[ocirc] (SA) {};
+\draw[thick] (1.7,1.7) -- (SA);
+\draw[nblue, thick] (1.7,1.7) to[short, -o] (1.7,1.2);
+\draw[nblue, thick] (1.7,0) to[short, -o] (1.7,0.5);
+\node[nblue, font=\scriptsize, right] at (1.8,0.85) {$V$};
+\begin{scope}[opacity=0.25]
+\draw (2.3,2.4) node[ocirc] {} to[R, l={$R$}] (4.6,2.4);
+\end{scope}
+\draw[nblue, thick] (4.6,2.4) to[short, -o] (4.6,1.6);
+\draw[nblue, thick] (4.6,0) to[short, -o] (4.6,0.7);
+\node[nblue, font=\scriptsize, right] at (4.7,1.15) {$0\,\mathrm{V}$};
+\draw (4.6,0) -- (0,0);
+\node[circ, nblue] at (1.7,1.7) {};
+\node[nblue, font=\scriptsize, left] at (1.55,1.7) {$a\,(V)$};
+\node[circ, npurple] at (4.6,2.4) {};
+\node[npurple, font=\scriptsize, above] at (4.6,2.55) {$b\,(0)$};
+\node[nblue, font=\footnotesize] at (2.45,-0.78) {$v_1(0^-) = V$,\quad $v_2(0^-) = 0$,\quad $i(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值]{开关拨右（$V$ 源脱离灰隐），左电容换成 $V$ 电压源、右电容换成 $0\,\mathrm{V}$ 短路 $\Rightarrow i(0^+) = V/R$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.95,0.18) rectangle (2.45,1.62);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.05,0.18) rectangle (5.45,2.2);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V$}] (0,2.4) -- (1.1,2.4) node[ocirc] {};
+\draw (0,0) -- (1.7,0);
+\end{scope}
+\draw[norange, thick] (1.7,0) to[V, invert, l_={$V$}] (1.7,1.7);
+\draw[nblue, very thick] (1.7,1.7) -- (2.3,2.4);
+\draw (2.3,2.4) to[R, l={$R$}, i>^={$V/R$}] (4.6,2.4);
+\draw[norange, very thick] (4.6,2.4) -- (4.6,0);
+\node[norange, font=\scriptsize, right] at (4.7,1.2) {$0\,\mathrm{V}$};
+\draw (4.6,0) -- (1.7,0);
+\node[circ, nblue] at (1.7,1.7) {};
+\node[nblue, font=\scriptsize, above left] at (1.65,1.75) {$a\,(V)$};
+\node[circ, npurple] at (4.6,2.4) {};
+\node[npurple, font=\scriptsize, above] at (4.6,2.55) {$b\,(0)$};
+\node[norange, font=\footnotesize] at (2.45,-0.78) {$i(0^+) = (v_a - v_b)/R = V/R$};
+\end{circuitikz}
+
+\stepframe[$t \to \infty$ 终值]{两电容重新开路，$i(\infty) = 0$；总电荷 $CV$ 守恒且 $v_a = v_b \Rightarrow v_1(\infty) = v_2(\infty) = V/2$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.1,0.18) rectangle (2.6,1.6);
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.85,0.18) rectangle (5.55,2.2);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V$}] (0,2.4) -- (1.1,2.4) node[ocirc] {};
+\draw (0,0) -- (1.7,0);
+\end{scope}
+\draw[ngreen, thick] (1.7,1.7) to[short, -o] (1.7,1.2);
+\draw[ngreen, thick] (1.7,0) to[short, -o] (1.7,0.5);
+\node[ngreen, font=\scriptsize, right] at (1.8,0.85) {$V/2$};
+\draw (1.7,1.7) -- (2.3,2.4) to[R, l={$R$}, i>^={$0$}] (4.6,2.4);
+\draw[ngreen, thick] (4.6,2.4) to[short, -o] (4.6,1.6);
+\draw[ngreen, thick] (4.6,0) to[short, -o] (4.6,0.7);
+\node[ngreen, font=\scriptsize, right] at (4.7,1.15) {$V/2$};
+\draw (4.6,0) -- (1.7,0);
+\node[circ, ngreen] at (1.7,1.7) {};
+\node[circ, ngreen] at (4.6,2.4) {};
+\node[ngreen, font=\scriptsize, above] at (4.6,2.55) {$b\,(V/2)$};
+\node[ngreen, font=\footnotesize] at (2.45,-0.78) {$i(\infty) = 0$,\quad $v_1(\infty) = v_2(\infty) = V/2$};
+\end{circuitikz}
+
+\stepframe[求 $\Rth$ 与 $\tau$]{右侧无源回路中两电容串联得 $C_{\mathrm{eq}} = C/2$，端口等效电阻 $\Rth = R \Rightarrow \tau = RC/2$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.2,3.65);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (2.45,1.95) rectangle (4.45,3.25);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V$}] (0,2.4) -- (1.1,2.4) node[ocirc] {};
+\draw (0,0) -- (1.7,0);
+\end{scope}
+\draw (1.7,1.7) to[C, l_={$C$}] (1.7,0) -- (4.6,0) to[C, l_={$C$}] (4.6,2.4);
+\draw (1.7,1.7) -- (2.3,2.4);
+\draw[nblue, thick] (2.3,2.4) to[R, l={$R = \Rth$}] (4.6,2.4);
+\node[circ, nblue] at (1.7,1.7) {};
+\node[circ, npurple] at (4.6,2.4) {};
+\node[nblue, font=\footnotesize] at (2.45,-0.78) {$C_{\mathrm{eq}} = C/2$,\quad $\Rth = R \Rightarrow \tau = R C_{\mathrm{eq}} = RC/2$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) $t < 0$：左电容接在 $V$ 上（直流稳态），$v_1(0) = V$，储能 $\tfrac12 CV^2$。右电容 $v_2(0) = 0$，储能 0。
+
+(b) 开关后是一个回路：左电容、$R$、右电容。用三个数的 recipe 求 $i$。
+
+第 1 步：$v_1(0) = V$，$v_2(0) = 0$。
+
+第 2 步：$t = 0^+$，两个电容分别换成 $V$ 和 0 的电压源，电阻两端的电压是 $V - 0$，$i(0^+) = V/R$。
+
+第 3 步：$t \to \infty$，电容开路，$i(\infty) = 0$。
+
+第 4 步：从电阻看出去，两个电容串联，$C_{eq} = C/2$，所以 $\tau = R\,C/2$。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,2.4) to[R, l=$R$, i>^=$i$] (2.6,2.4) to[C, l=$C$, v_=$v_2$] (2.6,0) -- (0,0);
+\draw (0,2.4) to[C, l_=$C$, v^=$v_1$] (0,0);
+\end{circuitikz}
+
+$t > 0$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[V, invert, l=$V$] (0,2.4) to[R, l=$R$, i>^=$i(0^+)$] (2.6,2.4) to[short] (2.6,0) -- (0,0);
+\end{circuitikz}
+
+$t = 0^+$
+\end{minipage}
+\end{sidebyside}
+\end{center}
+第 5 步：
+\begin{equation*}
+i(t) = \begin{cases} 0, & t < 0 \\ \dfrac{V}{R}\,e^{-2t/(RC)}, & t > 0 . \end{cases}
+\end{equation*}
+最后两个电容电压相等。总电荷 $CV$ 不变，平分：$v_1(\infty) = v_2(\infty) = V/2$。
+
+(c) 电阻吸收的能量：
+\[ w_R = \int_0^\infty i^2 R\,\dd t = \frac{V^2}{R}\int_0^\infty e^{-4t/(RC)}\,\dd t = \frac{V^2}{R}\cdot\frac{RC}{4} = \frac14\,CV^2 . \]
+$R$ 被约掉了：\hot{不管 $R$ 多大多小，电阻都吸收 $\tfrac14 CV^2$。}
+用能量守恒核对：开始 $\tfrac12 CV^2$，最后 $2 \times \tfrac12 C(V/2)^2 = \tfrac14 CV^2$，差 $\tfrac14 CV^2$ \checkmark。
+
+(d) 例 \ref{ex:first-charge-jump} 的情况就是 $R \to 0$。$R$ 越小，电流脉冲越高（$V/R$）、越窄（$\tau = RC/2$），但面积总是 $\frac VR \cdot \frac{RC}{2} = \frac{CV}{2}$，正是流过去的电荷。
+$R \to 0$ 时脉冲变成冲激 $\frac{CV}{2}\,\delta(t)$，而电阻吸收的能量仍是 $\tfrac14 CV^2$，也就是一半的储能。“少掉的一半”就是被导线的电阻（以及电磁辐射）吸收的，并没有消失。
+下图取 $C = 1$ F、$V = 1$ V，比较 $R = 1\ohm$ 和 $R = 0.25\ohm$：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4.2cm, xmin=-0.3, xmax=2.6, ymin=0, ymax=4.6, xtick={0.5,1,2}, ytick={1,4}, xlabel={$t$}, ylabel={$i$ (A)}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick, domain=0:2.5] {exp(-2*x)};
+\addlegendentry{$R = 1\,\Omega$, $\tau = 0.5$}
+\addplot[norange, very thick, domain=0:2.5] {4*exp(-8*x)};
+\addlegendentry{$R = 0.25\,\Omega$, $\tau = 0.125$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+两条曲线下的面积都是 0.5 C。
+\end{solution}
+\begin{answer}
+(a) $\tfrac12 CV^2$ 和 0。(b) $i = \frac VR e^{-2t/(RC)}u(t)$。(c) $\tfrac14 CV^2$，与 $R$ 无关。(d) 被电阻吸收；$R \to 0$ 时电流趋于冲激，吸收的能量不变。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 4 P3(a)：二极管给电容充电]\label{prob:first-pset4-diode}
+这是倍压电路（voltage multiplier）的第一级。二极管用“理想二极管串联 $R_{on}$”的模型（第 5 章）。电容 1 mF，原来不带电。输入是一个 1 V、宽 $T$ 的脉冲。
+(a) $T = 1$ ms、$R_{on} = 1\ohm$，求并画出 $v_{out}(t)$。(b) $T$ 至少要多长，$v_{out}$ 才能到输入的 95\%？(c) $R_{on} = 0$ 时又怎样？
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.55\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$v_{in}$] (0,2.2) to[R, l=$R_{on}$] (1.9,2.2) to[D*] (3.4,2.2) to[short, -o] (4.4,2.2);
+\draw (3.4,2.2) to[C, l_=$1\,\mathrm{mF}$, *-*] (3.4,0);
+\draw (0,0) to[short, -o] (4.4,0);
+\draw (4.4,2.2) to[open, v^=$v_{out}$] (4.4,0);
+\end{circuitikz}
+\end{minipage}
+\begin{minipage}[t]{0.42\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5cm, height=3.2cm, xmin=-0.5, xmax=3, ymin=0, ymax=1.35, xtick={1,2}, xticklabels={$T$,$2T$}, ytick={1}, xlabel={$t$}, ylabel={$v_{in}$ (V)}]
+\addplot[nblue, very thick] coordinates {(-0.5,0) (0,0) (0,1) (1,1) (1,0) (2.8,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[二极管充电电路的状态切换与三数法]
+\stepframe[原电路]{输入为宽 $T = 1\,\mathrm{ms}$、高 $1\,\mathrm{V}$ 脉冲，初始 $v_{out}(0^-) = 0$；标出节点 $a$、$b$ 与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.6,3.55);
+\draw (0,0) to[V, invert, l={$v_{in}$}] (0,2.4) to[R, l={$R_{on}=1\,\Omega$}] (2.1,2.4) to[D*] (3.9,2.4) to[short, -o] (5.1,2.4);
+\draw (3.9,2.4) to[C, l_={$1\,\mathrm{mF}$}] (3.9,0);
+\draw (0,0) to[short, -o] (5.1,0);
+\draw (5.1,2.4) to[open, v^={$v_{out}$}] (5.1,0);
+\node[circ, nblue] at (2.1,2.4) {};
+\node[nblue, font=\scriptsize, above] at (2.1,2.55) {$a$};
+\node[circ, npurple] at (3.9,2.4) {};
+\node[npurple, font=\scriptsize, above] at (3.9,2.55) {$b\,(v_{out})$};
+\node[ngray, font=\scriptsize, below] at (2.0,-0.05) {GND ($0\,\mathrm{V}$)};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 导通初值]{$v_{in} = 1\,\mathrm{V} > v_{out}(0^+) = 0$，理想二极管导通（短路）；电容保持 $0\,\mathrm{V}$ 短路，$i(0^+) = 1\,\mathrm{A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.6,3.55);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.3,0.18) rectangle (4.7,2.22);
+\end{scope}
+\draw (0,0) to[V, invert, l={$1\,\mathrm{V}$}] (0,2.4) to[R, l={$1\,\Omega$}, i>^={$1\,\mathrm{A}$}] (2.1,2.4);
+\draw[norange, very thick] (2.1,2.4) -- node[above, font=\scriptsize] {ON (short)} (3.9,2.4);
+\draw (3.9,2.4) to[short, -o] (5.1,2.4);
+\draw[norange, very thick] (3.9,2.4) -- (3.9,0);
+\node[norange, font=\scriptsize, right] at (4.0,1.2) {$0\,\mathrm{V}$};
+\draw (0,0) to[short, -o] (5.1,0);
+\node[circ, npurple] at (3.9,2.4) {};
+\node[npurple, font=\scriptsize, above] at (4.3,2.55) {$b\,(0\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (2.6,-0.78) {$v_{out}(0^+) = 0$,\quad $i(0^+) = 1/R_{on} = 1\,\mathrm{A}$};
+\end{circuitikz}
+
+\stepframe[$0 < t < T$ 稳态目标]{二极管导通、电容开路：若脉冲持续足够长，输出趋于目标值 $v_{out}(\infty) = 1\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.6,3.55);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.3,0.18) rectangle (4.85,2.22);
+\end{scope}
+\draw (0,0) to[V, invert, l={$1\,\mathrm{V}$}] (0,2.4) to[R, l={$1\,\Omega$}] (2.1,2.4);
+\draw[ngreen, very thick] (2.1,2.4) -- node[above, font=\scriptsize] {ON} (3.9,2.4);
+\draw (3.9,2.4) to[short, -o] (5.1,2.4);
+\draw[ngreen, thick] (3.9,2.4) to[short, -o] (3.9,1.65);
+\draw[ngreen, thick] (3.9,0) to[short, -o] (3.9,0.75);
+\node[ngreen, font=\scriptsize, right] at (4.0,1.2) {open};
+\draw (0,0) to[short, -o] (5.1,0);
+\node[circ, ngreen] at (3.9,2.4) {};
+\node[ngreen, font=\scriptsize, above] at (4.3,2.55) {$b\,(1\,\mathrm{V})$};
+\node[ngreen, font=\footnotesize] at (2.6,-0.78) {Target: $v_{out}(\infty) = 1\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[求 $\Rth$ 与 $\tau$]{$1\,\mathrm{V}$ 源置零短路（灰隐），二极管导通，从电容端口看入得 $\Rth = R_{on} = 1\,\Omega$，$\tau = 1\,\mathrm{ms}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.6,3.55);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.25,0.42) rectangle (5.65,1.98);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$1\,\mathrm{V}$}] (0,2.4);
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.4);
+\node[nblue, font=\scriptsize, right] at (0.12,1.2) {short};
+\draw (0,2.4) to[R, l={$R_{on}=1\,\Omega$}] (2.1,2.4) -- (3.9,2.4);
+\draw[nblue, thick] (3.9,2.4) to[short, -o] (3.9,1.65);
+\draw[nblue, thick] (3.9,0) to[short, -o] (3.9,0.75);
+\draw[<->, nblue, thick] (3.9,0.87) -- (3.9,1.53);
+\node[nblue, font=\scriptsize, right] at (4.02,1.2) {$\Rth = 1\,\Omega$};
+\draw (3.9,0) -- (0,0);
+\node[circ, nblue] at (3.9,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.9,2.55) {$b$};
+\node[nblue, font=\footnotesize] at (2.6,-0.78) {$\tau = R_{on}C = 1\,\mathrm{ms} \Rightarrow v_{out}(T) = 1 - e^{-1} = 0.632\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$t > T$ 截止保持]{输入回零（$v_{in} = 0 < v_{out}$），二极管反偏截止（开路），左侧灰隐，电容无放电路径，电压锁定在 $0.632\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (6.6,3.55);
+\begin{scope}[on background layer]
+\draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (2.2,1.85) rectangle (3.75,3.05);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[short] (0,2.4) to[R, l={$1\,\Omega$}] (2.1,2.4);
+\draw (0,0) -- (3.9,0);
+\end{scope}
+\draw[nred, thick] (2.1,2.4) to[short, -o] (2.55,2.4);
+\draw[nred, thick] (3.9,2.4) to[short, -o] (3.45,2.4);
+\node[nred, font=\scriptsize, above] at (3.0,2.5) {OFF (open)};
+\draw (3.9,2.4) to[C, l_={$1\,\mathrm{mF}$}] (3.9,0);
+\draw (3.9,2.4) to[short, -o] (5.1,2.4);
+\draw (3.9,0) to[short, -o] (5.1,0);
+\draw (5.1,2.4) to[open, v^={$0.632\,\mathrm{V}$}] (5.1,0);
+\node[circ, npurple] at (3.9,2.4) {};
+\node[npurple, font=\scriptsize, above] at (4.35,2.55) {$b\,(0.632\,\mathrm{V})$};
+\node[nred, font=\footnotesize] at (2.6,-0.78) {$i = 0 \Rightarrow v_{out}(t) = 0.632\,\mathrm{V}\ \text{for } t > T$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 先判断二极管什么时候导通。脉冲期间 $v_{in} = 1$ V 比 $v_{out}$ 高，电流正向流过二极管，二极管导通，电路是 1 V、$R_{on}$、电容串联（下面左图）。
+脉冲结束后 $v_{in} = 0$ 比 $v_{out}$ 低，电流想反向流，理想二极管不让，二极管断开（右图）。
+
+$0 < t < T$，三个数的 recipe：第 1 步 $v_{out}(0) = 0$；第 2 步 $v_{out}(0^+) = 0$；第 3 步 $v_{out}(\infty) = 1$ V；第 4 步 $\tau = R_{on}C = 1 \times 10^{-3} = 1$ ms；第 5 步
+\[ v_{out} = 1 - e^{-t/1\,\mathrm{ms}}\ \text{V}, \qquad 0 < t < T . \]
+$t = T = 1$ ms 时 $v_{out} = 1 - e^{-1} = 0.632$ V。
+
+$t > T$：二极管断开，电容没有放电的路，$v_{out}$ 一直停在 0.632 V。这就是这个电路的用处：它把脉冲的“最高值”存下来。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[V, invert, l=$1\,\mathrm{V}$] (0,2.2) to[R, l=$1\,\Omega$, i>^=$i$] (2.2,2.2) -- (3,2.2) to[C, l=$1\,\mathrm{mF}$, v_=$v_{out}$] (3,0) -- (0,0);
+\end{circuitikz}
+
+$0 < t < T$：二极管导通
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[short] (0,2.2) to[R, l=$1\,\Omega$] (2.2,2.2) -- (2.4,2.2) to[open] (3,2.2) to[C, l=$1\,\mathrm{mF}$, v_=$v_{out}$] (3,0) -- (0,0);
+\end{circuitikz}
+
+$t > T$：二极管断开
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+(b) 要 $1 - e^{-T/\tau} = 0.95$，即 $e^{-T/\tau} = 0.05$，$T = \tau\ln 20 = 3.0$ ms。大约 $3\tau$。
+
+(c) $R_{on} = 0$ 时 $\tau = 0$。电容被直接接到理想电压源上，电压在 $t = 0$ 一下子跳到 1 V（第 \ref{sec:first-continuity} 节：这时有冲激电流 $10^{-3}\,\delta(t)$ A，送进 1 mC）。任何 $T > 0$ 都够。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=-0.5, xmax=4.2, ymin=0, ymax=1.25, xtick={1,2,3,4}, ytick={0.632,1}, yticklabels={$0.632$,$1$}, xlabel={$t$ (ms)}, ylabel={$v_{out}$ (V)}, legend style={font=\scriptsize, at={(0.98,0.5)}, anchor=east, fill=none, draw=none}]
+\addplot[norange, very thick, domain=0:1] {1 - exp(-x)};
+\addlegendentry{$R_{on} = 1\,\Omega$}
+\addplot[nblue, very thick, dashed] coordinates {(0,0) (0,1) (4,1)};
+\addlegendentry{$R_{on} = 0$}
+\addplot[norange, very thick, forget plot] coordinates {(1,0.632) (4,0.632)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+(a) $v_{out} = 1 - e^{-t}$（$t$ 以 ms 计，$0 < t < 1$），之后停在 0.632 V。(b) $T = \tau\ln 20 = 3.0$ ms。(c) 一下子跳到 1 V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 6 P1：开关式 DC-DC 降压电路]\label{prob:first-pset6-buck}
+开关 SW$_1$ 以周期 $T = 10$ ms 反复开合：每个周期里合上 $DT$，断开 $(1 - D)T$。合上时电容经 $R_1$ 充电，断开时经 $R_2$ 放电。
+(a) 求开关合上和断开时的 time constant $\tau_{on}$、$\tau_{off}$。
+(b) $D = 0.2$，电路已经开合了很久。求输出电压的最大值 $V_{o,\max}$ 和最小值 $V_{o,\min}$（用 $V_i$ 表示）。
+(c) 如果电容大 10 倍，输出波形（特别是波动 ripple）会怎样？time constant 远大于 $T$ 时呢？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, invert, l=$V_i$] (0,2.4) to[nos, l={SW$_1$}] (1.6,2.4) to[R, l={$R_1 = 10\,\Omega$}] (3.6,2.4) to[C, l_=$1\,\mathrm{mF}$, *-*] (3.6,0);
+\draw (3.6,2.4) -- (5,2.4) to[R, l={$R_2 = 40\,\Omega$}, *-*] (5,0);
+\draw (5,2.4) to[short, -o] (7.8,2.4);
+\draw (0,0) to[short, -o] (7.8,0);
+\draw (7.8,2.4) to[open, v^=$V_o$] (7.8,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}
+把 $V_{o,\max}$、$V_{o,\min}$ 当成未知数。合上的 $DT$ 秒里输出从 $V_{o,\min}$ 升到 $V_{o,\max}$；断开的 $(1 - D)T$ 秒里从 $V_{o,\max}$ 降回 $V_{o,\min}$。每一段写一次一阶公式。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[开关式降压电路的充放电等效与时间常数]
+\stepframe[原电路]{SW$_1$ 周期性开合（合上 $DT$、断开 $(1-D)T$）；标出开关后节点 $a$ 与输出电容节点 $b$（$V_o$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (8.3,3.55);
+\draw (0,0) to[V, invert, l={$V_i$}] (0,2.4) to[nos, l={SW$_1$}] (1.8,2.4) to[R, l={$R_1=10\,\Omega$}] (3.8,2.4) to[C, l_={$1\,\mathrm{mF}$}] (3.8,0);
+\draw (3.8,2.4) -- (5.6,2.4) to[R, l={$R_2=40\,\Omega$}] (5.6,0);
+\draw (5.6,2.4) to[short, -o] (7.0,2.4);
+\draw (0,0) to[short, -o] (7.0,0);
+\draw (7.0,2.4) to[open, v^={$V_o$}] (7.0,0);
+\node[circ, nblue] at (1.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (1.8,2.55) {$a$};
+\node[circ, npurple] at (3.8,2.4) {};
+\node[npurple, font=\scriptsize, above] at (3.8,2.55) {$b\,(V_o)$};
+\node[circ, ngray] at (3.8,0) {};
+\node[circ, ngray] at (5.6,0) {};
+\node[ngray, font=\scriptsize, below] at (2.8,-0.05) {GND ($0\,\mathrm{V}$)};
+\end{circuitikz}
+
+\stepframe[合上：充电稳态目标]{SW$_1$ 闭合、电容开路：电阻分压给出充电目标 $\Vth = V_i\frac{40}{10+40} = 0.8V_i$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (8.3,3.55);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.15,0.22) rectangle (4.65,2.18);
+\end{scope}
+\draw (0,0) to[V, invert, l={$V_i$}] (0,2.4);
+\draw[nblue, very thick] (0,2.4) -- node[above, font=\scriptsize] {closed} (1.8,2.4);
+\draw (1.8,2.4) to[R, l={$10\,\Omega$}] (3.8,2.4) -- (5.6,2.4) to[R, l={$40\,\Omega$}] (5.6,0) -- (0,0);
+\draw[ngreen, thick] (3.8,2.4) to[short, -o] (3.8,1.65);
+\draw[ngreen, thick] (3.8,0) to[short, -o] (3.8,0.75);
+\node[ngreen, font=\scriptsize, right] at (3.92,1.2) {open};
+\draw (5.6,2.4) to[short, -o] (7.0,2.4);
+\draw (5.6,0) to[short, -o] (7.0,0);
+\node[circ, npurple] at (3.8,2.4) {};
+\node[npurple, font=\scriptsize, above] at (3.8,2.55) {$b\,(0.8V_i)$};
+\node[ngreen, font=\footnotesize] at (3.5,-0.78) {ON target: $\Vth = \frac{40}{10+40}V_i = 0.8V_i$};
+\end{circuitikz}
+
+\stepframe[合上：求 $\Rth$ 与 $\tau_{on}$]{SW$_1$ 闭合、$V_i$ 置零短路（灰隐），从电容端口看入得 $R_1 \parallelop R_2 = 8\,\Omega \Rightarrow \tau_{on} = 8\,\mathrm{ms}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (8.3,3.55);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (3.1,0.42) rectangle (5.15,1.98);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V_i$}] (0,2.4);
+\end{scope}
+\draw[nblue, very thick] (0,0) -- (0,2.4);
+\node[nblue, font=\scriptsize, right] at (0.12,1.2) {short};
+\draw (0,2.4) -- (1.8,2.4) to[R, l={$10\,\Omega$}] (3.8,2.4) -- (5.6,2.4) to[R, l={$40\,\Omega$}] (5.6,0) -- (0,0);
+\draw[nblue, thick] (3.8,2.4) to[short, -o] (3.8,1.65);
+\draw[nblue, thick] (3.8,0) to[short, -o] (3.8,0.75);
+\draw[<->, nblue, thick] (3.8,0.87) -- (3.8,1.53);
+\node[nblue, font=\scriptsize, right] at (3.9,1.2) {$\Rth = 8\,\Omega$};
+\node[circ, nblue] at (3.8,2.4) {};
+\node[nblue, font=\scriptsize, above] at (3.8,2.55) {$b$};
+\node[nblue, font=\footnotesize] at (3.5,-0.78) {$\Rth = 10 \parallelop 40 = 8\,\Omega \Rightarrow \tau_{on} = \Rth C = 8\,\mathrm{ms}$};
+\end{circuitikz}
+
+\stepframe[断开：放电稳态目标]{SW$_1$ 断开（$V_i$ 与 $R_1$ 灰隐脱离），右侧无源且电容开路 $\Rightarrow$ 放电目标 $V_o(\infty) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (8.3,3.55);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.15,0.22) rectangle (4.65,2.18);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V_i$}] (0,2.4) to[nos] (1.8,2.4) to[R, l={$10\,\Omega$}] (3.8,2.4);
+\draw (0,0) -- (3.8,0);
+\end{scope}
+\draw[ngreen, thick] (3.8,2.4) to[short, -o] (3.8,1.65);
+\draw[ngreen, thick] (3.8,0) to[short, -o] (3.8,0.75);
+\node[ngreen, font=\scriptsize, right] at (3.92,1.2) {open};
+\draw (3.8,2.4) -- (5.6,2.4) to[R, l={$40\,\Omega$}] (5.6,0) -- (3.8,0);
+\draw (5.6,2.4) to[short, -o] (7.0,2.4);
+\draw (5.6,0) to[short, -o] (7.0,0);
+\node[circ, ngreen] at (3.8,2.4) {};
+\node[ngreen, font=\scriptsize, above] at (3.8,2.55) {$b\,(0\,\mathrm{V})$};
+\node[ngreen, font=\footnotesize] at (3.5,-0.78) {OFF target: no independent source $\Rightarrow V_o(\infty) = 0$};
+\end{circuitikz}
+
+\stepframe[断开：求 $\Rth$ 与 $\tau_{off}$]{SW$_1$ 断开（左侧灰隐），从电容端口看入仅剩 $R_2 = 40\,\Omega \Rightarrow \tau_{off} = 40\,\mathrm{ms}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.15) rectangle (8.3,3.55);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.1,0.42) rectangle (5.25,1.98);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, invert, l={$V_i$}] (0,2.4) to[nos] (1.8,2.4) to[R, l={$10\,\Omega$}] (3.8,2.4);
+\draw (0,0) -- (3.8,0);
+\end{scope}
+\draw[norange, thick] (3.8,2.4) to[short, -o] (3.8,1.65);
+\draw[norange, thick] (3.8,0) to[short, -o] (3.8,0.75);
+\draw[<->, norange, thick] (3.8,0.87) -- (3.8,1.53);
+\node[norange, font=\scriptsize, right] at (3.9,1.2) {$\Rth = 40\,\Omega$};
+\draw (3.8,2.4) -- (5.6,2.4) to[R, l={$40\,\Omega$}] (5.6,0) -- (3.8,0);
+\node[circ, norange] at (3.8,2.4) {};
+\node[norange, font=\scriptsize, above] at (3.8,2.55) {$b$};
+\node[norange, font=\footnotesize] at (3.5,-0.78) {$\Rth = R_2 = 40\,\Omega \Rightarrow \tau_{off} = 40\,\mathrm{ms} = 5\tau_{on}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 开关合上（下面左图）：从电容看出去，$V_i$ 和 $R_1$、$R_2$ 的 Thévenin equivalent 是
+\[ \Vth = V_i\,\frac{40}{10 + 40} = 0.8\,V_i, \qquad \Rth = 10 \parallel 40 = 8\ohm, \qquad \tau_{on} = 8 \times 10^{-3} = 8\ \text{ms}. \]
+开关断开（右图）：只剩 $R_2$，终值 0，$\tau_{off} = 40 \times 10^{-3} = 40$ ms。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (0,0) to[V, invert, l=$V_i$] (0,2.4) to[R, l=$10\,\Omega$] (2.2,2.4) to[C, l_=$C$, *-*] (2.2,0);
+\draw (2.2,2.4) -- (3.6,2.4) to[R, l=$40\,\Omega$] (3.6,0) -- (0,0);
+\end{circuitikz}
+
+合上：$\tau_{on} = 8$ ms，走向 $0.8V_i$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}[scale=0.8, transform shape]
+\draw (2.2,2.4) to[C, l_=$C$, *-*] (2.2,0);
+\draw (2.2,2.4) -- (3.6,2.4) to[R, l=$40\,\Omega$] (3.6,0) -- (2.2,0);
+\end{circuitikz}
+
+断开：$\tau_{off} = 40$ ms，走向 0
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+(b) 合上 $DT = 2$ ms，断开 $8$ ms。记两段的衰减倍数
+\[ a = e^{-2/8} = e^{-0.25} = 0.779, \qquad b = e^{-8/40} = e^{-0.2} = 0.819 . \]
+多次开关 recipe 的第 3、4 步，每一段的起点是上一段的终点。周期稳态下，每个周期的起点都一样：
+\[ V_{o,\max} = 0.8V_i + \big(V_{o,\min} - 0.8V_i\big)\,a, \qquad V_{o,\min} = V_{o,\max}\,b . \]
+把第二个式子代进第一个：
+\[ V_{o,\max} = \frac{0.8\,V_i\,(1 - a)}{1 - ab} = 0.488\,V_i, \qquad V_{o,\min} = 0.819 \times 0.488\,V_i = 0.400\,V_i . \]
+输出在 $0.40V_i$ 和 $0.49V_i$ 之间波动，ripple 是 $0.088V_i$。
+
+(c) 电容大 10 倍：$\tau_{on} = 80$ ms，$\tau_{off} = 400$ ms，都比 $T = 10$ ms 长得多。同样的算法给出 $a = e^{-0.025}$，$b = e^{-0.02}$，
+$V_{o,\max} = 0.449V_i$，$V_{o,\min} = 0.440V_i$。ripple 缩小到约 $0.009V_i$，十分之一。
+每一段只走了 time constant 的一小部分，指数曲线几乎是直线，输出像一个很小的锯齿波，叠在平均值上。
+
+$\tau \gg T$ 的极限：ripple 趋于 0，输出几乎是直流。这个直流值由“一个周期里电容的电荷收支平衡”决定：合上时流进的平均电流 $D\,(V_i - V_o)/R_1$ 等于一直从 $R_2$ 流走的 $V_o/R_2$：
+\[ 0.2\,\frac{V_i - V_o}{10} = \frac{V_o}{40} \quad\Longrightarrow\quad V_o = \frac{0.02}{0.02 + 0.025}\,V_i = 0.444\,V_i . \]
+这就是降压电路：改变 $D$ 就改变输出的直流电压。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm, height=4.6cm, xmin=0, xmax=31, ymin=0.3, ymax=0.56, xtick={2,10,12,20,22,30}, ytick={0.4,0.44,0.488}, yticklabels={$0.40$,$0.44$,$0.49$}, xlabel={$t$ (ms)}, ylabel={$V_o/V_i$}, axis lines=left, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=white, draw=none, legend columns=2}]
+\addplot[norange, very thick, domain=0:2] {0.8 + (0.3998 - 0.8)*exp(-x/8)};
+\addlegendentry{$C = 1$ mF}
+\addplot[nblue, very thick, domain=0:2] {0.8 + (0.4400 - 0.8)*exp(-x/80)};
+\addlegendentry{$C = 10$ mF}
+\addplot[norange, very thick, domain=2:10, forget plot] {0.4883*exp(-(x-2)/40)};
+\addplot[norange, very thick, domain=10:12, forget plot] {0.8 + (0.3998 - 0.8)*exp(-(x-10)/8)};
+\addplot[norange, very thick, domain=12:20, forget plot] {0.4883*exp(-(x-12)/40)};
+\addplot[norange, very thick, domain=20:22, forget plot] {0.8 + (0.3998 - 0.8)*exp(-(x-20)/8)};
+\addplot[norange, very thick, domain=22:30, forget plot] {0.4883*exp(-(x-22)/40)};
+\addplot[nblue, very thick, domain=2:10, forget plot] {0.4489*exp(-(x-2)/400)};
+\addplot[nblue, very thick, domain=10:12, forget plot] {0.8 + (0.4400 - 0.8)*exp(-(x-10)/80)};
+\addplot[nblue, very thick, domain=12:20, forget plot] {0.4489*exp(-(x-12)/400)};
+\addplot[nblue, very thick, domain=20:22, forget plot] {0.8 + (0.4400 - 0.8)*exp(-(x-20)/80)};
+\addplot[nblue, very thick, domain=22:30, forget plot] {0.4489*exp(-(x-22)/400)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+(a) $\tau_{on} = 8$ ms，$\tau_{off} = 40$ ms。(b) $V_{o,\max} = 0.488V_i$，$V_{o,\min} = 0.400V_i$。(c) ripple 缩小约 10 倍（$0.449V_i$ 到 $0.440V_i$）；$\tau \gg T$ 时输出趋于直流 $0.444V_i$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 7.5-3：两个 RC 的反相放大器]\label{prob:first-davis-753}
+输入阻抗是 $2\kohm$ 并 40 nF，反馈阻抗是 $20\kohm$ 并 20 nF，op amp 是理想的，电容原来都不带电。
+(a) 求输出 $v$ 的阶跃响应 $s(t)$。(b) 求冲激响应 $h(t)$。(c) 求 $v_s = 2e^{-t/80}u(t)$ V（$t$ 以 $\mu$s 计）时的 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\draw (A.-) -- (n);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\draw (k) -- ++(0,0.75) to[R, l=$2\,\mathrm{k}\Omega$] ++(2.2,0) -- (n);
+\draw (k) -- ++(0,-0.75) to[C, l_=$40\,\mathrm{nF}$] ++(2.2,0) -- (n);
+\draw (k) -- ++(-0.8,0) coordinate (s);
+\draw (s) to[V, l_=$v_s$] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.2) coordinate (f1) to[C, l_=$20\,\mathrm{nF}$] (f1 -| A.out) coordinate (g1) -- (A.out);
+\draw (f1) -- ++(0,0.9) coordinate (f2) to[R, l=$20\,\mathrm{k}\Omega$] (f2 -| A.out) -- (g1);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right]{$v$};
+\draw (m) node[circ]{} (n) node[circ]{} (k) node[circ]{} (f1) node[circ]{} (g1) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{hint}
+用 k$\Omega$、nF、$\mu$s、mA 这组单位（k$\Omega$ 乘 nF 正好是 $\mu$s）。在 $-$ 端写 KCL。输入是阶跃时，输入电容的电压被电源和虚地逼着跳变（第 \ref{sec:first-continuity} 节），所以 $v(0^+)$ 不能照抄 0。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[双 RC 反相放大器阶跃响应分析步骤]
+\stepframe[原电路]{输入与反馈均为 $R \parallelop C$ 网络，标出输入节点 $k$（$v_s$）、虚地节点 $m$（$v_- = 0$）与输出节点 $o$（$v$）。}
+\begin{circuitikz}
+\useasboundingbox (-6.5,-2.65) rectangle (3.1,3.75);
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\draw (A.-) -- (n);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\draw (k) -- ++(0,0.75) to[R, l={$2\,\mathrm{k}\Omega$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(0,-0.75) to[C, l_={$40\,\mathrm{nF}$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(-0.8,0) coordinate (s);
+\draw (s) to[V, l_={$v_s$}] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.2) coordinate (f1) to[C, l_={$20\,\mathrm{nF}$}] (f1 -| A.out) coordinate (g1) -- (A.out);
+\draw (f1) -- ++(0,0.95) coordinate (f2) to[R, l={$20\,\mathrm{k}\Omega$}] (f2 -| A.out) -- (g1);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right]{$v$};
+\node[circ, nblue] at (k) {};
+\node[nblue, font=\scriptsize, above left] at (k) {$k\,(v_s)$};
+\node[circ, nred] at (m) {};
+\node[nred, font=\scriptsize, below] at ($(m)+(0,-0.15)$) {$m\,(v_-=0)$};
+\node[circ, npurple] at (A.out) {};
+\node[npurple, font=\scriptsize, below right] at (A.out) {$o\,(v)$};
+\draw (n) node[circ]{} (f1) node[circ]{} (g1) node[circ]{};
+\end{circuitikz}
+
+\stepframe[$t < 0$ 零状态]{$v_s = 0$，两电容初始均不带电，$v(0^-) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-6.5,-2.65) rectangle (3.1,3.75);
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\draw (A.-) -- (n);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\draw (k) -- ++(0,0.75) to[R, l={$2\,\mathrm{k}\Omega$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(0,-0.75) to[C, l_={$40\,\mathrm{nF}$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(-0.8,0) coordinate (s);
+\draw[nblue, very thick] (s) -- ++(0,-2) node[ground]{};
+\node[nblue, font=\scriptsize, left] at ($(s)+(0,-1)$) {$0\,\mathrm{V}$};
+\draw (m) -- ++(0,1.2) coordinate (f1) to[C, l_={$20\,\mathrm{nF}$}] (f1 -| A.out) coordinate (g1) -- (A.out);
+\draw (f1) -- ++(0,0.95) coordinate (f2) to[R, l={$20\,\mathrm{k}\Omega$}] (f2 -| A.out) -- (g1);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right]{$v=0$};
+\node[circ, nblue] at (k) {};
+\node[circ, nred] at (m) {};
+\node[circ, npurple] at (A.out) {};
+\draw (n) node[circ]{} (f1) node[circ]{} (g1) node[circ]{};
+\node[nblue, font=\footnotesize] at (-1.7,-2.25) {$t < 0$: $v_s = 0 \Rightarrow v_{C1}(0^-) = v_{C2}(0^-) = 0,\ v(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 电荷跳变]{$v_s$ 阶跃至 $1\,\mathrm{V}$，输入电容被强迫跳变充入 $q = 40\,\mathrm{nC}$ 并全部进入反馈电容 $\Rightarrow s(0^+) = -40/20 = -2\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-6.5,-2.65) rectangle (3.1,3.75);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-4.95,-0.95) rectangle (-2.15,0.15);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-1.95,1.15) rectangle (1.45,2.25);
+\end{scope}
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\draw (A.-) -- (n);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\draw[ngray!45] (k) -- ++(0,0.75) to[R, l={$2\,\mathrm{k}\Omega$}] ++(2.2,0) -- (n);
+\draw[norange, thick] (k) -- ++(0,-0.75) to[C, l_={$40\,\mathrm{nF}$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(-0.8,0) coordinate (s);
+\draw[nblue, thick] (s) to[V, l_={$1\,\mathrm{V}$}] ++(0,-2) node[ground]{};
+\draw[norange, thick] (m) -- ++(0,1.2) coordinate (f1) to[C, l_={$20\,\mathrm{nF}$}] (f1 -| A.out) coordinate (g1) -- (A.out);
+\draw[ngray!45] (f1) -- ++(0,0.95) coordinate (f2) to[R, l={$20\,\mathrm{k}\Omega$}] (f2 -| A.out) -- (g1);
+\draw[-{Stealth[length=5pt]}, norange, very thick] ($(n)+(0.15,0.25)$) -- ($(m)+(-0.1,0.25)$) node[midway, above, font=\scriptsize] {$q=40\,\mathrm{nC}$};
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right, norange]{$-2\,\mathrm{V}$};
+\node[circ, nblue] at (k) {};
+\node[nblue, font=\scriptsize, above left] at (k) {$1\,\mathrm{V}$};
+\node[circ, nred] at (m) {};
+\node[nred, font=\scriptsize, below] at ($(m)+(0,-0.15)$) {$v_-=0$};
+\node[circ, npurple] at (A.out) {};
+\node[norange, font=\footnotesize] at (-1.7,-2.25) {$v_{C2}(0^+) = 40\,\mathrm{nC}/20\,\mathrm{nF} = 2\,\mathrm{V} \Rightarrow s(0^+) = -2\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$t \to \infty$ 稳态]{$v_s = 1\,\mathrm{V}$ 直流稳态下两电容均开路，退化为纯电阻反相放大器 $\Rightarrow s(\infty) = -(20/2)\times 1 = -10\,\mathrm{V}$。}
+\begin{circuitikz}
+\useasboundingbox (-6.5,-2.65) rectangle (3.1,3.75);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (-4.6,0.9) rectangle (-2.4,1.95);
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (-1.7,2.2) rectangle (1.3,3.35);
+\end{scope}
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\draw (A.-) -- (n);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\draw[ngreen, thick] (k) -- ++(0,0.75) to[R, l={$2\,\mathrm{k}\Omega$}] ++(2.2,0) -- (n);
+\begin{scope}[opacity=0.25]
+\draw (k) -- ++(0,-0.75) to[C, l_={$40\,\mathrm{nF}$}] ++(2.2,0) -- (n);
+\end{scope}
+\draw (k) -- ++(-0.8,0) coordinate (s);
+\draw (s) to[V, l_={$1\,\mathrm{V}$}] ++(0,-2) node[ground]{};
+\coordinate (f1) at ($(m)+(0,1.2)$);
+\coordinate (g1) at (f1 -| A.out);
+\begin{scope}[opacity=0.25]
+\draw (f1) to[C, l_={$20\,\mathrm{nF}$}] (g1);
+\end{scope}
+\draw[ngreen, thick] (m) -- (f1) -- ++(0,0.95) coordinate (f2) to[R, l={$20\,\mathrm{k}\Omega$}] (f2 -| A.out) -- (g1) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right, ngreen]{$-10\,\mathrm{V}$};
+\node[circ, nblue] at (k) {};
+\node[circ, nred] at (m) {};
+\node[circ, npurple] at (A.out) {};
+\node[ngreen, font=\footnotesize] at (-1.7,-2.25) {$C_1, C_2 \to \text{open} \Rightarrow s(\infty) = -(20/2)\cdot 1 = -10\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[求 $\Rth$ 与 $\tau$]{$v_s$ 置零短路（灰隐），因 $v_- = 0$ 虚地使左侧无电流（灰隐），反馈电容端口仅见 $20\,\mathrm{k}\Omega \Rightarrow \tau = 400\,\mu\mathrm{s}$。}
+\begin{circuitikz}
+\useasboundingbox (-6.5,-2.65) rectangle (3.1,3.75);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (-1.85,1.25) rectangle (1.35,3.35);
+\end{scope}
+\draw (0,0) node[op amp] (A) {};
+\coordinate (m) at ($(A.-)+(-0.5,0)$);
+\coordinate (n) at ($(m)+(-0.7,0)$);
+\coordinate (k) at ($(n)+(-2.2,0)$);
+\coordinate (s) at ($(k)+(-0.8,0)$);
+\begin{scope}[opacity=0.25]
+\draw (A.-) -- (n);
+\draw (k) -- ++(0,0.75) to[R, l={$2\,\mathrm{k}\Omega$}] ++(2.2,0) -- (n);
+\draw (k) -- ++(0,-0.75) to[C, l_={$40\,\mathrm{nF}$}] ++(2.2,0) -- (n);
+\draw (k) -- (s) to[V, l_={$v_s$}] ++(0,-2) node[ground]{};
+\end{scope}
+\draw[nblue, very thick] (s) -- ++(0,-2);
+\node[nblue, font=\scriptsize, left] at ($(s)+(-0.1,-1)$) {short};
+\draw (A.-) -- (m);
+\coordinate (f1) at ($(m)+(0,1.2)$);
+\coordinate (g1) at (f1 -| A.out);
+\draw[nblue, thick] (f1) to[short, -o] ($(f1)+(0.8,0)$);
+\draw[nblue, thick] (g1) to[short, -o] ($(g1)+(-0.8,0)$);
+\draw[<->, nblue, thick] ($(f1)+(0.92,0)$) -- ($(g1)+(-0.92,0)$);
+\node[nblue, font=\scriptsize, below] at ($(f1)!0.5!(g1)+(0,-0.06)$) {$\Rth = 20\,\mathrm{k}\Omega$};
+\draw (m) -- (f1) -- ++(0,0.95) coordinate (f2) to[R, l={$20\,\mathrm{k}\Omega$}] (f2 -| A.out) -- (g1) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.5) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.7,0) node[right]{$v$};
+\node[circ, nred] at (m) {};
+\node[nred, font=\scriptsize, below] at ($(m)+(0,-0.15)$) {$v_-=0$};
+\node[circ, npurple] at (A.out) {};
+\node[nblue, font=\footnotesize] at (-1.7,-2.25) {$\Rth = 20\,\mathrm{k}\Omega \Rightarrow \tau = 20\,\mathrm{k}\Omega \times 20\,\mathrm{nF} = 400\,\mu\mathrm{s}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+单位：电阻 k$\Omega$，电容 nF，时间 $\mu$s，电流 mA。
+
+$-$ 端是虚地，$v_- = 0$。从输入流进 $-$ 端的电流是 $\frac{v_s}{2} + 40\frac{\dd v_s}{\dd t}$，它全部流向输出一侧：$\frac{0 - v}{20} + 20\frac{\dd(0 - v)}{\dd t}$。所以
+\[ 20\,\frac{\dd v}{\dd t} + \frac{v}{20} = -\Big(40\,\frac{\dd v_s}{\dd t} + \frac{v_s}{2}\Big) . \]
+
+(a) 按第 \ref{sec:first-step-impulse} 节的 recipe，第 1 步：电容不带电，$v_s = u(t)$，$\frac{\dd v_s}{\dd t} = \delta(t)$。
+
+第 2 步要 $s(0^+)$。这里不能说“电容电压不跳”：输入电容一端接理想电源、一端接虚地，$t = 0$ 时它两端的电压被逼着从 0 跳到 1 V。
+把方程在 $t = 0$ 附近积分：右边的 $-40\,\delta(t)$ 给出 $20\,[v(0^+) - 0] = -40$，所以 $s(0^+) = -2$ V。
+换成电荷的说法：输入电容一瞬间充进 $40 \times 1 = 40$ nC，这些电荷只能流进反馈电容，使它的电压变成 $40/20 = 2$ V，$v = -2$ V。
+
+$t > 0$ 以后输入不再变化，就是普通的一阶电路：$s(\infty)$ 时电容开路，变成电阻反相放大器，$s(\infty) = -\frac{20}{2} = -10$ V；从反馈电容看进去，$-$ 端是虚地，只剩 $20\kohm$，$\tau = 20 \times 20 = 400\ \mu$s。
+\[ s(t) = \big[-10 + (-2 + 10)\,e^{-t/400}\big]u(t) = \big(-10 + 8\,e^{-t/400}\big)u(t)\ \text{V}. \]
+
+(b) 第 3 步：$s$ 在 0 处从 0 跳到 $-2$，所以
+\[ h(t) = \frac{\dd s}{\dd t} = -2\,\delta(t) - 0.02\,e^{-t/400}\,u(t) . \]
+第 5 步：面积 $-2 - 0.02 \times 400 = -10 = s(\infty)$ \checkmark。
+
+(c) 第 4 步：$v = h * v_s$。冲激项给出 $-2 \times 2e^{-t/80} = -4e^{-t/80}$。指数项用第 6 章的卷积表（$a = \frac{1}{400}$，$b = \frac{1}{80}$，$b - a = \frac{1}{100}$）：
+\[ -0.02 \times 2 \times \frac{e^{-t/400} - e^{-t/80}}{1/100} = -4\,e^{-t/400} + 4\,e^{-t/80} . \]
+两部分相加，$e^{-t/80}$ 正好消掉：
+\[ v(t) = -4\,e^{-t/400}\,u(t)\ \text{V}. \]
+为什么消掉：输入的 time constant 80 $\mu$s 正好等于输入网络的 $2\kohm \times 40$ nF。输入电流 $\frac{v_s}{2} + 40\frac{\dd v_s}{\dd t} = e^{-t/80} - e^{-t/80} = 0$（$t > 0$），只剩 $t = 0$ 的冲激 $40 \times 2 = 80$ nC。它让 $v$ 跳到 $-80/20 = -4$ V，之后按 $\tau = 400\ \mu$s 衰减。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=4cm, xmin=-150, xmax=2100, ymin=-11, ymax=1.5, xtick={400,1000,2000}, ytick={-10,-2}, xlabel={$t$}, title={$s(t)$ (V)}, title style={font=\scriptsize}, xticklabel style={anchor=south, yshift=2pt, font=\scriptsize}, scaled x ticks=false, xticklabel={\pgfmathprintnumber[1000 sep={}]{\tick}}]
+\addplot[norange, very thick, domain=0:2000] {-10 + 8*exp(-x/400)};
+\addplot[norange, very thick] coordinates {(-150,0) (0,0) (0,-2)};
+\addplot[ngray, dashed, thin] coordinates {(0,-10) (2000,-10)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=4cm, xmin=-150, xmax=2100, ymin=-4.6, ymax=2.6, xtick={400,1000,2000}, ytick={-4,2}, xlabel={$t$}, title={$v_s$, $v$ (V)}, title style={font=\scriptsize}, xticklabel style={font=\scriptsize}, scaled x ticks=false, xticklabel={\pgfmathprintnumber[1000 sep={}]{\tick}}, legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east, fill=none, draw=none}]
+\addplot[nblue, very thick, domain=0:2000] {2*exp(-x/80)};
+\addlegendentry{$v_s$}
+\addplot[norange, very thick, domain=0:2000] {-4*exp(-x/400)};
+\addlegendentry{$v$}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+（横轴单位 $\mu$s。）
+\end{solution}
+\begin{answer}
+(a) $s = (-10 + 8e^{-t/400})u(t)$ V。(b) $h = -2\delta(t) - 0.02e^{-t/400}u(t)$。(c) $v = -4e^{-t/400}u(t)$ V（$t$ 以 $\mu$s 计）。
+\end{answer}
+\end{problem}

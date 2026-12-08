@@ -1,0 +1,16 @@
+% Preamble of every TikZ figure (compiled alone by scripts/notes/figures.mjs, and loaded by book.tex).
+% Changing this file changes every figure's hash, so all figures recompile.
+\usepackage{amsmath,amssymb}
+\usepackage[american,straightvoltages]{circuitikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.markings,decorations.pathreplacing,patterns,shapes.geometric,fit,backgrounds}
+\usepgfplotslibrary{fillbetween}
+\ctikzset{bipoles/length=1.1cm, voltage=american, current/distance=0.5}
+\definecolor{nblue}{HTML}{1F4E99}
+\definecolor{nred}{HTML}{B3261E}
+\definecolor{norange}{HTML}{C0561B}
+\definecolor{ngreen}{HTML}{1F7A45}
+\definecolor{npurple}{HTML}{5A46B0}
+\definecolor{ngray}{HTML}{6B6B6B}
+\pgfplotsset{every axis/.append style={axis lines=middle, axis line style={-{Stealth[length=5pt]}}, every axis x label/.style={at={(ticklabel* cs:1)}, anchor=west}, every axis y label/.style={at={(ticklabel* cs:1)}, anchor=south}, tick label style={font=\small}, label style={font=\small}, samples=200, no markers, thick}}

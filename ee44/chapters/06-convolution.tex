@@ -1,0 +1,2005 @@
+\chapter[卷积]{奇异函数、冲激响应和卷积}
+\chapterlede{一个线性、时不变的系统，只要知道它对一个冲激的反应 $h(t)$，就知道它对任何输入的反应：输出等于输入和 $h(t)$ 的卷积。这一章先准备拼信号用的积木（阶跃、斜坡、冲激），再推出卷积积分，最后给出一套“找断点、分情况、定上下限”的固定做法。}
+\chapterwhen{第 3–4 周 · 10/15、10/20 · Davis 6.6、13.8 · HW3}
+
+这一章的主线只有一句话：\hot{输入可以拆成很多个冲激，每个冲激产生一个平移过的 $h(t)$，全部加起来就是输出。}
+这个“加起来”写成积分，就是 convolution（卷积）。
+
+记号：Davis 把卷积写成 $x \otimes h$，这里写成 $x * h$。
+
+\section[奇异函数]{奇异函数：阶跃、斜坡和用它们拼信号}\label{sec:conv-singular}
+
+\term{singularity function}（奇异函数）是在某一点有跳变或拐角的函数，用来拼出分段直线信号。最常用的是阶跃、斜坡和冲激。
+
+\paragraph{单位阶跃 unit step。}
+\begin{equation*} u(t) = \begin{cases} 0, & t \le 0 \\ 1, & t > 0 \end{cases} \end{equation*}
+它描述一个在 $t = 0$ 合上的开关。例如 $5u(t)$ 是一个在 $t = 0$ 接上的 5 V 电池：$t = -1$ 时它是 0，$t = 2$ 时它是 5。
+Davis 规定 $u(0) = 0$。单独一个点上的值不影响任何积分，所以做题时几乎不用管它。
+
+\paragraph{平移 shift。}
+$u(t-a)$ 在 $t = a$ 打开：括号里的 $t - a$ 在 $t = a$ 时才等于 0，所以跳变从 0 挪到了 $a$。
+\hot{$t - a$ 是往右移 $a$，不是往左。}例如 $u(t-2)$ 在 $t = 1$ 时是 0，在 $t = 3$ 时是 1。
+
+\paragraph{矩形脉冲 pulse。}
+先打开，再关上：
+\begin{equation*} u(t-a) - u(t-b) = \begin{cases} 1, & a < t < b \\ 0, & \text{其他} \end{cases} \qquad (a < b) \end{equation*}
+例如 $u(t-1) - u(t-3)$ 在 $t = 2$ 时是 $1 - 0 = 1$，在 $t = 4$ 时是 $1 - 1 = 0$。
+
+\paragraph{单位斜坡 unit ramp。}
+\begin{equation*} r(t) = t\,u(t) = \begin{cases} 0, & t \le 0 \\ t, & t > 0 \end{cases} \end{equation*}
+它从 $t = 0$ 开始以斜率 1 上升。平移以后 $r(t-a) = (t-a)\,u(t-a)$：从 $t = a$ 开始，斜率 1。
+例如 $r(t-1)$ 在 $t = 3$ 时等于 $3 - 1 = 2$。
+
+斜坡和阶跃的关系：斜坡是阶跃从 $-\infty$ 积到 $t$ 的结果，$r(t) = \int_{-\infty}^{t} u(\lambda)\,\dd\lambda$；
+反过来，阶跃是斜坡的导数（斜坡在 $t > 0$ 处斜率是 1，在 $t < 0$ 处斜率是 0）。
+例如 $\int_{-\infty}^{3} u(\lambda)\,\dd\lambda = 3 = r(3)$。
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-0.6, xmax=4.4, ymin=0, ymax=2.4, xtick={1,3}, ytick={1,2}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.6,0) (1,0) (1,1) (4.2,1)};
+\end{axis}
+\end{tikzpicture}
+
+$u(t-1)$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-0.6, xmax=4.4, ymin=0, ymax=2.4, xtick={1,3}, ytick={1,2}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.6,0) (1,0) (1,1) (3,1) (3,0) (4.2,0)};
+\end{axis}
+\end{tikzpicture}
+
+$u(t-1) - u(t-3)$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-0.6, xmax=4.4, ymin=0, ymax=2.4, xtick={1,3}, ytick={1,2}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.6,0) (1,0) (3.3,2.3)};
+\end{axis}
+\end{tikzpicture}
+
+$r(t-1)$
+\end{minipage}
+\end{sidebyside}
+\caption{三种积木（取 $a = 1$、$b = 3$）：在 1 打开的阶跃，1 到 3 的矩形脉冲，从 1 开始的斜坡。}\label{fig:conv-blocks}
+\end{figure}
+
+\subsection{把分段直线信号写成公式}
+
+一个分段直线信号只在两种地方“出事”：值突然跳一下，或者斜率突然变一下。
+每一次跳变用一个平移的阶跃描述，每一次斜率变化用一个平移的斜坡描述。
+所以从左往右扫一遍，把这些变化记下来就行。
+
+\begin{recipe}[用 $u$ 和 $r$ 写分段直线信号]
+\begin{enumerate}
+\item 从左往右列出所有断点：信号跳变或者斜率改变的时刻。
+\item 在每个断点 $a$ 记下跳了多少：$J = x(a^+) - x(a^-)$，也就是右边的值减左边的值。
+\item 在每个断点 $a$ 记下斜率变了多少：$\Delta m$ = 右边的斜率减左边的斜率。
+\item 每个跳变写一项 $J\,u(t-a)$，每个斜率变化写一项 $\Delta m\,r(t-a)$，全部加起来。
+\item 检查：挑两三个时刻代进去，和图上的值比较。
+\end{enumerate}
+\end{recipe}
+
+第 4 步为什么对：在 $a$ 的左边，新加的两项都是 0，不会动已经写对的部分；
+在 $a$ 的右边，$J\,u(t-a)$ 把值抬高 $J$，$\Delta m\,r(t-a)$ 把斜率加上 $\Delta m$。
+所以每过一个断点，公式正好补上这一点的变化。
+
+\begin{example}[拼一个分段信号]\label{ex:conv-build}
+下图的 $x(t)$：从 0 到 1 由 0 线性升到 2；从 1 到 3 保持 2；在 $t = 3$ 突然降到 1；从 3 到 4 线性降到 0；之后一直是 0。
+用 $u$ 和 $r$ 写出 $x(t)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=3.6cm, xmin=-0.6, xmax=5.6, ymin=0, ymax=2.6, xtick={1,2,3,4,5}, ytick={1,2}, xlabel={$t$}, ylabel={$x(t)$}]
+\addplot[nblue] coordinates {(-0.6,0) (0,0) (1,2) (3,2) (3,1) (4,0) (5.4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+断点是 0、1、3、4，逐点读出跳变 $J$ 和斜率变化 $\Delta m$：
+
+\begin{tabular}{ccccc}
+\toprule
+断点 $a$ & 跳变 $J$ & 左边斜率 & 右边斜率 & $\Delta m$ \\
+\midrule
+0 & 0 & 0 & 2 & $2$ \\
+1 & 0 & 2 & 0 & $-2$ \\
+3 & $1 - 2 = -1$ & 0 & $-1$ & $-1$ \\
+4 & 0 & $-1$ & 0 & $1$ \\
+\bottomrule
+\end{tabular}
+
+把每个非零项加起来：
+\[ x(t) = 2r(t) - 2r(t-1) - u(t-3) - r(t-3) + r(t-4). \]
+
+核对：$t = 2$ 时只有前两项不为 0，$x = 2 \cdot 2 - 2 \cdot 1 = 2$ \checkmark；
+$t = 3.5$ 时 $x = 7 - 5 - 1 - 0.5 = 0.5$，与图上 1 降到 0 的中点一致 \checkmark；
+$t = 5$ 时 $x = 10 - 8 - 1 - 2 + 1 = 0$ \checkmark。
+\end{solution}
+\end{example}
+
+\begin{example}[锯齿段：Davis 13.8-2 的输入]\label{ex:conv-saw}
+$x(t) = t$（$0 < t \le 1$），其他时候为 0。这是 Davis 习题 13.8-1、13.8-2 用的输入。用 $u$ 和 $r$ 写出它，并一项一项画出来。
+\begin{solution}
+断点是 0 和 1：在 0 处无跳变（$J = 0$），斜率从 0 变为 1（$\Delta m = 1$）；在 1 处从 1 掉到 0（$J = -1$），斜率从 1 变为 0（$\Delta m = -1$）。因此
+\[ x(t) = r(t) - r(t-1) - u(t-1). \]
+逐项叠加的波形如下：
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-0.5, xmax=2.6, ymin=0, ymax=1.8, xtick={1,2}, ytick={1}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (1.7,1.7)};
+\end{axis}
+\end{tikzpicture}
+
+$r(t)$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-0.5, xmax=2.6, ymin=0, ymax=1.8, xtick={1,2}, ytick={1}, xlabel={$t$}]
+\addplot[ngray, dashed] coordinates {(1,1) (1.7,1.7)};
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (1,1) (2.4,1)};
+\end{axis}
+\end{tikzpicture}
+
+$r(t) - r(t-1)$：斜坡在 1 处被拉平
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-0.5, xmax=2.6, ymin=0, ymax=1.8, xtick={1,2}, ytick={1}, xlabel={$t$}]
+\addplot[ngray, dashed] coordinates {(1,1) (2.4,1)};
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (1,1) (1,0) (2.4,0)};
+\end{axis}
+\end{tikzpicture}
+
+再减 $u(t-1)$：在 1 处掉回 0
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+核对：$t = 0.5$ 时 $x = 0.5$ \checkmark；$t = 2$ 时 $x = 2 - 1 - 1 = 0$ \checkmark。
+\end{solution}
+\end{example}
+
+\begin{warn}[三个长得很像的式子]
+\begin{itemize}
+\item $r(t-1) = (t-1)\,u(t-1)$：从 1 开始的斜坡。
+\item $t\,u(t-1)$：在 1 处先跳到 1，再以斜率 1 上升。它等于 $r(t-1) + u(t-1)$。
+\item $(t-1)\,u(t)$：从 0 开始，而且一开始是 $-1$。
+\end{itemize}
+在 $t = 2$ 处三个分别是 1、2、1；在 $t = 0.5$ 处分别是 0、0、$-0.5$。
+规则：平移时，\hot{括号里的每一个 $t$ 都要换成 $t - a$}，包括乘在前面的那个 $t$。
+\end{warn}
+
+\section[冲激函数]{冲激函数：阶跃的导数}\label{sec:conv-impulse}
+
+阶跃在 0 处跳变 1，跳变处的斜率是无穷大，普通函数描述不了。可以用一串越来越窄的脉冲定义它的导数：\term{unit impulse}（单位冲激）$\delta(t)$。
+
+\subsection{定义：面积为 1 的无限窄脉冲}
+
+取一个宽 $\varepsilon$、高 $1/\varepsilon$ 的矩形脉冲：
+\[ p_\varepsilon(t) = \frac{1}{\varepsilon}\big[u(t) - u(t-\varepsilon)\big]. \]
+不管 $\varepsilon$ 多大，它的面积都是 $\varepsilon \cdot \frac{1}{\varepsilon} = 1$。
+例如 $\varepsilon = 0.25$ 时，它是 0 到 0.25 之间高 4 的矩形，面积 1。
+让 $\varepsilon \to 0$：脉冲越来越窄、越来越高，面积一直是 1。这个极限就记作 $\delta(t)$：
+\[ \delta(t) = 0 \ (t \ne 0), \qquad \int_{-\infty}^{\infty} \delta(t)\,\dd t = 1. \]
+
+画图时，冲激画成一个箭头，旁边写它的面积（也叫 strength，强度）。
+例如 $3\delta(t-2)$ 是在 $t = 2$ 处的一个箭头，面积是 3。
+\hot{箭头旁边的数是面积，不是函数值}：冲激在那一点的“值”是无穷大，没有意义；有意义的只有面积。
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=-0.4, xmax=1.4, ymin=0, ymax=4.6, xtick={0.25,0.5,1}, xticklabels={$\frac14$,$\frac12$,$1$}, ytick={1,2,4}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.3,0) (0,0) (0,1) (1,1) (1,0) (1.3,0)};
+\addplot[ngreen] coordinates {(0,0) (0,2) (0.5,2) (0.5,0)};
+\addplot[norange] coordinates {(0,0) (0,4) (0.25,4) (0.25,0)};
+\end{axis}
+\end{tikzpicture}
+
+$p_\varepsilon(t)$，$\varepsilon = 1, \tfrac12, \tfrac14$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=-0.6, xmax=3.4, ymin=0, ymax=4.6, xtick={1,2,3}, ytick={1,3}, xlabel={$t$}]
+\draw[-{Stealth[length=6pt]}, very thick, nblue] (axis cs:0,0) -- (axis cs:0,1);
+\node[right, nblue, font=\small] at (axis cs:0,1) {$1$};
+\draw[-{Stealth[length=6pt]}, very thick, norange] (axis cs:2,0) -- (axis cs:2,3);
+\node[right, norange, font=\small] at (axis cs:2,3) {$3$};
+\end{axis}
+\end{tikzpicture}
+
+$\delta(t)$ 和 $3\delta(t-2)$
+\end{minipage}
+\end{sidebyside}
+\caption{左：三个面积都是 1 的脉冲，越窄越高。右：极限画成箭头，箭头旁的数是面积。}\label{fig:conv-delta}
+\end{figure}
+
+\subsection{冲激是阶跃的导数}
+
+把阶跃换成一个“慢一点”的版本 $u_\varepsilon(t)$：从 0 到 $\varepsilon$ 由 0 线性升到 1，之后保持 1。
+它在 0 到 $\varepsilon$ 之间的斜率是 $1/\varepsilon$，其他地方斜率是 0，所以它的导数正好是 $p_\varepsilon(t)$。
+让 $\varepsilon \to 0$，$u_\varepsilon \to u$，$p_\varepsilon \to \delta$，于是
+\[ \delta(t) = \frac{\dd u}{\dd t}, \qquad u(t) = \int_{-\infty}^{t} \delta(\lambda)\,\dd\lambda. \]
+课上把求导写成 $p = \dd/\dd t$，把从 $-\infty$ 开始的积分写成 $1/p$，所以这两句也写成 $p\,u = \delta$、$\frac1p\,\delta = u$。
+
+例如 1 F capacitor 的电压是 $v(t) = 5u(t-2)$ V，电流 $i = C\,\dd v/\dd t = 5\delta(t-2)$ A：
+在 $t = 2$ 的一瞬间送进 5 C 的电荷（第 7 章会用到）。
+
+推广一步：\hot{信号在 $a$ 处跳了 $J$，它的导数在 $a$ 处就有一个 $J\delta(t-a)$}；
+斜坡求导变成阶跃，阶跃求导变成冲激。
+
+\begin{example}[给分段信号求导]\label{ex:conv-deriv}
+求例题 \ref{ex:conv-build} 中 $x(t)$ 的导数，并画出来。
+\begin{solution}
+逐项求导：$r(t-a)$ 的导数是 $u(t-a)$，$u(t-a)$ 的导数是 $\delta(t-a)$。所以
+\[ x'(t) = 2u(t) - 2u(t-1) - \delta(t-3) - u(t-3) + u(t-4). \]
+读成分段：0 到 1 之间斜率 2，所以 $x' = 2$；1 到 3 之间平的，$x' = 0$；
+3 处向下跳 1，所以有一个面积 $-1$ 的冲激（箭头朝下）；3 到 4 之间斜率 $-1$；4 以后 0。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4.2cm, xmin=-0.6, xmax=5.6, ymin=-1.6, ymax=2.6, xtick={1,2,3,4,5}, xticklabels={1,2,,,5}, ytick={-1,1,2}, xlabel={$t$}, ylabel={$x'(t)$}]
+\node[font=\small, above] at (axis cs:3.25,0) {$3$};
+\node[font=\small, above] at (axis cs:4,0) {$4$};
+\addplot[nblue] coordinates {(-0.6,0) (0,0) (0,2) (1,2) (1,0) (3,0)};
+\addplot[nblue] coordinates {(3,-1) (4,-1) (4,0) (5.4,0)};
+\draw[-{Stealth[length=6pt]}, very thick, norange] (axis cs:3,0) -- (axis cs:3,-1.4);
+\node[left, norange, font=\small] at (axis cs:3,-1.3) {$-1$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+检查：把 $x'$ 从 0 积到 2，得 $2 \times 1 = 2 = x(2)$ \checkmark。从 0 积到 3.5：$2 - 1 - 0.5 = 0.5 = x(3.5)$ \checkmark（冲激贡献了 $-1$）。
+\end{solution}
+\end{example}
+
+\subsection{筛选性质}
+
+冲激乘上一个普通函数，会发生什么？$\delta(t-a)$ 除了 $t = a$ 以外处处为 0，
+所以乘积只关心 $x$ 在 $a$ 处的值（要求 $x$ 在 $a$ 处连续）：
+\[ x(t)\,\delta(t-a) = x(a)\,\delta(t-a), \qquad \int_{-\infty}^{\infty} x(t)\,\delta(t-a)\,\dd t = x(a). \]
+第二个式子叫 \term{sifting property}（筛选性质，Davis 叫 sampling property）：积分从整条 $x$ 里“筛”出了 $a$ 这一点的值。
+几个数字例子：
+\begin{itemize}
+\item $\int_{-\infty}^{\infty} e^{-t}\,\delta(t-2)\,\dd t = e^{-2} = 0.135$。
+\item $(t^2 + 1)\,\delta(t-1) = 2\,\delta(t-1)$：结果还是一个冲激，只是面积变成 2。
+\item $\int_{0}^{5} t\,\delta(t-7)\,\dd t = 0$：冲激在 7，不在积分范围 0 到 5 里。
+\end{itemize}
+
+\begin{warn}[冲激的两个常见错误]
+\begin{itemize}
+\item $x(t)\,\delta(t-a)$ 还是一个函数（面积为 $x(a)$ 的冲激），不是数 $x(a)$。积分以后才变成数。
+\item 箭头画多高只是示意。$-2\delta(t)$ 画成朝下的箭头，面积是 $-2$。
+\end{itemize}
+\end{warn}
+
+\section[LTI 系统]{LTI 系统和冲激响应}\label{sec:conv-lti}
+
+一个 \term{system}（系统）把输入信号 $x(t)$ 变成输出信号 $y(t)$。
+例如一个 RC 电路：输入是电源电压，输出是 capacitor 电压。
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}[>={Stealth[length=5pt]}]
+\node[draw, thick, minimum width=1.8cm, minimum height=1cm] (h) at (0,0) {$h(t)$};
+\draw[->, thick] (-2.4,0) node[left] {$x(t)$} -- (h.west);
+\draw[->, thick] (h.east) -- (2.4,0) node[right] {$y(t)$};
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$x(t)$, invert] (0,2.4) to[R, l=$R$] (3,2.4) to[C, l_=$C$, v^=$y(t)$] (3,0) -- (0,0);
+\end{circuitikz}
+\end{minipage}
+\end{sidebyside}
+\caption{左：系统的框图，方框里写它的冲激响应。右：一个具体的系统，RC 电路，输入是电源电压，输出是 capacitor 电压。}\label{fig:conv-system}
+\end{figure}
+
+\paragraph{两个性质。}
+\term{linear}（线性）：输入乘 $k$，输出也乘 $k$；两个输入相加，输出也相加。
+\term{time-invariant}（时不变）：输入晚 $T$ 秒，输出也晚 $T$ 秒，形状不变。
+两条都满足的系统叫 \term{LTI system}。元件值不变、一开始没有储能的 R、L、C 电路都是 LTI 系统。
+
+数字例子：设 $RC = 1$ s，输入 $u(t)$ 的输出是 $(1 - e^{-t})\,u(t)$（第 7 章推导）。
+那么输入 $3u(t-2)$ 的输出就是 $3\big(1 - e^{-(t-2)}\big)u(t-2)$：乘 3 来自线性，晚 2 秒来自时不变。
+在 $t = 3$ 时它等于 $3(1 - e^{-1}) = 1.90$。
+
+\paragraph{冲激响应。}
+\term{impulse response}（冲激响应）$h(t)$ 是系统在没有初始储能时，对输入 $\delta(t)$ 的输出。
+例如 $RC = 1$ s 的 RC 电路，$h(t) = e^{-t}u(t)$：一个冲激在一瞬间给 capacitor 充上电，之后电压按指数放掉（第 7 章推导）。
+
+\term{causal}（因果）：$h(t) = 0$（$t < 0$），冲激到来以前系统没有反应。真实的电路都是 causal 的。
+
+\begin{recipe}[输入是几个冲激]
+\begin{enumerate}
+\item 把输入写成 $x(t) = a_1\delta(t - t_1) + a_2\delta(t - t_2) + \cdots$。
+\item 每个冲激单独算：$a_k\,\delta(t - t_k)$ 的输出是 $a_k\,h(t - t_k)$。平移来自时不变，乘 $a_k$ 来自线性。
+\item 全部加起来（线性）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两个冲激进一个“保持 2 秒”的系统]\label{ex:conv-two-impulses}
+一个系统的冲激响应是 $h(t) = u(t) - u(t-2)$：一个冲激进来，输出变成 1 并保持 2 秒。
+输入 $x(t) = 2\delta(t) + \delta(t-1)$。求 $y(t)$。
+\begin{solution}
+$2\delta(t)$ 产生 $2h(t)$（在 $0 < t < 2$ 上等于 2），$\delta(t-1)$ 产生 $h(t-1)$（在 $1 < t < 3$ 上等于 1）。相加得
+\begin{equation*} y(t) = 2h(t) + h(t-1) = \begin{cases} 2, & 0 < t < 1 \\ 3, & 1 < t < 2 \\ 1, & 2 < t < 3 \\ 0, & \text{其他} \end{cases} \end{equation*}
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.5, xmax=4.2, ymin=0, ymax=3.6, xtick={1,2,3}, ytick={1,2,3}, xlabel={$t$}, ylabel={$x(t)$}]
+\draw[-{Stealth[length=6pt]}, very thick, nblue] (axis cs:0,0) -- (axis cs:0,2);
+\node[right, nblue, font=\small] at (axis cs:0,2) {$2$};
+\draw[-{Stealth[length=6pt]}, very thick, nblue] (axis cs:1,0) -- (axis cs:1,1);
+\node[right, nblue, font=\small] at (axis cs:1,1) {$1$};
+\end{axis}
+\end{tikzpicture}
+
+输入：两个冲激
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.5, xmax=4.2, ymin=0, ymax=3.6, xtick={1,2,3}, ytick={1,2,3}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[ngray, dashed] coordinates {(0,2.04) (2,2.04)};
+\addplot[ngray, dashed] coordinates {(1,1.04) (3,1.04)};
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0) (0,2) (1,2) (1,3) (2,3) (2,1) (3,1) (3,0) (4,0)};
+\node[ngray, font=\scriptsize] at (axis cs:0.5,2.35) {$2h(t)$};
+\node[ngray, font=\scriptsize] at (axis cs:2.5,1.4) {$h(t-1)$};
+\end{axis}
+\end{tikzpicture}
+
+灰色虚线是两块，橙色是和
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\end{solution}
+\end{example}
+
+\section[卷积积分]{卷积积分：输出为什么是卷积}\label{sec:conv-integral}
+
+把一般的连续输入切成很多窄条，每一条近似成一个冲激，再把各条产生的输出加起来，就得到卷积积分。
+
+\subsection{推导}
+
+\begin{enumerate}
+\item 在时刻 $\lambda$ 附近切一条宽 $\Delta\lambda$ 的窄条。它的面积约为 $x(\lambda)\,\Delta\lambda$。
+\item 窄条很窄，系统分不出它和一个冲激的区别，所以把它换成冲激 $x(\lambda)\Delta\lambda\,\delta(t - \lambda)$。
+\item 这个冲激的输出是 $x(\lambda)\Delta\lambda\,h(t - \lambda)$（上一节第 2 步：平移到 $\lambda$，乘面积）。
+\item 所有窄条加起来：$y(t) \approx \sum x(\lambda)\,h(t-\lambda)\,\Delta\lambda$。
+\item 窄条越切越细，$\Delta\lambda \to 0$，和就变成积分。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6.2cm, height=4cm, xmin=-0.3, xmax=2.6, ymin=0, ymax=1.3, xtick={0.5,1,1.5,2}, ytick={0.5,1}, xlabel={$\lambda$}, ylabel={$x(\lambda)$}]
+\draw[fill=nblue!15, draw=nblue!60] (axis cs:0,0) rectangle (axis cs:0.5,0.4375);
+\draw[fill=nblue!15, draw=nblue!60] (axis cs:0.5,0) rectangle (axis cs:1,0.9375);
+\draw[fill=norange!30, draw=norange] (axis cs:1,0) rectangle (axis cs:1.5,0.9375);
+\draw[fill=nblue!15, draw=nblue!60] (axis cs:1.5,0) rectangle (axis cs:2,0.4375);
+\addplot[nblue, domain=0:2] {x*(2-x)};
+\end{axis}
+\end{tikzpicture}
+
+输入切成 4 条，橙色是其中一条
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6.2cm, height=4cm, xmin=-0.3, xmax=5.2, ymin=0, ymax=0.85, xtick={1,2,3,4,5}, ytick={0.5}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[ngray, dashed, thin, domain=0.25:5] {0.21875*exp(-(x-0.25))};
+\addplot[ngray, dashed, thin, domain=0.75:5] {0.46875*exp(-(x-0.75))};
+\addplot[norange, dashed, domain=1.25:5] {0.46875*exp(-(x-1.25))};
+\addplot[ngray, dashed, thin, domain=1.75:5] {0.21875*exp(-(x-1.75))};
+\addplot[norange, very thick, samples=400, domain=0:5] {(x>0.25)*0.21875*exp(-(x-0.25)) + (x>0.75)*0.46875*exp(-(x-0.75)) + (x>1.25)*0.46875*exp(-(x-1.25)) + (x>1.75)*0.21875*exp(-(x-1.75))};
+\addplot[nblue, domain=0:5] {(x<2)*(-x^2+4*x-4+4*exp(-x)) + (x>=2)*4*exp(-x)};
+\end{axis}
+\end{tikzpicture}
+
+每条的输出（虚线），它们的和（橙），精确的 $y$（蓝）
+\end{minipage}
+\end{sidebyside}
+\caption{把输入 $x(\lambda) = \lambda(2-\lambda)$（$0 < \lambda < 2$）切成 4 条，送进 $h(t) = e^{-t}u(t)$。每一条当成一个冲激，产生一个平移、缩放过的 $h$。只切 4 条，和就已经很接近精确的卷积：$t = 1.5$ 时和是 0.649，精确值是 0.643。}\label{fig:conv-strips}
+\end{figure}
+
+\begin{idea}[卷积积分]
+\[ y(t) = x(t) * h(t) = \int_{-\infty}^{\infty} x(\lambda)\,h(t-\lambda)\,\dd\lambda \]
+怎么读：$\lambda$ 是积分变量，代表过去的某一个时刻。$t$ 是你要算输出的那一个时刻，积分时它是一个固定的数。
+$x(\lambda)\,\dd\lambda$ 是 $\lambda$ 时刻进入系统的一小份输入；$h(t-\lambda)$ 是这一小份输入进去 $t - \lambda$ 秒以后，系统对它还剩多少反应。
+输出 = 所有过去的输入，各自乘上“还剩多少”，再加起来。
+\end{idea}
+
+\paragraph{上下限的外框。}
+如果 $x$ 是 \term{one-sided}（单边）信号（$t < 0$ 时 $x = 0$），$h$ 是 causal 的，那么
+\[ y(t) = \int_{0}^{t} x(\lambda)\,h(t-\lambda)\,\dd\lambda \quad (t > 0), \qquad y(t) = 0 \quad (t < 0). \]
+理由：$x(\lambda) = 0$ 去掉了 $\lambda < 0$ 的部分；$h(t-\lambda) = 0$ 要求 $t - \lambda < 0$，也就是去掉了 $\lambda > t$ 的部分。
+\hot{0 到 $t$ 只是外框}：如果 $x$ 或 $h$ 是有限长的（比如矩形），真正的上下限还要更紧，第 5 节专门讲。
+
+\paragraph{交换律。}
+令 $\mu = t - \lambda$，积分变成 $\int h(\mu)\,x(t-\mu)\,\dd\mu$，也就是 $x * h = h * x$。
+所以翻转哪一个都可以，挑形状简单的那个翻。
+
+\begin{example}[Davis 例 13.55：两个指数]\label{ex:conv-davis-1355}
+求 $x(t) = e^{-t}u(t)$ 和 $h(t) = 2e^{-2t}u(t)$ 的卷积。
+\begin{solution}
+两个都是从 0 开始的单边信号，所以 $t < 0$ 时 $y = 0$；$t > 0$ 时用 0 到 $t$ 的外框。
+下图是 $t = 1.5$ 时的情形：$x(\lambda)$ 固定（蓝），$h(t-\lambda) = 2e^{-2(t-\lambda)}$ 是翻转后的指数，在 $\lambda = t$ 处最高（橙），紫色是乘积。
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.8, xmax=3.2, ymin=0, ymax=2.3, xtick={1,1.5,2}, xticklabels={$1$,$t$,$2$}, ytick={1,2}, xlabel={$\lambda$}]
+\addplot[fill=npurple!25, draw=none, domain=0:1.5] {exp(-x)*2*exp(-2*(1.5-x))} \closedcycle;
+\addplot[nblue, domain=0:3] {exp(-x)};
+\addplot[nblue] coordinates {(-0.8,0) (0,0) (0,1)};
+\addplot[norange, dashed, domain=-0.8:1.5] {2*exp(-2*(1.5-x))};
+\addplot[norange, dashed] coordinates {(1.5,2) (1.5,0) (3,0)};
+\end{axis}
+\end{tikzpicture}
+
+$t = 1.5$：重叠区是 $0 < \lambda < t$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.8cm, xmin=-0.5, xmax=5.2, ymin=0, ymax=0.65, xtick={0.693,2,4}, xticklabels={$\ln 2$,$2$,$4$}, ytick={0.25,0.5}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=0:5] {2*(exp(-x)-exp(-2*x))};
+\addplot[ngray, dashed] coordinates {(0.693,0) (0.693,0.5)};
+\end{axis}
+\end{tikzpicture}
+
+结果：先升后降
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+乘积不是矩形或三角形，要真的积分。被积函数里 $e^{-2t}$ 不含 $\lambda$，可以提到积分外面：
+\[ y(t) = \int_0^t e^{-\lambda}\cdot 2e^{-2(t-\lambda)}\,\dd\lambda = 2e^{-2t}\int_0^t e^{\lambda}\,\dd\lambda = 2e^{-2t}\big(e^{t} - 1\big) = 2\big(e^{-t} - e^{-2t}\big). \]
+所以 $x * h = 2\big(e^{-t} - e^{-2t}\big)u(t)$。
+
+检查：$y(0) = 0$，从 0 连续地开始。$y(1) = 2(0.368 - 0.135) = 0.465$。
+最大值在 $\dd y/\dd t = 0$ 处：$e^{-t} = 2e^{-2t}$，$t = \ln 2 = 0.693$，$y = 2(\tfrac12 - \tfrac14) = 0.5$。
+面积：$\int_0^\infty y\,\dd t = 2(1 - \tfrac12) = 1$，等于 $x$ 的面积 1 乘 $h$ 的面积 1（第 7 节的面积规则）\checkmark。
+\end{solution}
+\end{example}
+
+上面把 $e^{-2t}$ 提出来的那一步，对任何单边输入都能用：
+\begin{note}[和指数卷积的闭式]
+$x$ 是单边信号时，对 $t > 0$：
+\[ x(t) * e^{-at}u(t) = e^{-at}\int_0^t x(\lambda)\,e^{a\lambda}\,\dd\lambda. \]
+理由：$e^{-a(t-\lambda)} = e^{-at}e^{a\lambda}$，而 $e^{-at}$ 不含积分变量 $\lambda$，可以提到外面。
+例：$x = u(t)$、$a = 2$ 时，$e^{-2t}\int_0^t e^{2\lambda}\,\dd\lambda = \tfrac12\big(1 - e^{-2t}\big)$；$t = 1$ 时等于 0.432。
+一阶电路的冲激响应都是指数（第 7 章），所以这个式子很常用。
+\end{note}
+
+\section[图解法]{图解法：翻转、平移、分情况}\label{sec:conv-graphical}
+
+当 $x$ 或 $h$ 是有限长的（矩形、斜坡段），积分的上下限会随 $t$ 改变，$y(t)$ 是一个分段函数。
+真正花时间的不是积分本身，而是想清楚：$t$ 要分几段？每一段从哪里积到哪里？
+图解法把“上下限是什么”变成“从图上读出重叠的部分”。
+
+\subsection{画出 $h(t-\lambda)$}
+
+卷积积分里最难想象的是 $h(t-\lambda)$：把它看成 $\lambda$ 的函数，它长什么样？分两步画：
+\begin{enumerate}
+\item \term{flip}（翻转）：把 $h(\lambda)$ 沿纵轴镜像，得到 $h(-\lambda)$。原来在右边的部分跑到左边。
+\item \term{shift}（平移）：把 $h(-\lambda)$ 整体往右移 $t$，得到 $h(t-\lambda)$。原来在 $\lambda = 0$ 的点现在在 $\lambda = t$。
+\end{enumerate}
+为什么第 2 步是往右移：$h(t-\lambda) = h\big(-(\lambda - t)\big)$，就是把 $h(-\lambda)$ 里的 $\lambda$ 换成 $\lambda - t$，第 1 节说过这是右移 $t$。
+
+\begin{idea}[翻转平移以后在哪里]
+如果 $h$ 只在 $c < t < d$ 上不为 0，那么 $h(t-\lambda)$ 只在
+\[ t - d < \lambda < t - c \]
+上不为 0。理由：$h(t-\lambda) \ne 0$ 要求 $c < t - \lambda < d$；三边同时减 $t$，再乘 $-1$（不等号反向），就得到上式。
+注意左右颠倒了：原来的右端 $d$ 变成了左端 $t - d$。
+例：$h$ 在 $[0,\,1]$ 上，$t = 2.5$ 时 $h(t-\lambda)$ 在 $[1.5,\,2.5]$ 上。
+\end{idea}
+
+\begin{figure}[htbp]
+\centering
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-1.6, xmax=2.2, ymin=0, ymax=1.5, xtick={-1,1}, ytick={1}, xlabel={$\lambda$}]
+\addplot[nblue] coordinates {(-1.5,0) (0,0) (1,1) (1,0) (2,0)};
+\end{axis}
+\end{tikzpicture}
+
+$h(\lambda)$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-1.6, xmax=2.2, ymin=0, ymax=1.5, xtick={-1,1}, ytick={1}, xlabel={$\lambda$}]
+\addplot[norange, dashed] coordinates {(-1.5,0) (-1,0) (-1,1) (0,0) (2,0)};
+\end{axis}
+\end{tikzpicture}
+
+翻转：$h(-\lambda)$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.3cm, xmin=-1.6, xmax=2.2, ymin=0, ymax=1.5, xtick={-1,1}, ytick={1}, xlabel={$\lambda$}, clip=false]
+\addplot[norange, dashed] coordinates {(-1.5,0) (0.5,0) (0.5,1) (1.5,0) (2,0)};
+\node[norange, font=\scriptsize, above] at (axis cs:0.5,1) {$t-1$};
+\node[norange, font=\scriptsize, above] at (axis cs:1.5,0.05) {$t$};
+\end{axis}
+\end{tikzpicture}
+
+平移：$h(t-\lambda)$，$t = 1.5$
+\end{minipage}
+\end{sidebyside}
+\caption{把锯齿 $h(t) = t$（$0 < t < 1$）翻转再平移。翻转以后高的一端在左边；平移 $t$ 以后，它占据 $[t-1,\,t]$。}\label{fig:conv-flip}
+\end{figure}
+
+\subsection{固定步骤}
+
+\begin{recipe}[图解法求卷积]
+\begin{enumerate}
+\item 选一个函数固定，写成 $\lambda$ 的函数；另一个翻转、平移，写成 $t - \lambda$ 的函数。一般翻转形状简单的那个（矩形、阶跃）。
+\item 写出两个区间：固定的在 $[a,\,b]$；翻转平移的那个原来在 $[c,\,d]$，现在在 $[t-d,\,t-c]$。
+\item 找断点：滑动的两条边碰到固定的两条边时，$t = a+c,\ a+d,\ b+c,\ b+d$。函数内部的拐点、台阶也算边。从小到大排好，把 $t$ 轴切成几段。
+\item 每一段画一张图，读出重叠区：下限 = 两个左端里大的那个，$\max(a,\,t-d)$；上限 = 两个右端里小的那个，$\min(b,\,t-c)$。上下限是 $\lambda$ 的值，只能是这几条边。
+\item 在每一段积分。乘积是矩形或三角形时，直接用面积公式。
+\item 检查：在每个断点，左右两段的值相等（没有冲激时 $y$ 连续）；$y$ 的总面积 = $x$ 的面积 $\times$ $h$ 的面积；$y$ 从 $a+c$ 开始，到 $b+d$ 结束。
+\end{enumerate}
+\end{recipe}
+
+几步的理由：
+第 3 步：重叠部分的形状，只有在某条滑动的边越过某条固定的边时才会变，所以断点就是“边碰边”的时刻。
+第 4 步：两个区间 $[a,b]$ 和 $[t-d,\,t-c]$ 的交集，左端是两个左端中较大的，右端是两个右端中较小的。
+第 6 步：$t$ 变一点点，滑动的函数只移一点点，乘积的面积也只变一点点，所以没有跳变。
+如果某个断点两边算出来不相等，一定是某一段算错了。
+
+\begin{example}[Davis 13.8-1：锯齿段和阶跃]\label{ex:conv-davis-1381}
+$g(t) = t$（$0 < t < 1$），其他为 0（例题 \ref{ex:conv-saw} 的信号）。用图解法求 $y = g * u$。
+\begin{solution}
+固定 $u(\lambda)$，翻转平移 $g$：$g(t-\lambda) = t - \lambda$，支撑区间由 $[0,\,1]$ 变为 $[t-1,\,t]$，在 $\lambda = t-1$ 处高 1，在 $\lambda = t$ 处高 0。
+滑动右端 $t$ 碰到 0 得断点 $t = 0$，左端 $t-1$ 碰到 0 得断点 $t = 1$（$u$ 在 $[0,\,\infty)$ 上无右端），因此分三段：$t < 0$、$0 < t < 1$、$t > 1$。
+
+\begin{circuitsteps}[图解卷积：翻转与平移]
+\stepframe[翻转 $g$]{固定 $u(\lambda)$（黑），将 $g(\lambda)$ 沿纵轴翻转为 $g(-\lambda)$（蓝），落在 $[-1,\,0]$。}
+\begin{tikzpicture}[x=1.5cm, y=2.1cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-0.55) rectangle (2.95,1.62);
+\begin{scope}[on background layer]
+\fill[nblue!8] (-1,0) -- (-1,1) -- (0,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.2,0) -- (2.55,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.04) {$0$};
+\draw[very thick, black] (-2.1,0) -- (0,0) -- (0,1) -- (2.35,1);
+\node[above, black, font=\small] at (2.15,1.02) {$u(\lambda)$};
+\draw[very thick, nblue] (-1,0) -- (-1,1) -- (0,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1,-0.05) {$-1$};
+\node[above, nblue, font=\small] at (-0.65,1.05) {$g(-\lambda)$};
+\end{tikzpicture}
+
+\stepframe[$t < 0$ 无重叠]{$g(t-\lambda)$ 整体位于 $\lambda = 0$ 左侧（取 $t = -0.5$），与 $u(\lambda)$ 不重叠，$y(t) = 0$。}
+\begin{tikzpicture}[x=1.5cm, y=2.1cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-0.55) rectangle (2.95,1.62);
+\begin{scope}[on background layer]
+\fill[nblue!8] (-1.5,0) -- (-1.5,1) -- (-0.5,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.2,0) -- (2.55,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.04) {$0$};
+\draw[very thick, black] (-2.1,0) -- (0,0) -- (0,1) -- (2.35,1);
+\node[above, black, font=\small] at (2.15,1.02) {$u(\lambda)$};
+\draw[very thick, nblue] (-1.5,0) -- (-1.5,1) -- (-0.5,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1.5,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.5,-0.05) {$t$};
+\node[above, nblue, font=\small] at (-1.05,1.05) {$g(t-\lambda)$};
+\node[ngray, font=\small] at (1.2,0.5) {$y(t) = 0$};
+\end{tikzpicture}
+
+\stepframe[$0 < t < 1$ 部分进入]{$g(t-\lambda)$ 右移（取 $t = 0.6$），重叠区 $[0,\,t]$ 是底 $t$、高 $t$ 的三角形，$y(t) = t^2/2$。}
+\begin{tikzpicture}[x=1.5cm, y=2.1cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-0.55) rectangle (2.95,1.62);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.04,-0.04) rectangle (0.74,0.72);
+\fill[norange!30] (0,0) -- (0,0.6) -- (0.6,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.2,0) -- (2.55,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\draw[very thick, black] (-2.1,0) -- (0,0) -- (0,1) -- (2.35,1);
+\node[above, black, font=\small] at (2.15,1.02) {$u(\lambda)$};
+\draw[very thick, nblue] (-0.4,0) -- (-0.4,1) -- (0.6,0);
+\draw[thick, norange] (0,0) -- (0,0.6) -- (0.6,0) -- cycle;
+\draw[norange, thin] (-0.05,0.6) -- (0.05,0.6);
+\node[left, norange, font=\scriptsize, inner sep=2pt] at (-0.07,0.6) {$t$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.4,-0.06) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.6,-0.06) {$t$};
+\node[above, nblue, font=\small] at (-0.62,1.05) {$g(t-\lambda)$};
+\node[norange, font=\small] at (1.55,0.5) {$y(t) = t^2/2$};
+\end{tikzpicture}
+
+\stepframe[$t > 1$ 完全进入]{$g(t-\lambda)$ 完全进入 $\lambda \ge 0$（取 $t = 1.6$），重叠区 $[t-1,\,t]$ 为完整的底 1、高 1 三角形，$y(t) = 1/2$。}
+\begin{tikzpicture}[x=1.5cm, y=2.1cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-0.55) rectangle (2.95,1.62);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.50,-0.04) rectangle (1.72,1.12);
+\fill[ngreen!25] (0.6,0) -- (0.6,1) -- (1.6,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.2,0) -- (2.55,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\draw[very thick, black] (-2.1,0) -- (0,0) -- (0,1) -- (2.35,1);
+\node[above, black, font=\small] at (2.15,1.02) {$u(\lambda)$};
+\draw[very thick, nblue] (0.6,0) -- (0.6,1) -- (1.6,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.6,-0.06) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (1.6,-0.06) {$t$};
+\node[above, nblue, font=\small] at (1.1,1.15) {$g(t-\lambda)$};
+\node[ngreen, font=\small] at (-1.2,0.5) {$y(t) = 1/2$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+$0 < t < 1$ 时，重叠区是 $[0,\,t]$，乘积 $t - \lambda$ 在 $\lambda = 0$ 处高 $t$、在 $\lambda = t$ 处高 0，面积为
+\[ y = \tfrac12 \cdot t \cdot t = \frac{t^2}{2} \qquad \Big(\text{直接积分：} \int_0^t (t-\lambda)\,\dd\lambda = \frac{t^2}{2}\Big). \]
+$t > 1$ 时，整个底 1、高 1 的三角形都在 $[0,\,\infty)$ 内，$y = \tfrac12$。
+
+核对：$t = 0$ 处两侧均为 0 \checkmark；$t = 1$ 处 $\tfrac{1^2}{2} = \tfrac12$，与右段相接 \checkmark（$u$ 的面积无穷大，不适用面积规则）。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.6cm, xmin=-0.6, xmax=3.2, ymin=0, ymax=0.75, xtick={1,2,3}, ytick={0.5}, yticklabels={$\frac12$}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=0:1] {x^2/2};
+\addplot[norange, very thick] coordinates {(-0.6,0) (0,0)};
+\addplot[norange, very thick] coordinates {(1,0.5) (3,0.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+结果：$y = \tfrac12 t^2$（$0 < t < 1$），之后保持 $\tfrac12$。
+\end{solution}
+\end{example}
+
+\begin{warn}[被截掉的三角形，高不是原来的高]
+在 $0 < t < 1$ 那一段，锯齿高为 1 的那一端在 $\lambda = t - 1 < 0$，已经在 $u$ 的外面。
+被 $u$ 截下来的三角形，高要在截断处 $\lambda = 0$ 重新算：$t - 0 = t$。
+如果仍按高 1 算，会得到 $\tfrac12 \cdot t \cdot 1 = t/2$；$t = 0.5$ 时这给 0.25，正确值是 0.125。
+规则：图形被截断时，\hot{把截断处的 $\lambda$ 代进被积函数，重新算高}。
+\end{warn}
+
+\begin{example}[斜坡段和 1 秒的窗口：五种情况]\label{ex:conv-ramp-window}
+$x(t) = t$（$0 < t < 2$，其他为 0），$h(t) = u(t) - u(t-1)$。求 $y = x * h$，以及 $y(2.5)$。
+\begin{solution}
+固定斜坡 $x(\lambda) = \lambda$（支撑区间 $[a,\,b] = [0,\,2]$），翻转平的矩形 $h$（原区间 $[c,\,d] = [0,\,1]$），得到宽 1 的滑动窗口 $h(t-\lambda) = 1$（$\lambda \in [t-1,\,t]$）。
+断点为 $a+c = 0$、$a+d = 1$、$b+c = 2$、$b+d = 3$，将 $t$ 轴分为五段。
+
+$t < 0$ 和 $t > 3$ 时窗口与 $x$ 不重叠，$y = 0$。中间三段的重叠区如下（紫色为乘积 $\lambda \cdot 1$）：
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-1, xmax=3.4, ymin=0, ymax=2.5, xtick={0,1,2,3}, ytick={1,2}, xlabel={$\lambda$}, yticklabel style={anchor=south west, inner sep=1pt}]
+\addplot[fill=npurple!30, draw=none, domain=0:0.6] {x} \closedcycle;
+\addplot[nblue] coordinates {(-1,0) (0,0) (2,2) (2,0) (3.3,0)};
+\addplot[norange, dashed] coordinates {(-0.4,0) (-0.4,1) (0.6,1) (0.6,0)};
+\end{axis}
+\end{tikzpicture}
+
+$0 < t < 1$：重叠 $[0,\,t]$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-1, xmax=3.4, ymin=0, ymax=2.5, xtick={0,1,2,3}, ytick={1,2}, xlabel={$\lambda$}, yticklabel style={anchor=south west, inner sep=1pt}]
+\addplot[fill=npurple!30, draw=none, domain=0.5:1.5] {x} \closedcycle;
+\addplot[nblue] coordinates {(-1,0) (0,0) (2,2) (2,0) (3.3,0)};
+\addplot[norange, dashed] coordinates {(0.5,0) (0.5,1) (1.5,1) (1.5,0)};
+\end{axis}
+\end{tikzpicture}
+
+$1 < t < 2$：重叠 $[t-1,\,t]$
+\end{minipage}
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.7cm, height=3.4cm, xmin=-1, xmax=3.4, ymin=0, ymax=2.5, xtick={0,1,2,3}, ytick={1,2}, xlabel={$\lambda$}, yticklabel style={anchor=south west, inner sep=1pt}]
+\addplot[fill=npurple!30, draw=none, domain=1.5:2] {x} \closedcycle;
+\addplot[nblue] coordinates {(-1,0) (0,0) (2,2) (2,0) (3.3,0)};
+\addplot[norange, dashed] coordinates {(1.5,0) (1.5,1) (2.5,1) (2.5,0)};
+\end{axis}
+\end{tikzpicture}
+
+$2 < t < 3$：重叠 $[t-1,\,2]$
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+各段的积分上下限与结果：
+
+\begin{tabular}{ccccc}
+\toprule
+$t$ 的范围 & 下限 $\max(0,\,t-1)$ & 上限 $\min(2,\,t)$ & 积分 & $y(t)$ \\
+\midrule
+$t < 0$ & 无 & 无 & 不重叠 & $0$ \\
+$0 < t < 1$ & $0$ & $t$ & $\int_0^t \lambda\,\dd\lambda$ & $\tfrac12 t^2$ \\
+$1 < t < 2$ & $t-1$ & $t$ & $\int_{t-1}^t \lambda\,\dd\lambda$ & $t - \tfrac12$ \\
+$2 < t < 3$ & $t-1$ & $2$ & $\int_{t-1}^2 \lambda\,\dd\lambda$ & $2 - \tfrac12(t-1)^2$ \\
+$t > 3$ & 无 & 无 & 不重叠 & $0$ \\
+\bottomrule
+\end{tabular}
+
+其中 $\int_{t-1}^{t}\lambda\,\dd\lambda = \tfrac12\big[t^2 - (t-1)^2\big] = t - \tfrac12$，$\int_{t-1}^{2}\lambda\,\dd\lambda = \tfrac12\big[4 - (t-1)^2\big] = 2 - \tfrac12(t-1)^2$，故 $y(2.5) = 2 - \tfrac12(1.5)^2 = 0.875$。
+
+核对：连续性上，$t = 1$ 两侧均为 $\tfrac12$ \checkmark，$t = 2$ 两侧均为 $\tfrac32$ \checkmark，$t = 3$ 处 $2 - \tfrac12 \cdot 4 = 0$ \checkmark；面积上，$x$ 面积 2 乘 $h$ 面积 1 应为 2，三段面积 $\tfrac16 + 1 + \tfrac56 = 2$ \checkmark；支撑区间从 $0+0=0$ 到 $2+1=3$ \checkmark。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.8cm, xmin=-0.6, xmax=4, ymin=0, ymax=1.8, xtick={1,2,2.5,3}, ytick={0.5,1.5}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=0:1] {x^2/2};
+\addplot[norange, very thick, domain=1:2] {x-0.5};
+\addplot[norange, very thick, domain=2:3] {2-(x-1)^2/2};
+\addplot[norange, very thick] coordinates {(-0.6,0) (0,0)};
+\addplot[norange, very thick] coordinates {(3,0) (3.8,0)};
+\addplot[ngray, dashed] coordinates {(2.5,0) (2.5,0.875)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{warn}[上限是 $\lambda$ 的值，不是 $t$ 的断点]
+$2 < t < 3$ 那一段，上限是 2（$x$ 的右边），不是 3。
+3 是窗口完全离开的时刻，它是第 3 步里 $t$ 的值，不是 $\lambda$ 的值。
+如果写成 $\int_{t-1}^{3}\lambda\,\dd\lambda$，就多积了 $\int_2^3 \lambda\,\dd\lambda = 2.5$ 这块根本不存在的面积：$y(2.5)$ 会算成 3.375，而不是 0.875。
+第 6 步的连续性检查能抓住这个错：错的式子在 $t = 3$ 给 2.5，不是 0。
+规则：\hot{上下限只能取第 2 步的四条边 $a$、$b$、$t-d$、$t-c$}，从当前这张图上读。
+\end{warn}
+
+\begin{example}[Davis 13.8-2：锯齿段和指数]\label{ex:conv-davis-1382}
+$x(t) = t$（$0 < t \le 1$，其他为 0），$h(t) = e^{-t}u(t)$。求 $y = x * h$，并画出来。
+\begin{solution}
+固定 $x(\lambda) = \lambda$（支撑区间 $[0,\,1]$），翻转平移 $h$ 得到 $h(t-\lambda) = e^{-(t-\lambda)}$（支撑区间 $(-\infty,\,t]$，在 $\lambda = t$ 处取峰值 1，向左衰减）。
+滑动右端 $t$ 经过 0 和 1 产生两个断点，分三段：$t < 0$（$y = 0$），$0 < t < 1$，$t > 1$。
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.5cm, xmin=-1.6, xmax=2.6, ymin=0, ymax=1.3, xtick={0,1}, ytick={1}, xlabel={$\lambda$}]
+\addplot[fill=npurple!30, draw=none, domain=0:0.6] {x*exp(-(0.6-x))} \closedcycle;
+\addplot[nblue] coordinates {(-1.6,0) (0,0) (1,1) (1,0) (2.5,0)};
+\addplot[norange, dashed, domain=-1.6:0.6] {exp(-(0.6-x))};
+\addplot[norange, dashed] coordinates {(0.6,1) (0.6,0)};
+\end{axis}
+\end{tikzpicture}
+
+$0 < t < 1$：重叠 $[0,\,t]$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.5cm, xmin=-1.6, xmax=2.6, ymin=0, ymax=1.3, xtick={0,1}, ytick={1}, xlabel={$\lambda$}]
+\addplot[fill=npurple!30, draw=none, domain=0:1] {x*exp(-(1.8-x))} \closedcycle;
+\addplot[nblue] coordinates {(-1.6,0) (0,0) (1,1) (1,0) (2.5,0)};
+\addplot[norange, dashed, domain=-1.6:1.8] {exp(-(1.8-x))};
+\addplot[norange, dashed] coordinates {(1.8,1) (1.8,0)};
+\end{axis}
+\end{tikzpicture}
+
+$t > 1$：重叠 $[0,\,1]$，上限停在 1
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+被积函数 $\lambda\,e^{-(t-\lambda)} = e^{-t}\,\lambda e^{\lambda}$，把 $e^{-t}$ 提至积分外，再用分部积分 $\int \lambda e^{\lambda}\,\dd\lambda = (\lambda - 1)e^{\lambda}$：
+\[ 0 < t < 1:\quad y = e^{-t}\Big[(\lambda-1)e^{\lambda}\Big]_0^t = e^{-t}\big[(t-1)e^{t} + 1\big] = t - 1 + e^{-t}. \]
+\[ t > 1:\quad y = e^{-t}\Big[(\lambda-1)e^{\lambda}\Big]_0^1 = e^{-t}\big[0 + 1\big] = e^{-t}. \]
+
+核对：$t = 1$ 处左段 $1 - 1 + e^{-1} = 0.368$，右段 $e^{-1} = 0.368$ \checkmark；面积 $\int_0^1 (t - 1 + e^{-t})\,\dd t + \int_1^\infty e^{-t}\,\dd t = (\tfrac12 - e^{-1}) + e^{-1} = \tfrac12$，等于 $x$ 的面积 $\tfrac12$ 乘 $h$ 的面积 1 \checkmark。另如 $y(0.5) = 0.5 - 1 + 0.607 = 0.107$。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.6cm, xmin=-0.5, xmax=4.2, ymin=0, ymax=0.45, xtick={1,2,3,4}, ytick={0.368}, yticklabels={$e^{-1}$}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=0:1] {x-1+exp(-x)};
+\addplot[norange, very thick, domain=1:4] {exp(-x)};
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+输入在 0 到 1 之间逐渐增强，$y$ 持续上升并在 $t = 1$ 达到峰值 $e^{-1}$；输入关掉后，$y$ 按 $e^{-t}$ 衰减。
+\end{solution}
+\end{example}
+
+\section[阶跃响应]{阶跃响应：冲激响应的 running integral}\label{sec:conv-step}
+
+和 $u(t)$ 卷积是最常见的一种卷积，它有一个专门的捷径。
+
+\term{step response}（阶跃响应）$s(t)$ 是系统在没有初始储能时对 $u(t)$ 的输出。用卷积写：
+\[ s(t) = h * u = \int_{-\infty}^{\infty} h(\lambda)\,u(t-\lambda)\,\dd\lambda = \int_{-\infty}^{t} h(\lambda)\,\dd\lambda. \]
+最后一步的理由：$u(t-\lambda) = 1$ 正好在 $\lambda < t$ 时成立，其他时候是 0。
+所以和 $u$ 卷积就是把另一个函数“从头积到现在”，叫 \term{running integral}（累积积分）。反过来，
+\[ h(t) = \frac{\dd s}{\dd t}. \]
+直观的理由：$u$ 是 $\delta$ 的积分；系统是线性、时不变的，输入积分一下，输出也积分一下。
+
+例：$h = 2e^{-2t}u(t)$，$s = \int_0^t 2e^{-2\lambda}\,\dd\lambda = \big(1 - e^{-2t}\big)u(t)$，$s(0.5) = 0.632$。
+反过来求导，$\dd s/\dd t = 2e^{-2t}$，回到 $h$ \checkmark。
+
+同样的道理对任何信号都成立：$x * u = \int_{-\infty}^{t} x(\lambda)\,\dd\lambda$。
+这就是“翻转平的那一个”：$u$ 翻过来还是平的，乘上去只起“截到 $t$ 为止”的作用。
+和晚 $T$ 秒的阶跃卷积，结果也晚 $T$ 秒：如果 $F(t) = \int_{-\infty}^{t} x$，那么 $x * u(t-T) = F(t-T)$。
+
+\begin{recipe}[用 running integral 求卷积]
+\begin{enumerate}
+\item 把由阶跃组成的那个函数写成几个平移阶跃之和，例如 $u(t) - u(t-T)$；或者把另一个函数用第 1 节的步骤拆成 $u$、$r$ 之和。
+\item 对每一项，先求没平移的版本的 running integral：$\int u = r$，$\int r = \tfrac12 t^2 u$，$\int e^{-at}u = \tfrac1a(1 - e^{-at})u$。
+\item 再把结果整体平移回去：$f(t)u(t)$ 积分得 $F(t)u(t)$，那么 $f(t-T)u(t-T)$ 积分得 $F(t-T)u(t-T)$。
+\item 全部加起来，再分段读出 $y$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[用 running integral 重做 Davis 13.8-1]\label{ex:conv-rule-1381}
+用 running integral 求例题 \ref{ex:conv-davis-1381} 的 $g * u$。
+\begin{solution}
+由例题 \ref{ex:conv-saw}，有 $g = r(t) - r(t-1) - u(t-1)$。未平移项的 running integral 为 $\int r = \tfrac12 t^2\,u(t)$、$\int u = r(t)$，逐项平移回去并相加：
+\[ g * u = \tfrac12 t^2\,u(t) - \tfrac12 (t-1)^2\,u(t-1) - (t-1)\,u(t-1). \]
+$0 < t < 1$ 时只有第一项 $\tfrac12 t^2$；$t > 1$ 时三项合并得 $\tfrac12 t^2 - \tfrac12(t-1)^2 - (t-1) = \tfrac12$，结果与例题 \ref{ex:conv-davis-1381} 一致。
+\end{solution}
+\end{example}
+
+\begin{warn}[平移过的斜坡不能从 0 开始积]
+$r(t-1)$ 在 $t < 1$ 时是 0。如果写成 $\int_0^t (\lambda - 1)\,\dd\lambda = \tfrac12 t^2 - t$，就把 0 到 1 之间一段本不存在的负面积也积了进去：
+它在 $t = 0.5$ 给 $-0.375$（应为 0），在 $t = 2$ 给 0（应为 $\tfrac12$）。用这个错的式子，例题 \ref{ex:conv-rule-1381} 在 $t = 2$ 会得到 1，而不是 $\tfrac12$。
+规则：\hot{平移过的项，先对没平移的版本积分，再整体平移}；$u(t-1)$ 一定要跟着写。
+\end{warn}
+
+\section[性质]{卷积的性质}\label{sec:conv-properties}
+
+卷积满足下列代数规则，常可避免直接分情况积分。
+
+\begin{enumerate}
+\item \textbf{交换律}：$x * h = h * x$。理由：换元 $\mu = t - \lambda$（第 4 节）。
+例：$u * e^{-t}u = e^{-t}u * u = (1 - e^{-t})u$，$t = 1$ 时等于 0.632。
+\item \textbf{分配律}：$x * (h_1 + h_2) = x * h_1 + x * h_2$。理由：积分是线性的。
+\item \textbf{结合律}：$(x * h_1) * h_2 = x * (h_1 * h_2)$。意思：两个系统串起来（第一个的输出接第二个的输入），等于一个冲激响应为 $h_1 * h_2$ 的系统。
+例：两个 $e^{-t}u$ 串起来，$e^{-t}u * e^{-t}u = t\,e^{-t}u$，$t = 1$ 时等于 0.368。
+\item \textbf{$\delta$ 就是“1”}：$x * \delta = x$，$x * \delta(t-T) = x(t-T)$。理由：筛选性质，$\int x(\lambda)\,\delta(t - T - \lambda)\,\dd\lambda = x(t-T)$。
+例：$e^{-t}u * 3\delta(t-2) = 3e^{-(t-2)}u(t-2)$。
+\item \textbf{平移相加}：如果 $x * h = y$，那么 $x(t-T_1) * h(t-T_2) = y(t - T_1 - T_2)$。理由：$x(t-T_1) = x * \delta(t-T_1)$，再用结合律和 $\delta(t-T_1) * \delta(t-T_2) = \delta(t-T_1-T_2)$。
+例：$u * u = r$，所以 $u(t-1) * u(t-2) = r(t-3)$，$t = 5$ 时等于 2。
+\item \textbf{求导可以挪}：$\dfrac{\dd}{\dd t}(x * h) = \dfrac{\dd x}{\dd t} * h = x * \dfrac{\dd h}{\dd t}$。理由：对 $t$ 求导只碰到积分里的 $h(t-\lambda)$。
+例：$x = u(t) - u(t-2)$，$h = e^{-t}u(t)$。$x' = \delta(t) - \delta(t-2)$，所以 $y' = e^{-t}u(t) - e^{-(t-2)}u(t-2)$，
+再积回去：$y = (1 - e^{-t})u(t) - \big(1 - e^{-(t-2)}\big)u(t-2)$。$y(1) = 0.632$，$y(3) = e^{-1} - e^{-3} = 0.318$。
+\item \textbf{面积规则}：$\int y\,\dd t = \Big(\int x\,\dd t\Big)\Big(\int h\,\dd t\Big)$。理由：二重积分先对 $t$ 积，$\int h(t-\lambda)\,\dd t$ 就是 $h$ 的面积，和 $\lambda$ 无关，剩下 $\int x(\lambda)\,\dd\lambda$。
+例：例题 \ref{ex:conv-davis-1355}，$1 \times 1 = 1$。
+\item \textbf{宽度规则}：$x$ 在 $[a,\,b]$ 上不为 0，$h$ 在 $[c,\,d]$ 上不为 0，则 $y$ 在 $[a+c,\,b+d]$ 上不为 0，宽度是两个宽度之和。
+更细一点：$y$ 的断点都在“$x$ 的一个断点 + $h$ 的一个断点”之中。例：例题 \ref{ex:conv-ramp-window}，$\{0, 2\} + \{0, 1\} = \{0, 1, 2, 3\}$。
+\end{enumerate}
+
+\begin{warn}[卷积不是乘法]
+$u(t) \cdot u(t) = u(t)$，但 $u * u = r(t) = t\,u(t)$。Davis 在式 (13.8-20) 用的就是这个例子。
+另外，面积规则只对面积有限的信号成立：$u$ 的面积是无穷大，和 $u$ 卷积时用不了。
+\end{warn}
+
+\begin{example}[两个不等宽矩形脉冲的卷积]\label{ex:conv-rect-rect}
+$x = u(t) - u(t-2)$，$h = u(t) - u(t-3)$。用规则求 $x * h$。
+\begin{solution}
+分配律把它拆成四项，每一项都是两个平移阶跃的卷积：
+\[ x * h = u * u - u * u(t-3) - u(t-2) * u + u(t-2) * u(t-3). \]
+每一项用“$u * u = r$”和平移相加：
+\[ x * h = r(t) - r(t-3) - r(t-2) + r(t-5). \]
+反过来用第 1 节的步骤读形状：0 到 2 斜率 1；过了 2 斜率减 1 变成 0；过了 3 斜率再减 1 变成 $-1$；过了 5 斜率加 1 回到 0。
+所以是一个梯形：$0 < t < 2$ 为 $t$，$2 < t < 3$ 为 2，$3 < t < 5$ 为 $5 - t$，其他为 0。
+
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=-0.5, xmax=6.2, ymin=-3.4, ymax=3.4, xtick={2,3,5}, ytick={-2,2}, xlabel={$t$}]
+\addplot[nblue, dashed] coordinates {(0,0) (3.2,3.2)};
+\addplot[norange, dashed] coordinates {(2,0) (5.2,-3.2)};
+\addplot[ngreen, dashed] coordinates {(3,0) (6,-3)};
+\addplot[npurple, dashed] coordinates {(5,0) (6,1)};
+\end{axis}
+\end{tikzpicture}
+
+四个斜坡：$r(t)$，$-r(t-2)$，$-r(t-3)$，$r(t-5)$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4cm, xmin=-0.5, xmax=6.2, ymin=0, ymax=2.6, xtick={2,3,5}, ytick={1,2}, xlabel={$t$}, ylabel={$x * h$}]
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0) (2,2) (3,2) (5,0) (6,0)};
+\end{axis}
+\end{tikzpicture}
+
+加起来：梯形
+\end{minipage}
+\end{sidebyside}
+\end{center}
+
+检查：面积 $2 \times 3 = 6$；梯形面积 $\tfrac12(1 + 5) \times 2 = 6$ \checkmark。
+宽度：$[0,\,2]$ 和 $[0,\,3]$ 卷出 $[0,\,5]$ \checkmark。断点 $\{0, 2\} + \{0, 3\} = \{0, 2, 3, 5\}$ \checkmark。
+\end{solution}
+\end{example}
+
+这个结果值得记成通式：高 $A$、宽 $w_1$ 的矩形和高 $B$、宽 $w_2$ 的矩形（$w_1 \ge w_2$，都从 0 开始）卷积，
+从 0 以斜率 $AB$ 上升，在 $t = w_2$ 到达 $AB\,w_2$，平到 $t = w_1$，再线性降到 $t = w_1 + w_2$ 时的 0。
+宽度相等时中间那段长度为 0，结果是三角形。矩形不从 0 开始时，把结果整体右移“两个起点之和”。
+例：上面 $A = B = 1$，$w_1 = 3$，$w_2 = 2$：升到 2，平到 3，降到 5 \checkmark。
+
+\section[卷积表]{常用卷积表}\label{sec:conv-table}
+
+表 \ref{tab:conv-table} 列出常用单边信号（均乘 $u(t)$，$a, b > 0$）的卷积结果，每行均可由积分定义或第 7 节的性质推出。
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lll}
+\toprule
+$x(t)$ & $h(t)$ & $x * h$ \\
+\midrule
+$x(t)$ & $\delta(t-T)$ & $x(t-T)$ \\
+$x(t)$ & $u(t)$ & $\int_{-\infty}^{t} x(\lambda)\,\dd\lambda$ \\
+$u(t)$ & $u(t)$ & $r(t) = t\,u(t)$ \\
+$u(t)$ & $r(t)$ & $\tfrac12 t^2\,u(t)$ \\
+$\frac{t^m}{m!}u(t)$ & $\frac{t^n}{n!}u(t)$ & $\frac{t^{m+n+1}}{(m+n+1)!}u(t)$ \\
+$e^{-at}u(t)$ & $u(t)$ & $\frac{1}{a}\big(1 - e^{-at}\big)u(t)$ \\
+$e^{-at}u(t)$ & $e^{-bt}u(t)$，$a \ne b$ & $\frac{e^{-at} - e^{-bt}}{b - a}\,u(t)$ \\
+$e^{-at}u(t)$ & $e^{-at}u(t)$ & $t\,e^{-at}u(t)$ \\
+$e^{-at}u(t)$ & $r(t)$ & $\frac{1}{a^2}\big(at - 1 + e^{-at}\big)u(t)$ \\
+$e^{-at}u(t)$ & $u(t) - u(t-T)$ & $\frac1a\big(1 - e^{-at}\big)u(t) - \frac1a\big(1 - e^{-a(t-T)}\big)u(t-T)$ \\
+$e^{-at}u(t)$ & $\cos(\omega t)\,u(t)$ & $\frac{a\cos\omega t + \omega\sin\omega t - a\,e^{-at}}{a^2 + \omega^2}\,u(t)$ \\
+$A[u(t) - u(t-w)]$ & $B[u(t) - u(t-w)]$ & $AB\big[r(t) - 2r(t-w) + r(t-2w)\big]$，三角形，峰值 $ABw$ \\
+\bottomrule
+\end{tabular}
+\caption{常用卷积（单边信号，$a, b > 0$）。}\label{tab:conv-table}
+\end{table}
+
+几行的数字例子：
+$e^{-2t}u * u = \tfrac12(1 - e^{-2t})u$，$t = 1$ 时 0.432（和第 4 节的闭式一样）。
+$e^{-t}u * e^{-2t}u = (e^{-t} - e^{-2t})u$，乘 2 就是例题 \ref{ex:conv-davis-1355}。
+$e^{-t}u * r = (t - 1 + e^{-t})u$：和例题 \ref{ex:conv-davis-1382} 的第一段一样，因为那一段里锯齿还没结束，看起来就是一个斜坡。
+倒数第二行的前一部分 $\frac{a\cos\omega t + \omega\sin\omega t}{a^2+\omega^2}$ 是一个振幅为 $1/\sqrt{a^2+\omega^2}$ 的余弦，指数项衰减以后只剩它；第 10 章用 phasor 一步得到这个振幅。
+
+\begin{example}[两级系统串联的阶跃响应]\label{ex:conv-cascade}
+两个系统串联：第一个 $h_1 = e^{-t}u(t)$，第二个 $h_2 = 2e^{-2t}u(t)$。输入 $u(t)$，求最后的输出 $y(t)$ 和 $y(1)$。
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=5pt]}]
+\node[draw, thick, minimum width=1.9cm, minimum height=0.9cm] (a) at (0,0) {$e^{-t}u(t)$};
+\node[draw, thick, minimum width=1.9cm, minimum height=0.9cm] (b) at (3.4,0) {$2e^{-2t}u(t)$};
+\draw[->, thick] (-2.4,0) node[left] {$u(t)$} -- (a.west);
+\draw[->, thick] (a.east) -- (b.west);
+\draw[->, thick] (b.east) -- (5.8,0) node[right] {$y(t)$};
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+结合律：$y = u * (h_1 * h_2)$。例题 \ref{ex:conv-davis-1355} 已经算出 $h_1 * h_2 = 2(e^{-t} - e^{-2t})u$。
+再和 $u$ 卷积，用表里“$e^{-at}u * u$”那一行，每一项各用一次：
+\[ y = 2\Big[(1 - e^{-t}) - \tfrac12(1 - e^{-2t})\Big] = 1 - 2e^{-t} + e^{-2t} = \big(1 - e^{-t}\big)^2, \qquad t > 0. \]
+$y(1) = (1 - 0.368)^2 = 0.400$。
+
+检查：$y(0) = 0$ \checkmark。$t \to \infty$ 时 $y \to 1$：阶跃响应的终值是 $h$ 的总面积，$1 \times 1 = 1$ \checkmark。
+也可以换个顺序：先 $u * h_1 = 1 - e^{-t}$，再和 $h_2$ 卷积，结果一样（结合律）。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.8cm, xmin=-0.3, xmax=5.2, ymin=0, ymax=1.15, xtick={1,2,3,4,5}, ytick={0.4,1}, xlabel={$t$}, legend style={font=\scriptsize, at={(0.98,0.04)}, anchor=south east, draw=none, fill=none}]
+\addplot[ngray, dashed, domain=0:5] {1-exp(-x)};
+\addplot[norange, very thick, domain=0:5] {(1-exp(-x))^2};
+\legend{$1-e^{-t}$ (one stage), $(1-e^{-t})^2$ (two stages)}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+串了第二级以后，起步变慢（开头是平的），这是两次“平滑”叠在一起的结果。
+\end{solution}
+\end{example}
+
+\section[operator 视角]{用 operator 看卷积}\label{sec:conv-operator}
+\optionalsection
+
+用微分算子 $p = \dd/\dd t$ 重新看卷积，能直接看出卷积表里的结果为什么总像部分分式。
+
+\paragraph{第一步：每个单边信号都是某个 operator 作用在 $\delta$ 上。}
+课上的记号：$p$ 是求导，$1/p$ 是从 $-\infty$ 开始积分。于是
+\[ \delta = 1\cdot\delta, \qquad u = \frac1p\,\delta, \qquad r = \frac{1}{p^2}\,\delta, \qquad e^{-at}u = \frac{1}{p+a}\,\delta. \]
+最后一个的理由：用乘积法则 $p[f\,u] = f'u + f(0)\,\delta$，
+\[ (p + a)\big[e^{-at}u\big] = -a\,e^{-at}u + \delta + a\,e^{-at}u = \delta, \]
+所以 $e^{-at}u$ 就是“$(p + a)$ 作用上去得到 $\delta$”的那个信号，写成 $\frac{1}{p+a}\,\delta$。
+数字例子：$a = 2$，$\frac{1}{p+2}\,\delta = e^{-2t}u$，在 $t = 0.5$ 时等于 0.368。
+
+\paragraph{第二步：卷积就是把 operator 乘起来。}
+如果 $h = H(p)\,\delta$，那么 $x * h = H(p)\,x$。
+理由：$H(p)$ 是用求导写出来的运算（第 8 章），而求导可以挪进挪出卷积（第 7 节第 6 条），所以 $x * \big(H(p)\delta\big) = H(p)\,(x * \delta) = H(p)\,x$。
+两个信号都写成 operator 作用在 $\delta$ 上时，卷积就是 operator 相乘：$\big(X(p)\delta\big) * \big(H(p)\delta\big) = X(p)H(p)\,\delta$。
+
+\begin{example}[Davis 例 13.55 用 operator 再做一次]\label{ex:conv-op-1355}
+用 operator 求 $e^{-t}u * 2e^{-2t}u$。
+\begin{solution}
+两个信号分别是 $\frac{1}{p+1}\delta$ 和 $\frac{2}{p+2}\delta$，卷积就是把 operator 相乘：
+\[ e^{-t}u * 2e^{-2t}u = \frac{2}{(p+1)(p+2)}\,\delta. \]
+部分分式：$\frac{2}{(p+1)(p+2)} = \frac{2}{p+1} - \frac{2}{p+2}$（通分验证：$\frac{2(p+2) - 2(p+1)}{(p+1)(p+2)} = \frac{2}{(p+1)(p+2)}$）。
+每一项各自变回信号：
+\[ \frac{2}{p+1}\,\delta - \frac{2}{p+2}\,\delta = 2e^{-t}u - 2e^{-2t}u = 2\big(e^{-t} - e^{-2t}\big)u(t), \]
+与例题 \ref{ex:conv-davis-1355} 的结果一致。
+\end{solution}
+\end{example}
+
+\paragraph{第三步：和指数卷积的闭式就是 Davis 式 (13.8-7)。}
+$x * e^{-at}u = \frac{1}{p+a}\,x$，而 Davis 证明了
+\[ \frac{1}{p+a}\,x = e^{-at}\,\frac1p\big[e^{at}x\big]. \]
+右边正是第 4 节的闭式：先乘 $e^{at}$，从头积到现在，再乘 $e^{-at}$。
+
+\paragraph{和 Laplace 的关系。}
+第 9 章把 $p$ 换成 $s$：$\Lap\{x * h\} = X(s)H(s)$。Davis 的 Definition 13.11 干脆就用这句话定义卷积，再推出积分式。
+所以\hot{“频域里相乘，就是时域里卷积”}：本章所有的卷积表，到了第 9 章都只是乘法。
+
+\section[练习]{本章练习}\label{sec:conv-practice}
+
+\begin{problem}[Davis 13.8-6：指数和 1 秒的脉冲]\label{prob:conv-davis-1386}
+用卷积积分求 $e^{-t}u(t) * \big[u(t) - u(t-1)\big]$，画出结果，再用卷积表或求导性质核对。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.5, xmax=3.4, ymin=0, ymax=1.3, xtick={1,2,3}, ytick={1}, xlabel={$t$}]
+\addplot[nblue, domain=0:3.2] {exp(-x)};
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (0,1)};
+\end{axis}
+\end{tikzpicture}
+
+$e^{-t}u(t)$
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.5, xmax=3.4, ymin=0, ymax=1.3, xtick={1,2,3}, ytick={1}, xlabel={$t$}]
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (0,1) (1,1) (1,0) (3.2,0)};
+\end{axis}
+\end{tikzpicture}
+
+$u(t) - u(t-1)$
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{hint}
+翻转平的那个（矩形）。断点只有两个。
+\end{hint}
+\begin{solution}
+固定 $e^{-\lambda}u(\lambda)$（支撑区间 $[0,\,\infty)$），翻转矩形脉冲，得到 $[t-1,\,t]$ 上高 1 的滑动窗口。
+滑动右端 $t$ 与左端 $t-1$ 依次经过 0，产生断点 $t = 0$ 和 $t = 1$，将时间轴分为三段：$t < 0$（$y = 0$），$0 < t < 1$，$t > 1$。
+
+\begin{circuitsteps}[图解卷积：指数与 1 秒滑动窗口]
+\stepframe[翻转脉冲 $h(-\lambda)$]{固定 $x(\lambda) = e^{-\lambda}u(\lambda)$（黑），将矩形脉冲翻转为 $h(-\lambda)$（蓝），位于 $[-1,\,0]$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.3,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (-1,0) rectangle (0,1);
+\end{scope}
+\draw[->, thin, ngray] (-2.1,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-2.0,0) -- (0,0) -- (0,1);
+\draw[very thick, black, domain=0:3.1, smooth, samples=60] plot (\x, {exp(-\x)});
+\node[above right, black, font=\small] at (0.55,0.62) {$e^{-\lambda}u(\lambda)$};
+\draw[very thick, nblue] (-1,0) -- (-1,1) -- (0,1) -- (0,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1,-0.05) {$-1$};
+\node[above, nblue, font=\small] at (-0.5,1.05) {$h(-\lambda)$};
+\end{tikzpicture}
+
+\stepframe[$t < 0$ 无重叠]{窗口位于 $\lambda = 0$ 左侧（取 $t = -0.5$），与 $e^{-\lambda}u(\lambda)$ 不重叠，$y(t) = 0$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.3,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (-1.5,0) rectangle (-0.5,1);
+\end{scope}
+\draw[->, thin, ngray] (-2.1,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-2.0,0) -- (0,0) -- (0,1);
+\draw[very thick, black, domain=0:3.1, smooth, samples=60] plot (\x, {exp(-\x)});
+\draw[very thick, nblue] (-1.5,0) -- (-1.5,1) -- (-0.5,1) -- (-0.5,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1.5,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.5,-0.05) {$t$};
+\node[above, nblue, font=\small] at (-1.0,1.05) {$h(t-\lambda)$};
+\node[ngray, font=\small] at (1.7,0.8) {$y(t) = 0$};
+\end{tikzpicture}
+
+\stepframe[$0 < t < 1$ 部分进入]{窗口右移越过 0（取 $t = 0.6$），重叠区 $[0,\,t]$（阴影），$y(t) = \int_0^t e^{-\lambda}\,\dd\lambda = 1 - e^{-t}$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.3,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.06,-0.05) rectangle (0.70,1.08);
+\fill[nblue!20] (0,0) -- plot[domain=0:0.6, smooth, samples=30] (\x, {exp(-\x)}) -- (0.6,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.1,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-2.0,0) -- (0,0) -- (0,1);
+\draw[very thick, black, domain=0:3.1, smooth, samples=60] plot (\x, {exp(-\x)});
+\draw[very thick, nblue] (-0.4,0) -- (-0.4,1) -- (0.6,1) -- (0.6,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.4,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.6,-0.05) {$t$};
+\node[above, nblue, font=\small] at (0.1,1.12) {$h(t-\lambda)$};
+\node[norange, font=\small] at (2.15,0.85) {$y(t) = 1 - e^{-t}$};
+\end{tikzpicture}
+
+\stepframe[$t > 1$ 完全进入]{窗口整体进入 $\lambda > 0$（取 $t = 1.8$），重叠区 $[t-1,\,t]$，$y(t) = \int_{t-1}^{t} e^{-\lambda}\,\dd\lambda = (e-1)e^{-t}$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.3,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.72,-0.05) rectangle (1.88,1.08);
+\fill[nblue!20] (0.8,0) -- plot[domain=0.8:1.8, smooth, samples=30] (\x, {exp(-\x)}) -- (1.8,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.1,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-2.0,0) -- (0,0) -- (0,1);
+\draw[very thick, black, domain=0:3.1, smooth, samples=60] plot (\x, {exp(-\x)});
+\draw[very thick, nblue] (0.8,0) -- (0.8,1) -- (1.8,1) -- (1.8,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.8,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (1.8,-0.05) {$t$};
+\node[above, nblue, font=\small] at (1.3,1.12) {$h(t-\lambda)$};
+\node[ngreen, font=\small] at (-1.1,0.75) {$y(t) = (e-1)e^{-t}$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+分段积分：
+\[ 0 < t < 1:\quad y = \int_0^t e^{-\lambda}\,\dd\lambda = 1 - e^{-t}; \qquad t > 1:\quad y = \int_{t-1}^{t} e^{-\lambda}\,\dd\lambda = e^{-(t-1)} - e^{-t} = (e - 1)\,e^{-t}. \]
+
+核对：$t = 1$ 处两侧均为 $1 - e^{-1} = 0.632$ \checkmark；总面积 $\int_0^1 (1 - e^{-t})\,\dd t + \int_1^\infty (e-1)e^{-t}\,\dd t = e^{-1} + (1 - e^{-1}) = 1 = 1 \times 1$ \checkmark。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.6cm, xmin=-0.5, xmax=4.4, ymin=0, ymax=0.8, xtick={1,2,3,4}, ytick={0.632}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=0:1] {1-exp(-x)};
+\addplot[norange, very thick, domain=1:4.2] {(exp(1)-1)*exp(-x)};
+\addplot[norange, very thick] coordinates {(-0.5,0) (0,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+核对：卷积表“$e^{-at}u * [u - u(t-T)]$”那一行（$a = 1$，$T = 1$）给 $(1 - e^{-t})u(t) - (1 - e^{-(t-1)})u(t-1)$。
+$t > 1$ 时等于 $e^{-(t-1)} - e^{-t}$ \checkmark。这一行本身就是求导性质：矩形求导是 $\delta(t) - \delta(t-1)$。
+这也是第 7 章 RC 电路被一个 1 秒的脉冲驱动时的输出（$\tau = 1$ s，乘上 $1/\tau$）。
+\end{solution}
+\begin{answer}
+$y = 1 - e^{-t}$（$0 < t < 1$），$y = (e-1)e^{-t}$（$t > 1$），其他为 0。
+\end{answer}
+\end{problem}
+
+\begin{problem}[HW3 P2：通信信道的脉冲响应]\label{prob:conv-hw3-channel}
+一条铜线信道的冲激响应是 $h(t) = 1 - t$（$0 < t < 1$ s，其他为 0）：一个冲激进来，输出从 1 线性降到 0。
+发送端把每一位数据 $b_n$ 变成一个宽 $T = 1$ s 的单位脉冲：$x(t) = \sum_n b_n P(t - n)$，$P(t) = u(t) - u(t-1)$。
+\begin{enumerate}
+\item 求脉冲响应 $Q(t) = P * h$，分 $t < 0$、$0 < t < 1$、$1 < t < 2$、$t > 2$ 四段写出。
+\item 发送数据 1 0 1 1 0，画出接收端的 $y(t)$。
+\end{enumerate}
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.5, xmax=2.4, ymin=0, ymax=1.3, xtick={0.5,1,1.5,2}, ytick={0.5,1}, xlabel={$t$}, ylabel={$h(t)$}]
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (0,1) (1,0) (2.2,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.5, xmax=5.6, ymin=0, ymax=1.3, xtick={1,2,3,4,5}, ytick={1}, xlabel={$t$}, ylabel={$x(t)$}]
+\addplot[nblue] coordinates {(-0.5,0) (0,0) (0,1) (1,1) (1,0) (2,0) (2,1) (4,1) (4,0) (5.4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+(1) 固定 $h(\lambda) = 1 - \lambda$（支撑区间 $[0,\,1]$），翻转平的脉冲 $P$ 得到 $[t-1,\,t]$ 上的滑动窗口。断点为 $0, 1, 2$（其中 $0+1$ 与 $1+0$ 重合），非零区间只有 $0 < t < 1$ 和 $1 < t < 2$ 两段：
+
+\begin{circuitsteps}[图解卷积：信道脉冲响应与码元叠加]
+\stepframe[翻转窗 $P(-\lambda)$]{固定 $h(\lambda) = 1-\lambda$（黑），将单位脉冲翻转为 $P(-\lambda)$（蓝），位于 $[-1,\,0]$，断点 $t = 0, 1, 2$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.9,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (-1,0) rectangle (0,1.06);
+\end{scope}
+\draw[->, thin, ngray] (-1.7,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-1.6,0) -- (0,0) -- (0,1) -- (1,0) -- (3.1,0);
+\node[above right, black, font=\small] at (0.35,0.68) {$h(\lambda) = 1-\lambda$};
+\draw[very thick, nblue] (-1,0) -- (-1,1.06) -- (0,1.06) -- (0,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1,-0.05) {$-1$};
+\node[above, nblue, font=\small] at (-0.5,1.1) {$P(-\lambda)$};
+\end{tikzpicture}
+
+\stepframe[$0 < t < 1$ 梯形重叠]{窗口右移进入 $[0,\,1]$（取 $t = 0.6$），重叠区 $[0,\,t]$ 为梯形（蓝阴影），$Q(t) = t - \frac12 t^2$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.9,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.06,-0.05) rectangle (0.68,1.12);
+\fill[nblue!20] (0,0) -- (0,1) -- (0.6,0.4) -- (0.6,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-1.7,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-1.6,0) -- (0,0) -- (0,1) -- (1,0) -- (3.1,0);
+\draw[very thick, nblue] (-0.4,0) -- (-0.4,1.06) -- (0.6,1.06) -- (0.6,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.4,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.6,-0.05) {$t$};
+\node[above, nblue, font=\small] at (0.1,1.15) {$P(t-\lambda)$};
+\node[norange, font=\small] at (2.15,0.8) {$Q(t) = t - \tfrac12 t^2$};
+\end{tikzpicture}
+
+\stepframe[$1 < t < 2$ 截断三角形]{窗口滑过右端 1（取 $t = 1.4$），重叠区 $[t-1,\,1]$ 为底 $2-t$、高 $2-t$ 的三角形，$Q(t) = \frac12(2-t)^2$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.9,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.34,-0.05) rectangle (1.06,0.72);
+\fill[nblue!20] (0.4,0) -- (0.4,0.6) -- (1,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-1.7,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-1.6,0) -- (0,0) -- (0,1) -- (1,0) -- (3.1,0);
+\draw[very thick, nblue] (0.4,0) -- (0.4,1.06) -- (1.4,1.06) -- (1.4,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.4,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (1.4,-0.05) {$t$};
+\node[above, nblue, font=\small] at (0.9,1.15) {$P(t-\lambda)$};
+\node[ngreen, font=\small] at (2.4,0.75) {$Q(t) = \tfrac12(2-t)^2$};
+\node[ngreen, font=\scriptsize] at (2.4,0.42) {base $=$ height $= 2-t$};
+\end{tikzpicture}
+
+\stepframe[$t > 2$ 完全离开]{窗口左端 $t-1 > 1$（取 $t = 2.4$），与 $h(\lambda)$ 不再重叠，$Q(t) = 0$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.9,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (1.4,0) rectangle (2.4,1.06);
+\end{scope}
+\draw[->, thin, ngray] (-1.7,0) -- (3.3,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-0.08) -- (0,1.42);
+\foreach \x in {-1,1,2,3} { \draw[thin, ngray] (\x,0.04) -- (\x,-0.04); }
+\draw[thin, ngray] (-0.05,1) -- (0.05,1) node[above right, font=\scriptsize, inner sep=2pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.05) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.05) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.05) {$2$};
+\draw[very thick, black] (-1.6,0) -- (0,0) -- (0,1) -- (1,0) -- (3.1,0);
+\draw[very thick, nblue] (1.4,0) -- (1.4,1.06) -- (2.4,1.06) -- (2.4,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (1.4,-0.05) {$t-1$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (2.4,-0.05) {$t$};
+\node[above, nblue, font=\small] at (1.9,1.12) {$P(t-\lambda)$};
+\node[ngray, font=\small] at (-0.9,0.75) {$Q(t) = 0$};
+\end{tikzpicture}
+
+\stepframe[码元叠加：1 0 1 1 0]{发送 $x = P(t)+P(t-2)+P(t-3)$，叠加得 $y(t) = Q(t)+Q(t-2)+Q(t-3)$；$3 < t < 4$ 两尾相加恰为常数 $0.5$。}
+\begin{tikzpicture}[x=1.45cm, y=2.15cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.9,-0.6) rectangle (3.7,1.65);
+\begin{scope}[on background layer]
+\fill[norange!14] (1.05,0) rectangle (1.90,1.15);
+\end{scope}
+\draw[->, thin, ngray] (-1.7,0) -- (3.25,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (-1.5,-0.08) -- (-1.5,1.42) node[above, black, font=\small] {$y(t)$};
+\foreach \k/\tx in {0/-1.5, 1/-0.65, 2/0.20, 3/1.05, 4/1.90, 5/2.75} {
+  \draw[thin, ngray] (\tx,0.04) -- (\tx,-0.04);
+  \node[below, font=\scriptsize, inner sep=2pt] at (\tx,-0.05) {$\k$};
+}
+\draw[thin, ngray] (-1.55,1.0) -- (-1.45,1.0) node[left, font=\scriptsize, inner sep=3pt] {$0.5$};
+\draw[nblue, dashed, thick, domain=0:1, smooth, samples=25] plot ({-1.5+0.85*\x}, {2*(\x - 0.5*\x*\x)});
+\draw[nblue, dashed, thick, domain=1:2, smooth, samples=25] plot ({-1.5+0.85*\x}, {(\x-2)*(\x-2)});
+\draw[ngreen, dashed, thick, domain=0:1, smooth, samples=25] plot ({-1.5+0.85*(\x+2)}, {2*(\x - 0.5*\x*\x)});
+\draw[ngreen, dashed, thick, domain=1:2, smooth, samples=25] plot ({-1.5+0.85*(\x+2)}, {(\x-2)*(\x-2)});
+\draw[npurple, dashed, thick, domain=0:1, smooth, samples=25] plot ({-1.5+0.85*(\x+3)}, {2*(\x - 0.5*\x*\x)});
+\draw[npurple, dashed, thick, domain=1:2, smooth, samples=25] plot ({-1.5+0.85*(\x+3)}, {(\x-2)*(\x-2)});
+\draw[norange, very thick, domain=0:1, smooth, samples=25] plot ({-1.5+0.85*\x}, {2*(\x - 0.5*\x*\x)});
+\draw[norange, very thick, domain=1:2, smooth, samples=25] plot ({-1.5+0.85*\x}, {(\x-2)*(\x-2)});
+\draw[norange, very thick, domain=0:1, smooth, samples=25] plot ({-1.5+0.85*(\x+2)}, {2*(\x - 0.5*\x*\x)});
+\draw[norange, very thick] (1.05,1.0) -- (1.90,1.0);
+\draw[norange, very thick, domain=1:2, smooth, samples=25] plot ({-1.5+0.85*(\x+3)}, {(\x-2)*(\x-2)});
+\node[nblue, font=\scriptsize] at (-0.65,1.22) {$Q(t)$};
+\node[ngreen, font=\scriptsize] at (0.75,1.22) {$Q(t-2)$};
+\node[npurple, font=\scriptsize] at (2.35,1.22) {$Q(t-3)$};
+\node[norange, font=\scriptsize] at (1.475,0.65) {ISI $= 0.5$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+分段积分：
+\[ 0 < t < 1:\quad Q = \int_0^t (1 - \lambda)\,\dd\lambda = t - \tfrac12 t^2; \qquad 1 < t < 2:\quad Q = \int_{t-1}^{1} (1-\lambda)\,\dd\lambda = \tfrac12 (2 - t)^2. \]
+第二段也可用三角形面积直接读出：底为 $1 - (t-1) = 2 - t$，高在截断处 $\lambda = t - 1$ 处为 $1 - (t-1) = 2 - t$，面积 $\tfrac12(2-t)^2$。$t < 0$ 与 $t > 2$ 时 $Q = 0$。
+
+核对：$t = 1$ 处两侧均为 $\tfrac12$ \checkmark，$t = 2$ 处为 0 \checkmark；面积 $\big(\tfrac12 - \tfrac16\big) + \tfrac16 = \tfrac12$，等于 $P$ 的面积 1 乘 $h$ 的面积 $\tfrac12$ \checkmark。
+
+(2) 数据 1 0 1 1 0 对应 $x = P(t) + P(t-2) + P(t-3)$。线性加时不变：
+\[ y(t) = Q(t) + Q(t-2) + Q(t-3). \]
+几个值：$y(1) = 0.5$，$y(1.5) = 0.125$，$y(2) = 0$，$y(3) = 0.5$，$y(4) = 0.5$，$y(5) = 0$。
+在 $3 < t < 4$ 之间两块重叠：令 $w = t - 3$，$Q(t-2) + Q(t-3) = \tfrac12(1-w)^2 + w - \tfrac12 w^2 = \tfrac12$，正好是常数。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=3.8cm, xmin=-0.3, xmax=6.2, ymin=0, ymax=0.7, xtick={1,2,3,4,5,6}, ytick={0.25,0.5}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[ngray, dashed, domain=0:1] {x-x^2/2};
+\addplot[ngray, dashed, domain=1:2] {(2-x)^2/2};
+\addplot[ngray, dashed, domain=2:3] {(x-2)-(x-2)^2/2};
+\addplot[ngray, dashed, domain=3:4] {(4-x)^2/2};
+\addplot[ngray, dashed, domain=3:4] {(x-3)-(x-3)^2/2};
+\addplot[ngray, dashed, domain=4:5] {(5-x)^2/2};
+\addplot[norange, very thick, domain=0:1] {x-x^2/2};
+\addplot[norange, very thick, domain=1:2] {(2-x)^2/2};
+\addplot[norange, very thick, domain=2:3] {(x-2)-(x-2)^2/2};
+\addplot[norange, very thick] coordinates {(3,0.5) (4,0.5)};
+\addplot[norange, very thick, domain=4:5] {(5-x)^2/2};
+\addplot[norange, very thick] coordinates {(5,0) (6,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+每一位的响应拖到了下一位的时间里（$Q$ 宽 2 s，而每一位只占 1 s），这叫 inter-symbol interference（码间干扰）。
+接收端在每一位结束时取样：$y(1), \ldots, y(5) = 0.5,\ 0,\ 0.5,\ 0.5,\ 0$，用 0.25 当门限仍能读出 1 0 1 1 0。
+\end{solution}
+\begin{answer}
+$Q = t - \tfrac12 t^2$（$0 < t < 1$），$\tfrac12(2-t)^2$（$1 < t < 2$），其他为 0；$y = Q(t) + Q(t-2) + Q(t-3)$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 4 P1：股价的 LTI 模型]\label{prob:conv-pset4-stock}
+把一家公司的股价 $v(t)$（单位：年）看成新闻 $n(t)$ 的 LTI 响应。冲激响应是：一条好消息让股价立刻涨 1，半年内回落一半，之后保持：
+$h(t) = 1 - t$（$0 < t < 0.5$），$h(t) = 0.5$（$t > 0.5$）。新闻如下：
+$t = 0$ 上市（面积 4 的冲激）；0.5 到 2.5 年持续广告（高 0.5）；$t = 1$ 报亏损（面积 $-2$）；$t = 1.5$ CEO 离职（面积 $+2$）。
+\begin{enumerate}
+\item 求阶跃响应 $s(t)$。
+\item 用 $\delta$、$u$ 写出 $n(t)$。
+\item 求并画出 $0 \le t \le 3$ 的 $v(t)$。
+\end{enumerate}
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.4\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.2cm, height=4.4cm, xmin=-0.3, xmax=1.7, ymin=0, ymax=1.3, xtick={0.5,1,1.5}, ytick={0.5,1}, xlabel={$t$}, ylabel={$h(t)$}]
+\addplot[nblue] coordinates {(-0.3,0) (0,0) (0,1) (0.5,0.5) (1.6,0.5)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.56\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm, height=5cm, xmin=-0.3, xmax=3.2, ymin=-2.8, ymax=4.8, xtick={0.5,1.5,2,2.5}, xticklabel style={font=\scriptsize}, ytick={-2,2,4}, xlabel={$t$}, ylabel={$n(t)$}]
+\node[font=\scriptsize, below left, inner sep=2pt] at (axis cs:1,0) {$1$};
+\addplot[nblue] coordinates {(0.5,0) (0.5,0.5) (2.5,0.5) (2.5,0)};
+\draw[-{Stealth[length=5pt]}, very thick, norange] (axis cs:0,0) -- (axis cs:0,4);
+\node[right, norange, font=\scriptsize] at (axis cs:0,4) {$4$ (IPO)};
+\draw[-{Stealth[length=5pt]}, very thick, norange] (axis cs:1,0) -- (axis cs:1,-2);
+\node[right, norange, font=\scriptsize] at (axis cs:1,-2) {$-2$ (loss)};
+\draw[-{Stealth[length=5pt]}, very thick, norange] (axis cs:1.5,0) -- (axis cs:1.5,2);
+\node[right, norange, font=\scriptsize] at (axis cs:1.5,2) {$+2$ (CEO)};
+\node[above, nblue, font=\scriptsize] at (axis cs:2.1,0.5) {$0.5$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[LTI 股价响应的冲激筛选与阶跃叠加]
+\stepframe[求阶跃响应 $s(t)$]{$h(t)$（黑）从 1 线性降至 0.5 后保持；累积积分 $s(t) = \int_0^t h(\lambda)\,\dd\lambda$（蓝）在 $t = 0.5$ 处达 $0.375$，此后斜率 $0.5$。}
+\begin{tikzpicture}[x=1.85cm, y=0.88cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-1.1) rectangle (4.35,4.95);
+\begin{scope}[on background layer]
+\fill[nblue!20] (0,0) -- (0,1) -- (0.5,0.5) -- (1.5,0.5) -- (1.5,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-0.35,0) -- (3.85,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.3) -- (0,4.55);
+\foreach \x in {0.5,1,1.5,2,2.5,3} { \draw[thin, ngray] (\x,0.1) -- (\x,-0.1); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.12) {$\x$}; }
+\foreach \y in {1,2,3,4} { \draw[thin, ngray] (-0.06,\y) -- (0.06,\y); \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\y) {$\y$}; }
+\draw[very thick, black] (-0.25,0) -- (0,0) -- (0,1) -- (0.5,0.5) -- (3.5,0.5);
+\draw[very thick, nblue, domain=0:0.5, smooth, samples=25] plot (\x, {\x - 0.5*\x*\x});
+\draw[very thick, nblue] (0.5,0.375) -- (3.5,1.875);
+\node[black, font=\small, anchor=west] at (2.4,0.85) {$h(t)$};
+\node[nblue, font=\small, anchor=west] at (2.15,2.2) {$s(t) = 0.125 + 0.5t$};
+\node[nblue, font=\scriptsize, anchor=west] at (0.55,3.55) {$0 < t < 0.5:\; s(t) = t - \tfrac12 t^2$};
+\end{tikzpicture}
+
+\stepframe[冲激项响应 $v_\delta(t)$]{三条新闻冲激分别产生平移缩放的 $h$：$4h(t) - 2h(t-1) + 2h(t-1.5)$（蓝），在 $t = 0, 1, 1.5$ 处跳变 $+4, -2, +2$，终值 $2.0$。}
+\begin{tikzpicture}[x=1.85cm, y=0.88cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-1.1) rectangle (4.35,4.95);
+\draw[->, thin, ngray] (-0.35,0) -- (3.85,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.3) -- (0,4.55);
+\foreach \x in {0.5,1,1.5,2,2.5,3} { \draw[thin, ngray] (\x,0.1) -- (\x,-0.1); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.12) {$\x$}; }
+\foreach \y in {1,2,3,4} { \draw[thin, ngray] (-0.06,\y) -- (0.06,\y); \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\y) {$\y$}; }
+\draw[very thick, nblue] (-0.25,0) -- (0,0) -- (0,4) -- (0.5,2) -- (1,2) -- (1,0) -- (1.5,1) -- (1.5,3) -- (2,2) -- (3.5,2);
+\draw[nred, dashed, thick] (1,2) -- (1,0);
+\draw[ngreen, dashed, thick] (1.5,1) -- (1.5,3);
+\node[nblue, font=\scriptsize, anchor=west] at (0.12,4.15) {$+4$ (IPO)};
+\node[nred, font=\scriptsize, anchor=east] at (0.95,0.65) {$-2$ (loss)};
+\node[ngreen, font=\scriptsize, anchor=west] at (1.58,3.15) {$+2$ (CEO)};
+\node[nblue, font=\small, anchor=west] at (2.25,2.45) {$v_\delta(\infty) = 2.0$};
+\end{tikzpicture}
+
+\stepframe[广告脉冲响应 $v_{\mathrm{ad}}(t)$]{广告 $0.5[u(t-0.5)-u(t-2.5)]$ 产生 $0.5s(t-0.5)-0.5s(t-2.5)$（绿），在 $t = 2.5$ 达 $0.5625$，终值 $0.5$。}
+\begin{tikzpicture}[x=1.85cm, y=0.88cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-1.1) rectangle (4.35,4.95);
+\begin{scope}[on background layer]
+\fill[ngreen!15] (0.5,0) -- plot[domain=0.5:1.0, smooth, samples=20] (\x, {0.5*((\x-0.5) - 0.5*(\x-0.5)*(\x-0.5))}) -- (2.5,0.5625) -- plot[domain=2.5:3.0, smooth, samples=20] (\x, {0.5625 - 0.25*(\x-2.5) + 0.25*(\x-2.5)*(\x-2.5)}) -- (3.5,0.5) -- (3.5,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-0.35,0) -- (3.85,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.3) -- (0,4.55);
+\foreach \x in {0.5,1,1.5,2,2.5,3} { \draw[thin, ngray] (\x,0.1) -- (\x,-0.1); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.12) {$\x$}; }
+\foreach \y in {1,2,3,4} { \draw[thin, ngray] (-0.06,\y) -- (0.06,\y); \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\y) {$\y$}; }
+\draw[ngreen, dashed, thick, domain=0.5:1.0, smooth, samples=20] plot (\x, {0.5*((\x-0.5) - 0.5*(\x-0.5)*(\x-0.5))});
+\draw[ngreen, dashed, thick] (1.0,0.1875) -- (3.5,0.8125);
+\draw[npurple, dashed, thick, domain=2.5:3.0, smooth, samples=20] plot (\x, {-0.5*((\x-2.5) - 0.5*(\x-2.5)*(\x-2.5))});
+\draw[npurple, dashed, thick] (3.0,-0.1875) -- (3.5,-0.3125);
+\draw[ngreen, very thick] (-0.25,0) -- (0.5,0);
+\draw[ngreen, very thick, domain=0.5:1.0, smooth, samples=20] plot (\x, {0.5*((\x-0.5) - 0.5*(\x-0.5)*(\x-0.5))});
+\draw[ngreen, very thick] (1.0,0.1875) -- (2.5,0.5625);
+\draw[ngreen, very thick, domain=2.5:3.0, smooth, samples=20] plot (\x, {0.5625 - 0.25*(\x-2.5) + 0.25*(\x-2.5)*(\x-2.5)});
+\draw[ngreen, very thick] (3.0,0.5) -- (3.5,0.5);
+\node[ngreen, font=\scriptsize, anchor=west] at (1.5,1.25) {$+0.5\,s(t-0.5)$};
+\node[npurple, font=\scriptsize, anchor=west] at (2.45,-0.58) {$-0.5\,s(t-2.5)$};
+\node[ngreen, font=\small, anchor=west] at (0.5,2.9) {$v_{\mathrm{ad}}(t) = 0.5[s(t-0.5) - s(t-2.5)]$};
+\node[ngreen, font=\small, anchor=west] at (2.55,1.85) {$v_{\mathrm{ad}}(\infty) = 0.5$};
+\end{tikzpicture}
+
+\stepframe[线性叠加：完整股价 $v(t)$]{将冲激响应（蓝虚线）与广告响应（绿虚线）相加得总股价 $v(t)$（橙），$t > 3$ 稳定于 $2.0 + 0.5 = 2.5$。}
+\begin{tikzpicture}[x=1.85cm, y=0.88cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-1.1) rectangle (4.35,4.95);
+\draw[->, thin, ngray] (-0.35,0) -- (3.85,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.3) -- (0,4.55);
+\foreach \x in {0.5,1,1.5,2,2.5,3} { \draw[thin, ngray] (\x,0.1) -- (\x,-0.1); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.12) {$\x$}; }
+\foreach \y in {1,2,3,4} { \draw[thin, ngray] (-0.06,\y) -- (0.06,\y); \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\y) {$\y$}; }
+\draw[nblue, dashed, thick] (0,4) -- (0.5,2) -- (1,2) -- (1,0) -- (1.5,1) -- (1.5,3) -- (2,2) -- (3.5,2);
+\draw[ngreen, dashed, thick] (0.5,0) -- (1.0,0.1875) -- (2.5,0.5625) -- (3.0,0.5) -- (3.5,0.5);
+\draw[norange, very thick] (-0.25,0) -- (0,0) -- (0,4) -- (0.5,2);
+\draw[norange, very thick, domain=0.5:1.0, smooth, samples=20] plot (\x, {2 + 0.5*((\x-0.5) - 0.5*(\x-0.5)*(\x-0.5))});
+\draw[norange, very thick] (1,2.1875) -- (1,0.1875) -- (1.5,1.3125) -- (1.5,3.3125) -- (2,2.4375) -- (2.5,2.5625);
+\draw[norange, very thick, domain=2.5:3.0, smooth, samples=20] plot (\x, {2.5625 - 0.25*(\x-2.5) + 0.25*(\x-2.5)*(\x-2.5)});
+\draw[norange, very thick] (3,2.5) -- (3.5,2.5);
+\node[norange, font=\small, anchor=west] at (1.9,3.55) {$v(t) = v_\delta(t) + v_{\mathrm{ad}}(t)$};
+\node[norange, font=\scriptsize, anchor=west] at (2.45,2.9) {$v(\infty) = 2 + 0.5 = 2.5$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+(1) 先用第 1 节的步骤写 $h$：0 处跳 1、斜率变成 $-1$；0.5 处斜率变回 0。所以 $h = u(t) - r(t) + r(t-0.5)$。
+$s$ 是 $h$ 的 running integral，逐项积分再平移（第 6 节）：
+\[ s(t) = r(t) - \tfrac12 t^2 u(t) + \tfrac12 (t-0.5)^2 u(t-0.5). \]
+$0 < t < 0.5$：$s = t - \tfrac12 t^2$。$t > 0.5$：$s(0.5) = 0.375$，之后以斜率 0.5 上升，$s = 0.375 + 0.5(t - 0.5) = 0.125 + 0.5t$。
+
+(2) $n(t) = 4\delta(t) - 2\delta(t-1) + 2\delta(t-1.5) + 0.5\,u(t-0.5) - 0.5\,u(t-2.5)$。
+
+(3) 线性加时不变：冲激各自产生平移的 $h$，阶跃各自产生平移的 $s$：
+\[ v(t) = 4h(t) - 2h(t-1) + 2h(t-1.5) + 0.5\,s(t-0.5) - 0.5\,s(t-2.5). \]
+逐段代入（每段只保留已经开始的项）：
+
+\begin{tabular}{ll}
+\toprule
+$t$ 的范围 & $v(t)$ \\
+\midrule
+$0 < t < 0.5$ & $4 - 4t$ \\
+$0.5 < t < 1$ & $2 + 0.5\big[(t - 0.5) - \tfrac12(t-0.5)^2\big]$ \\
+$1 < t < 1.5$ & $2.25t - 2.0625$ \\
+$1.5 < t < 2$ & $5.9375 - 1.75t$ \\
+$2 < t < 2.5$ & $1.9375 + 0.25t$ \\
+$2.5 < t < 3$ & $1.9375 + 0.25t - 0.5\big[(t-2.5) - \tfrac12(t-2.5)^2\big]$ \\
+$t > 3$ & $2.5$ \\
+\bottomrule
+\end{tabular}
+
+例如 $1 < t < 1.5$ 这一段：$4h(t) = 2$，$-2h(t-1) = -2\big(1 - (t-1)\big)$，$0.5\,s(t-0.5) = 0.5\big(0.125 + 0.5(t-0.5)\big)$，加起来是 $2.25t - 2.0625$。
+跳变：$t = 1$ 处向下跳 2（$v$ 从 2.1875 到 0.1875），$t = 1.5$ 处向上跳 2（从 1.3125 到 3.3125），因为 $h(0^+) = 1$。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=4.2cm, xmin=-0.2, xmax=3.6, ymin=0, ymax=4.4, xtick={0.5,1,1.5,2,2.5,3}, ytick={1,2,3,4}, xlabel={$t$}, ylabel={$v(t)$}]
+\addplot[norange, very thick] coordinates {(0,4) (0.5,2)};
+\addplot[norange, very thick, domain=0.5:1] {2+0.5*((x-0.5)-(x-0.5)^2/2)};
+\addplot[norange, very thick] coordinates {(1,2.1875) (1,0.1875) (1.5,1.3125) (1.5,3.3125) (2,2.4375) (2.5,2.5625)};
+\addplot[norange, very thick, domain=2.5:3] {1.9375+0.25*x-0.5*((x-2.5)-(x-2.5)^2/2)};
+\addplot[norange, very thick] coordinates {(3,2.5) (3.5,2.5)};
+\addplot[norange, very thick] coordinates {(-0.2,0) (0,0) (0,4)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+检查终值：每个冲激最后留下面积的一半（$h(\infty) = 0.5$），$(4 - 2 + 2) \times 0.5 = 2$；广告的总面积 $0.5 \times 2 = 1$，留下 0.5；合计 2.5 \checkmark。
+\end{solution}
+\begin{answer}
+$s = t - \tfrac12 t^2$（$0 < t < 0.5$），$0.125 + 0.5t$（$t > 0.5$）；$v$ 见表，$t > 3$ 时 $v = 2.5$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[HW3 P3（PSet 6 P2）：药物输注和 loading dose]\label{prob:conv-hw3-drug}
+把人体看成 LTI 系统：输入 $x(t)$ 是给药速率，输出 $y(t)$ 是血药浓度（都已归一化）。
+静脉注射一针（冲激）以后浓度立刻升高，再按时间常数 $\tau$ 指数下降：$h(t) = e^{-t/\tau}u(t)$。结果保留 $\tau$、$T_1$、$T_2$。
+\begin{enumerate}
+\item 输注器以速率 1 连续给药 $T_1$ 小时：$x = u(t) - u(t - T_1)$。求 $y(t)$。
+\item 改进版先用速率 2 给药 $T_2$ 小时（loading dose），再用速率 1 给到 $T_1$。求 $y(t)$。
+\item $T_2$ 取多少最好？用 $\tau = 5$ h、$T_1 = 40$ h 画出三种情况比较。
+\end{enumerate}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.4cm, xmin=-3, xmax=52, ymin=0, ymax=2.4, xtick={5,40}, xticklabels={$T_2$,$T_1$}, ytick={1,2}, xlabel={$t$ (h)}, ylabel={$x(t)$}]
+\addplot[nblue] coordinates {(-3,0) (0,0) (0,2) (5,2) (5,1) (40,1) (40,0) (50,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[药物输注卷积与最优 loading dose 抵消指数项]
+\stepframe[(1) 图解卷积：指数核滑过输注脉冲]{固定脉冲 $x(\lambda) = u(\lambda) - u(\lambda - T_1)$（黑），翻转指数核 $h(t-\lambda) = e^{-(t-\lambda)/\tau}$（蓝）右移，重叠 $[0,\,t]$ 得 $s(t) = \tau(1-e^{-t/\tau})$。}
+\begin{tikzpicture}[x=1.45cm, y=1.6cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.55,-0.65) rectangle (4.65,2.45);
+\begin{scope}[on background layer]
+\fill[nblue!20] (0,0) -- plot[domain=0:1.6, smooth, samples=35] (\x, {exp(-(1.6-\x))}) -- (1.6,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-1.3,0) -- (4.2,0) node[right, black, font=\small] {$\lambda/\tau$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,2.2);
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,2) -- (0.06,2) node[left, font=\scriptsize, inner sep=3pt] {$2$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (3.2,-0.06) {$T_1$};
+\draw[very thick, black] (-1.2,0) -- (0,0) -- (0,1) -- (3.2,1) -- (3.2,0) -- (4.0,0);
+\draw[very thick, nblue, domain=-1.2:1.6, smooth, samples=45] plot (\x, {exp(-(1.6-\x))});
+\draw[very thick, nblue] (1.6,1) -- (1.6,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (1.6,-0.06) {$t$};
+\node[above, nblue, font=\small] at (1.05,1.25) {$h(t-\lambda) = e^{-(t-\lambda)/\tau}$};
+\node[nblue, font=\small, anchor=west] at (1.85,1.72) {$y_1(t) = s(t) - s(t-T_1)$};
+\node[ngray, font=\scriptsize, anchor=west] at (1.85,1.32) {$s(t) = \tau(1 - e^{-t/\tau})u(t)$};
+\end{tikzpicture}
+
+\stepframe[(2) 阶跃分解：loading dose 拆为三项]{双速率给药 $x(t) = 2u(t) - u(t-T_2) - u(t-T_1)$ 对应三项平移阶跃响应叠加：$y = 2s(t) - s(t-T_2) - s(t-T_1)$。}
+\begin{tikzpicture}[x=1.45cm, y=1.6cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.55,-0.65) rectangle (4.65,2.45);
+\begin{scope}[on background layer]
+\fill[nblue!10] (0,0) rectangle (0.7,2);
+\fill[ngreen!8] (0.7,0) rectangle (3.2,1);
+\end{scope}
+\draw[->, thin, ngray] (-1.3,0) -- (4.2,0) node[right, black, font=\small] {$t/\tau$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,2.2) node[above, black, font=\small] {$x(t)$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,2) -- (0.06,2) node[left, font=\scriptsize, inner sep=3pt] {$2$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\node[below, nred, font=\scriptsize, inner sep=2pt] at (0.7,-0.06) {$T_2$};
+\node[below, ngreen, font=\scriptsize, inner sep=2pt] at (3.2,-0.06) {$T_1$};
+\draw[very thick, black] (-1.2,0) -- (0,0) -- (0,2) -- (0.7,2) -- (0.7,1) -- (3.2,1) -- (3.2,0) -- (4.0,0);
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (-0.35,0.2) -- (-0.35,1.85) node[midway, left, font=\scriptsize] {$+2u(t)$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0.95,1.95) -- (0.95,1.1) node[midway, right, font=\scriptsize] {$-u(t-T_2)$};
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (3.45,0.95) -- (3.45,0.1) node[midway, right, font=\scriptsize] {$-u(t-T_1)$};
+\node[nblue, font=\small, anchor=west] at (1.55,1.8) {$y = 2s(t) - s(t-T_2) - s(t-T_1)$};
+\end{tikzpicture}
+
+\stepframe[(2) $T_2 = \tau$ 过大：产生超调 $1.26\tau$]{双倍速率持续到 $T_2 = \tau$ 时已冲过目标达 $1.26\tau$，切回速率 1 后 $e^{T_2/\tau} - 2 > 0$，缓慢回落至 $\tau$。}
+\begin{tikzpicture}[x=1.45cm, y=1.6cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.55,-0.65) rectangle (4.65,2.45);
+\draw[->, thin, ngray] (-1.3,0) -- (4.2,0) node[right, black, font=\small] {$t/\tau$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,2.2) node[above, black, font=\small] {$y/\tau$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,2) -- (0.06,2) node[left, font=\scriptsize, inner sep=3pt] {$2$};
+\draw[ngray, dashed] (0,1) -- (3.9,1);
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\node[below, nred, font=\scriptsize, inner sep=2pt] at (1.0,-0.06) {$T_2=\tau$};
+\node[below, font=\scriptsize, inner sep=2pt] at (3.2,-0.06) {$T_1$};
+\draw[nblue, dashed, thick, domain=0:2.6, smooth, samples=40] plot (\x, {2*(1-exp(-\x))});
+\draw[norange, very thick, domain=0:1.0, smooth, samples=25] plot (\x, {2*(1-exp(-\x))});
+\draw[norange, very thick, domain=1.0:3.2, smooth, samples=40] plot (\x, {1 + (exp(1)-2)*exp(-\x)});
+\draw[norange, very thick, domain=3.2:4.1, smooth, samples=25] plot (\x, {1.0293*exp(-(\x-3.2))});
+\fill[nred] (1.0,1.264) circle[radius=2.2pt];
+\node[nred, font=\scriptsize, anchor=south west] at (1.05,1.32) {overshoot $1.26\tau$};
+\node[nblue, font=\scriptsize, anchor=west] at (2.4,1.95) {$2s(t)/\tau$};
+\node[norange, font=\scriptsize, anchor=west] at (1.6,0.58) {$e^{T_2/\tau} - 2 > 0$};
+\end{tikzpicture}
+
+\stepframe[(3) 最优 $T_2 = \tau\ln 2$：零超调直达稳态]{取 $T_2 = \tau\ln 2 \approx 0.693\tau$ 使 $e^{T_2/\tau} - 2 = 0$，浓度恰好在 $T_2$ 抵达 $\tau$ 并保持完全平坦直至 $T_1$。}
+\begin{tikzpicture}[x=1.45cm, y=1.6cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-1.55,-0.65) rectangle (4.65,2.45);
+\begin{scope}[on background layer]
+\fill[ngreen!12] (0.693,0) rectangle (3.2,1.05);
+\end{scope}
+\draw[->, thin, ngray] (-1.3,0) -- (4.2,0) node[right, black, font=\small] {$t/\tau$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,2.2) node[above, black, font=\small] {$y/\tau$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,2) -- (0.06,2) node[left, font=\scriptsize, inner sep=3pt] {$2$};
+\draw[ngray, dashed] (0,1) -- (3.9,1);
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\node[below, ngreen, font=\scriptsize, inner sep=2pt] at (0.693,-0.06) {$\tau\ln 2$};
+\node[below, font=\scriptsize, inner sep=2pt] at (3.2,-0.06) {$T_1$};
+\draw[ngray, dashed, thick, domain=0:3.2, smooth, samples=40] plot (\x, {1-exp(-\x)});
+\draw[ngray, dashed, thick, domain=3.2:4.1, smooth, samples=20] plot (\x, {(1-exp(-3.2))*exp(-(\x-3.2))});
+\draw[ngreen, very thick, domain=0:0.693, smooth, samples=25] plot (\x, {2*(1-exp(-\x))});
+\draw[ngreen, very thick] (0.693,1.0) -- (3.2,1.0);
+\draw[ngreen, very thick, domain=3.2:4.1, smooth, samples=25] plot (\x, {exp(-(\x-3.2))});
+\fill[ngreen] (0.693,1.0) circle[radius=2.2pt];
+\node[ngreen, font=\small, anchor=west] at (0.95,1.55) {$e^{T_2/\tau} - 2 = 0 \Rightarrow y \equiv \tau$};
+\node[ngray, font=\scriptsize, anchor=west] at (1.1,0.45) {no loading dose};
+\end{tikzpicture}
+\end{circuitsteps}
+
+先求阶跃响应（第 6 节）：$s(t) = \int_0^t e^{-\lambda/\tau}\,\dd\lambda = \tau\big(1 - e^{-t/\tau}\big)u(t)$。它从 0 升向 $\tau$。
+
+(1) $x = u(t) - u(t-T_1)$，所以 $y = s(t) - s(t - T_1)$：
+\[ 0 < t < T_1:\ y = \tau\big(1 - e^{-t/\tau}\big); \qquad t > T_1:\ y = \tau\big(e^{-(t-T_1)/\tau} - e^{-t/\tau}\big) = \tau\big(1 - e^{-T_1/\tau}\big)e^{-(t-T_1)/\tau}. \]
+浓度要大约 $3\tau$（$\tau = 5$ h 时 15 h）才到目标值 $\tau$ 的 95\%。
+
+(2) 用第 1 节的步骤写输入：0 处跳 2，$T_2$ 处跳 $-1$，$T_1$ 处跳 $-1$：$x = 2u(t) - u(t-T_2) - u(t-T_1)$。所以
+\[ y = 2s(t) - s(t - T_2) - s(t - T_1). \]
+$0 < t < T_2$：$y = 2\tau\big(1 - e^{-t/\tau}\big)$，向 $2\tau$ 冲。
+$T_2 < t < T_1$：$y = 2\tau(1 - e^{-t/\tau}) - \tau(1 - e^{-(t-T_2)/\tau}) = \tau\Big[1 + \big(e^{T_2/\tau} - 2\big)e^{-t/\tau}\Big]$。
+$t > T_1$：再减去 $s(t - T_1)$，浓度按 $e^{-(t-T_1)/\tau}$ 衰减。
+数字：$\tau = T_2 = 5$ h 时 $y(5) = 2\tau(1 - e^{-1}) = 1.26\tau$，冲过了目标；$y(10) = \tau\big[1 + (e - 2)e^{-2}\big] = 1.10\tau$，慢慢回落到 $\tau$。
+
+(3) 看 $T_2 < t < T_1$ 那一段：如果 $e^{T_2/\tau} - 2 = 0$，指数项整个消失，$y$ 从 $T_2$ 开始就一直等于 $\tau$。所以
+\[ T_2 = \tau \ln 2 = 3.47\ \text{h}\ (\tau = 5\ \text{h}). \]
+意思是：用双倍速率给药，正好在浓度到达目标 $\tau$ 的那一刻（$2\tau(1 - e^{-T_2/\tau}) = \tau$）切回正常速率。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=4.4cm, xmin=-2, xmax=52, ymin=0, ymax=1.45, xtick={3.47,10,20,30,40,50}, xticklabels={$\tau\ln2$,10,20,30,40,50}, ytick={0.5,1}, xlabel={$t$ (h)}, ylabel={$y/\tau$}, legend style={font=\scriptsize, at={(0.5,0.03)}, anchor=south, draw=none, fill=none}]
+\addplot[ngray, dashed, domain=0:50, samples=300] {(1-exp(-x/5)) - (x>40)*(1-exp(-(x-40)/5))};
+\addplot[nblue, domain=0:50, samples=300] {2*(1-exp(-x/5)) - (x>5)*(1-exp(-(x-5)/5)) - (x>40)*(1-exp(-(x-40)/5))};
+\addplot[norange, very thick, domain=0:50, samples=300] {2*(1-exp(-x/5)) - (x>3.4657)*(1-exp(-(x-3.4657)/5)) - (x>40)*(1-exp(-(x-40)/5))};
+\legend{no loading dose, $T_2 = 5$ h, $T_2 = \tau\ln 2$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（第 9 节的 operator 写法：$H(p) = \frac{1}{p + 1/\tau}$，PSet 6 P2 用的就是它，结果相同。）
+\end{solution}
+\begin{answer}
+(1) $\tau(1 - e^{-t/\tau})$，$t > T_1$ 后 $\tau(1 - e^{-T_1/\tau})e^{-(t-T_1)/\tau}$。(2) $y = 2s(t) - s(t-T_2) - s(t-T_1)$，$s = \tau(1 - e^{-t/\tau})u$。(3) $T_2 = \tau\ln 2$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[反过来：已知 running integral 求原信号]\label{prob:conv-reverse}
+信号 $f(t)$ 只在 $0 < t < 1$ 上不为 0。已知
+\begin{equation*} f(t) * u(t-1) = \begin{cases} 0, & t < 1 \\ 3(t-1)^2 - 2(t-1)^3, & 1 < t < 2 \\ 1, & t > 2 \end{cases} \end{equation*}
+求 $f(t)$，并用面积检查。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6.5cm, height=3.4cm, xmin=-0.3, xmax=3.4, ymin=0, ymax=1.3, xtick={1,2,3}, ytick={1}, xlabel={$t$}, ylabel={$f * u(t-1)$}]
+\addplot[nblue] coordinates {(-0.3,0) (1,0)};
+\addplot[nblue, domain=1:2] {3*(x-1)^2-2*(x-1)^3};
+\addplot[nblue] coordinates {(2,1) (3.2,1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+和 $u(t-1)$ 卷积 = 先求 running integral，再晚 1 秒。running integral 的反操作是什么？
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[逆向求解：去延时再求导还原 $f(t)$]
+\stepframe[级联拆解：积分器与 1 s 延时]{$f * u(t-1)$ 等价于先经 running integral 得 $F(t)$，再经 $\delta(t-1)$ 右移 1 s 得到已知的 S 形曲线 $y(t)$。}
+\begin{tikzpicture}[x=1.65cm, y=1.65cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-0.55) rectangle (4.25,2.25);
+\node[font=\scriptsize] (in) at (-0.45,1.82) {$f(t)$};
+\node[draw=nblue, thick, fill=nblue!8, rounded corners=3pt, font=\scriptsize, minimum width=1.45cm, minimum height=0.52cm] (b1) at (0.85,1.82) {$\int\ (u)$};
+\node[draw=norange, thick, fill=norange!8, rounded corners=3pt, font=\scriptsize, minimum width=1.6cm, minimum height=0.52cm] (b2) at (2.55,1.82) {delay $1\,\mathrm{s}$};
+\node[font=\scriptsize] (out) at (3.75,1.82) {$y(t)$};
+\draw[->, thick] (in) -- (b1.west);
+\draw[->, thick] (b1.east) -- node[above, font=\scriptsize, nblue] {$F(t)$} (b2.west);
+\draw[->, thick] (b2.east) -- (out);
+\draw[->, thin, ngray] (-0.3,0) -- (3.6,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,1.25);
+\foreach \x in {1,2,3} { \draw[thin, ngray] (\x,0.05) -- (\x,-0.05); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.06) {$\x$}; }
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\draw[very thick, nblue] (-0.25,0) -- (1,0);
+\draw[very thick, nblue, domain=1:2, smooth, samples=35] plot (\x, {3*(\x-1)*(\x-1) - 2*(\x-1)*(\x-1)*(\x-1)});
+\draw[very thick, nblue] (2,1) -- (3.3,1);
+\node[nblue, font=\scriptsize, anchor=west] at (2.15,0.68) {$y(t) = F(t-1)$};
+\end{tikzpicture}
+
+\stepframe[第 1 步：左移 1 s 消去延时]{将 $y(t)$（灰虚线）整体提前 1 s，得到 $f$ 的 running integral $F(t) = 3t^2 - 2t^3$（$0 < t < 1$，蓝）。}
+\begin{tikzpicture}[x=1.65cm, y=1.65cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-0.55) rectangle (4.25,2.25);
+\draw[->, thin, ngray] (-0.3,0) -- (3.6,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,1.85);
+\foreach \x in {1,2,3} { \draw[thin, ngray] (\x,0.05) -- (\x,-0.05); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.06) {$\x$}; }
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\draw[ngray, dashed, thick] (0,0) -- (1,0);
+\draw[ngray, dashed, thick, domain=1:2, smooth, samples=35] plot (\x, {3*(\x-1)*(\x-1) - 2*(\x-1)*(\x-1)*(\x-1)});
+\draw[ngray, dashed, thick] (2,1) -- (3.3,1);
+\draw[very thick, nblue] (-0.25,0) -- (0,0);
+\draw[very thick, nblue, domain=0:1, smooth, samples=35] plot (\x, {3*\x*\x - 2*\x*\x*\x});
+\draw[very thick, nblue] (1,1) -- (3.3,1);
+\draw[norange, very thick, -{Stealth[length=6pt]}] (1.45,0.5) -- (0.55,0.5);
+\node[norange, font=\scriptsize, above] at (1.0,0.55) {shift $-1\,\mathrm{s}$};
+\node[nblue, font=\small, anchor=west] at (1.35,1.5) {$F(t) = 3t^2 - 2t^3\;\;(0 < t < 1)$};
+\node[ngray, font=\scriptsize, anchor=west] at (1.95,0.35) {given $y(t)$};
+\end{tikzpicture}
+
+\stepframe[第 2 步：对 $F(t)$ 求导得 $f(t)$]{对 $F(t)$（灰虚线）求导得 $f(t) = F'(t) = 6t(1-t)$（绿），在 $t = 0.5$ 处取得最大斜率 $1.5$。}
+\begin{tikzpicture}[x=1.65cm, y=1.65cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-0.55) rectangle (4.25,2.25);
+\draw[->, thin, ngray] (-0.3,0) -- (3.6,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,1.85);
+\foreach \x in {0.5,1,2,3} { \draw[thin, ngray] (\x,0.05) -- (\x,-0.05); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.06) {$\x$}; }
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,1.5) -- (0.06,1.5) node[left, font=\scriptsize, inner sep=3pt] {$1.5$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\draw[ngray, dashed, thick, domain=0:1, smooth, samples=30] plot (\x, {3*\x*\x - 2*\x*\x*\x});
+\draw[ngray, dashed, thick] (1,1) -- (3.3,1);
+\draw[very thick, ngreen] (-0.25,0) -- (0,0);
+\draw[very thick, ngreen, domain=0:1, smooth, samples=40] plot (\x, {6*\x*(1-\x)});
+\draw[very thick, ngreen] (1,0) -- (3.3,0);
+\fill[ngreen] (0.5,1.5) circle[radius=2pt];
+\draw[ngreen, dashed, thin] (0,1.5) -- (0.5,1.5) -- (0.5,0);
+\node[ngreen, font=\small, anchor=west] at (1.25,1.55) {$f(t) = F'(t) = 6t(1-t)$};
+\node[ngray, font=\scriptsize, anchor=west] at (1.25,1.18) {$F(t)$ (continuous $\Rightarrow$ no $\delta$)};
+\end{tikzpicture}
+
+\stepframe[面积与连续性核对]{$f(t)$ 下方阴影面积 $\int_0^1 6t(1-t)\,\dd t = 1$，恰好等于 $F(\infty) = 1$；端点处斜率为 0 且 $F(1^-) = F(1^+)$。}
+\begin{tikzpicture}[x=1.65cm, y=1.65cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-0.85,-0.55) rectangle (4.25,2.25);
+\begin{scope}[on background layer]
+\fill[nblue!20] (0,0) -- plot[domain=0:1, smooth, samples=40] (\x, {6*\x*(1-\x)}) -- (1,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-0.3,0) -- (3.6,0) node[right, black, font=\small] {$t$};
+\draw[->, thin, ngray] (0,-0.12) -- (0,1.85);
+\foreach \x in {0.5,1,2,3} { \draw[thin, ngray] (\x,0.05) -- (\x,-0.05); \node[below, font=\scriptsize, inner sep=2pt] at (\x,-0.06) {$\x$}; }
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,1.5) -- (0.06,1.5) node[left, font=\scriptsize, inner sep=3pt] {$1.5$};
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.06) {$0$};
+\draw[very thick, nblue] (-0.25,0) -- (0,0);
+\draw[very thick, nblue, domain=0:1, smooth, samples=40] plot (\x, {6*\x*(1-\x)});
+\draw[very thick, nblue] (1,0) -- (3.3,0);
+\node[nblue, font=\scriptsize] at (0.5,0.65) {area $= 1$};
+\node[nblue, font=\small, anchor=west] at (1.35,1.45) {$\int_0^1 f(\lambda)\,\dd\lambda = 3 - 2 = 1$};
+\node[ngreen, font=\scriptsize, anchor=west] at (1.35,0.95) {matches $F(\infty) = 1$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+设 $F(t) = \int_{-\infty}^{t} f(\lambda)\,\dd\lambda$ 是 $f$ 的 running integral。由第 6 节和平移规则，$f * u(t-1) = F(t-1)$。
+把已知结果提前 1 秒，得 $F(t) = 3t^2 - 2t^3$（$0 < t < 1$），$t > 1$ 时 $F = 1$。
+running integral 的反操作是求导：
+\[ f(t) = F'(t) = 6t - 6t^2 = 6t(1 - t), \qquad 0 < t < 1. \]
+这是一个抛物线形的鼓包，在 $t = 0.5$ 处最高，等于 1.5。
+
+检查：$\int_0^1 6t(1-t)\,\dd t = 3 - 2 = 1$，等于结果的终值 1：running integral 的终值就是 $f$ 的总面积 \checkmark。
+另外 $F(1) = 3 - 2 = 1$，和 $t > 1$ 的值相接，没有跳变，所以 $f$ 里没有冲激 \checkmark。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=3.4cm, xmin=-0.3, xmax=1.6, ymin=0, ymax=1.8, xtick={0.5,1}, ytick={1.5}, xlabel={$t$}, ylabel={$f(t)$}]
+\addplot[norange, very thick, domain=0:1] {6*x*(1-x)};
+\addplot[norange, very thick] coordinates {(-0.3,0) (0,0)};
+\addplot[norange, very thick] coordinates {(1,0) (1.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$f(t) = 6t(1-t)$（$0 < t < 1$），其他为 0。
+\end{answer}
+\end{problem}
+
+\begin{problem}[一个周期的正弦和一个不从 0 开始的窗口]\label{prob:conv-sine-window}
+$f_1(t) = \sin(\pi t)$（$0 < t < 2$，正好一个周期），$f_2(t) = 1$（$1 < t < 2$），其他为 0。求 $y = f_1 * f_2$，并检查连续性和面积。
+\begin{center}
+\begin{sidebyside}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.3, xmax=2.6, ymin=-1.3, ymax=1.3, xtick={1,2}, ytick={-1,1}, xlabel={$t$}, ylabel={$f_1$}]
+\addplot[nblue, domain=0:2] {sin(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=3.4cm, xmin=-0.3, xmax=2.6, ymin=-1.3, ymax=1.3, xtick={1,2}, ytick={-1,1}, xlabel={$t$}, ylabel={$f_2$}]
+\addplot[nblue] coordinates {(-0.3,0) (1,0) (1,1) (2,1) (2,0) (2.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{sidebyside}
+\end{center}
+\begin{solution}
+固定 $f_1(\lambda) = \sin(\pi\lambda)$（支撑区间 $[0,\,2]$），翻转平的窗口 $f_2$（原区间 $[1,\,2]$），得到 $[t-2,\,t-1]$ 上高 1 的滑动窗口，被积函数直接是 $\sin(\pi\lambda)$。
+断点为 $0+1=1$、$0+2=2$、$2+1=3$、$2+2=4$，非零区间分为 $1 < t < 2$、$2 < t < 3$、$3 < t < 4$ 三段，下限 $\max(0,\,t-2)$，上限 $\min(2,\,t-1)$（蓝色阴影为正面积，红色阴影为负面积）：
+
+\begin{circuitsteps}[图解卷积：正弦周期与偏移滑动窗口]
+\stepframe[翻转窗口 $f_2(-\lambda)$]{固定 $f_1(\lambda) = \sin(\pi\lambda)$（黑），将 $[1,\,2]$ 上的窗口翻转为 $f_2(-\lambda)$（蓝），位于 $[-2,\,-1]$，右端 $t-1$ 在 $t = 1$ 时才碰上 0。}
+\begin{tikzpicture}[x=1.4cm, y=1.35cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-1.55) rectangle (3.75,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (-2,0) rectangle (-1,1.06);
+\end{scope}
+\draw[->, thin, ngray] (-2.25,0) -- (3.45,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-1.3) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.06) -- (\x,-0.06); }
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.08) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.08) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.08) {$2$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,-1) -- (0.06,-1) node[left, font=\scriptsize, inner sep=3pt] {$-1$};
+\draw[very thick, black, domain=0:2, smooth, samples=70] plot (\x, {sin(180*\x)});
+\draw[very thick, nblue] (-2,0) -- (-2,1.06) -- (-1,1.06) -- (-1,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-2,-0.08) {$-2$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-1,-0.08) {$-1$};
+\node[above, nblue, font=\small] at (-1.5,1.1) {$f_2(-\lambda)$};
+\node[above, black, font=\small] at (0.55,1.06) {$\sin(\pi\lambda)$};
+\end{tikzpicture}
+
+\stepframe[$1 < t < 2$ 进入正半周]{窗口右移越过 0（取 $t = 1.5$），重叠 $[0,\,t-1]$ 全在正半周（蓝阴影），$y(t) = \frac{1 + \cos\pi t}{\pi} > 0$。}
+\begin{tikzpicture}[x=1.4cm, y=1.35cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-1.55) rectangle (3.75,1.65);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.07,-0.08) rectangle (0.58,1.12);
+\fill[nblue!20] (0,0) -- plot[domain=0:0.5, smooth, samples=30] (\x, {sin(180*\x)}) -- (0.5,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.25,0) -- (3.45,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-1.3) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.06) -- (\x,-0.06); }
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.08) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.08) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.08) {$2$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,-1) -- (0.06,-1) node[left, font=\scriptsize, inner sep=3pt] {$-1$};
+\draw[very thick, black, domain=0:2, smooth, samples=70] plot (\x, {sin(180*\x)});
+\draw[very thick, nblue] (-0.5,0) -- (-0.5,1.06) -- (0.5,1.06) -- (0.5,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (-0.5,-0.08) {$t-2$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.5,-0.08) {$t-1$};
+\node[norange, font=\small, anchor=west] at (1.55,0.9) {$y(t) = \dfrac{1 + \cos\pi t}{\pi}$};
+\node[nblue, font=\scriptsize] at (0.32,0.35) {$+$};
+\end{tikzpicture}
+
+\stepframe[$2 < t < 3$ 跨越正负两半周]{窗口同时覆盖正负半周（取 $t = 2.5$），重叠 $[t-2,\,t-1]$ 含正（蓝）与负（红）两块面积，$y(t) = \frac{2\cos\pi t}{\pi}$。}
+\begin{tikzpicture}[x=1.4cm, y=1.35cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-1.55) rectangle (3.75,1.65);
+\begin{scope}[on background layer]
+\draw[npurple, very thick, dashed, rounded corners=6pt, fill=npurple!6] (0.43,-1.1) rectangle (1.57,1.12);
+\fill[nblue!20] (0.5,0) -- plot[domain=0.5:1.0, smooth, samples=25] (\x, {sin(180*\x)}) -- (1.0,0) -- cycle;
+\fill[nred!20] (1.0,0) -- plot[domain=1.0:1.5, smooth, samples=25] (\x, {sin(180*\x)}) -- (1.5,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.25,0) -- (3.45,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-1.3) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.06) -- (\x,-0.06); }
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.08) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.08) {$2$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,-1) -- (0.06,-1) node[left, font=\scriptsize, inner sep=3pt] {$-1$};
+\draw[very thick, black, domain=0:2, smooth, samples=70] plot (\x, {sin(180*\x)});
+\draw[very thick, nblue] (0.5,0) -- (0.5,1.06) -- (1.5,1.06) -- (1.5,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (0.5,-0.08) {$t-2$};
+\node[above, nblue, font=\scriptsize, inner sep=2pt] at (1.5,1.12) {$t-1$};
+\node[nblue, font=\scriptsize] at (0.72,0.42) {$+$};
+\node[nred, font=\scriptsize] at (1.28,-0.42) {$-$};
+\node[npurple, font=\small, anchor=west] at (1.75,0.85) {$y(t) = \dfrac{2\cos\pi t}{\pi}$};
+\node[ngray, font=\scriptsize, anchor=west] at (1.75,0.32) {$y(2.5) = 0$ (cancel)};
+\end{tikzpicture}
+
+\stepframe[$3 < t < 4$ 退出负半周]{窗口滑出右端 2（取 $t = 3.5$），重叠 $[t-2,\,2]$ 全在负半周（红阴影），上限停在 $\lambda = 2$，$y(t) = \frac{\cos\pi t - 1}{\pi} < 0$。}
+\begin{tikzpicture}[x=1.4cm, y=1.35cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-1.55) rectangle (3.75,1.65);
+\begin{scope}[on background layer]
+\draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (1.43,-1.1) rectangle (2.07,0.08);
+\fill[nred!20] (1.5,0) -- plot[domain=1.5:2.0, smooth, samples=25] (\x, {sin(180*\x)}) -- (2.0,0) -- cycle;
+\end{scope}
+\draw[->, thin, ngray] (-2.25,0) -- (3.45,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-1.3) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.06) -- (\x,-0.06); }
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.08) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.08) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.08) {$2$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,-1) -- (0.06,-1) node[left, font=\scriptsize, inner sep=3pt] {$-1$};
+\draw[very thick, black, domain=0:2, smooth, samples=70] plot (\x, {sin(180*\x)});
+\draw[very thick, nblue] (1.5,0) -- (1.5,1.06) -- (2.5,1.06) -- (2.5,0);
+\node[above, nblue, font=\scriptsize, inner sep=2pt] at (1.5,1.12) {$t-2$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (2.5,-0.08) {$t-1$};
+\node[nred, font=\scriptsize] at (1.72,-0.42) {$-$};
+\node[nred, font=\small, anchor=east] at (-0.35,0.8) {$y(t) = \dfrac{\cos\pi t - 1}{\pi}$};
+\node[ngray, font=\scriptsize, anchor=east] at (-0.35,0.28) {upper limit $= 2$ (not $4$)};
+\end{tikzpicture}
+
+\stepframe[$t > 4$ 完全离开与面积核对]{窗口左端 $t-2 > 2$（取 $t = 4.3$），不再重叠，$y(t) = 0$；正负面积抵消，总面积 $= 0 \times 1 = 0$。}
+\begin{tikzpicture}[x=1.4cm, y=1.35cm, >={Stealth[length=5pt]}]
+\useasboundingbox (-2.4,-1.55) rectangle (3.75,1.65);
+\begin{scope}[on background layer]
+\fill[nblue!10] (2.3,0) rectangle (3.3,1.06);
+\end{scope}
+\draw[->, thin, ngray] (-2.25,0) -- (3.45,0) node[right, black, font=\small] {$\lambda$};
+\draw[->, thin, ngray] (0,-1.3) -- (0,1.42);
+\foreach \x in {-2,-1,1,2,3} { \draw[thin, ngray] (\x,0.06) -- (\x,-0.06); }
+\node[below, font=\scriptsize, inner sep=2pt] at (0,-0.08) {$0$};
+\node[below, font=\scriptsize, inner sep=2pt] at (1,-0.08) {$1$};
+\node[below, font=\scriptsize, inner sep=2pt] at (2,-0.08) {$2$};
+\draw[thin, ngray] (-0.06,1) -- (0.06,1) node[left, font=\scriptsize, inner sep=3pt] {$1$};
+\draw[thin, ngray] (-0.06,-1) -- (0.06,-1) node[left, font=\scriptsize, inner sep=3pt] {$-1$};
+\draw[very thick, black, domain=0:2, smooth, samples=70] plot (\x, {sin(180*\x)});
+\draw[very thick, nblue] (2.3,0) -- (2.3,1.06) -- (3.3,1.06) -- (3.3,0);
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (2.3,-0.08) {$t-2$};
+\node[below, nblue, font=\scriptsize, inner sep=2pt] at (3.3,-0.08) {$t-1$};
+\node[ngray, font=\small, anchor=east] at (-0.35,0.75) {$y(t) = 0$};
+\node[ngreen, font=\scriptsize, anchor=east] at (-0.35,0.22) {$\int y = \int f_1 \cdot \int f_2 = 0$};
+\end{tikzpicture}
+\end{circuitsteps}
+
+利用原函数 $-\cos(\pi\lambda)/\pi$ 以及 $\cos(\pi(t-1)) = -\cos\pi t$、$\cos(\pi(t-2)) = \cos\pi t$ 化简：
+\begin{align*}
+1 < t < 2:&\quad y = \frac{1 - \cos(\pi(t-1))}{\pi} = \frac{1 + \cos\pi t}{\pi}, \\
+2 < t < 3:&\quad y = \frac{\cos(\pi(t-2)) - \cos(\pi(t-1))}{\pi} = \frac{2\cos\pi t}{\pi}, \\
+3 < t < 4:&\quad y = \frac{\cos(\pi(t-2)) - \cos 2\pi}{\pi} = \frac{\cos\pi t - 1}{\pi}.
+\end{align*}
+
+核对：四个断点处连续性依次为 $0$、$2/\pi$、$-2/\pi$、$0$ \checkmark；$f_1$ 是一整个周期，面积为 0，三段面积 $1/\pi + 0 - 1/\pi = 0$ \checkmark。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=3.8cm, xmin=-0.3, xmax=5, ymin=-0.8, ymax=0.8, xtick={1,2,3,4}, ytick={-0.637,0.637}, yticklabels={$-2/\pi$,$2/\pi$}, xlabel={$t$}, ylabel={$y(t)$}]
+\addplot[norange, very thick, domain=1:2] {(1+cos(deg(pi*x)))/pi};
+\addplot[norange, very thick, domain=2:3] {2*cos(deg(pi*x))/pi};
+\addplot[norange, very thick, domain=3:4] {(cos(deg(pi*x))-1)/pi};
+\addplot[norange, very thick] coordinates {(-0.3,0) (1,0)};
+\addplot[norange, very thick] coordinates {(4,0) (4.8,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+中间一段 $\frac{2}{\pi}\cos\pi t$ 还是同一个正弦，只是缩小到 $2/\pi = 0.64$ 倍：宽 1 的窗口把正弦“抹平”了一些。
+
+最后一段的上限是 2（$f_1$ 的右端），不是 4（$t$ 的断点）。如果写成 4，会多积 $\int_2^4 \sin(\pi\lambda)\,\dd\lambda$，这里它正好是一整个周期、等于 0，所以答案碰巧没变；换一个 $f_1$ 就会错。
+\end{solution}
+\begin{answer}
+$y = \frac{1 + \cos\pi t}{\pi}$（$1 < t < 2$），$\frac{2\cos\pi t}{\pi}$（$2 < t < 3$），$\frac{\cos\pi t - 1}{\pi}$（$3 < t < 4$），其他为 0。
+\end{answer}
+\end{problem}

@@ -1,0 +1,1539 @@
+\chapter[节点法与网孔法]{节点电压法和网孔电流法}
+\chapterlede{两种对任何电阻电路都管用的系统方法：节点法以节点电压为未知数写 KCL，网孔法以网孔电流为未知数写 KVL。两者背后只有同一条规则：站在当前节点（或网孔）上，离开自己的量一律记作正。}
+\chapterwhen{第 2 周 · 10/6 · Davis 第 4 章，受控源部分见 Davis 5.3}
+
+串并联、分压和分流只适用于能逐步合并的电路。下图是一个 \term{电桥 bridge}：五个电阻里没有任何两个串联或并联，每个中间节点都连着三条支路。节点法 (nodal analysis) 和网孔法 (mesh analysis) 不靠“看出结构”，直接按固定顺序列出 KCL、KVL 和 Ohm's law，对任何电阻电路都适用。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,4) -- (5,4);
+\draw (1.8,4) to[R, l_=$R_1$, *-*] (1.8,2) to[R, l_=$R_3$] (1.8,0);
+\draw (5,4) to[R, l=$R_2$] (5,2) to[R, l=$R_4$, *-] (5,0) -- (0,0);
+\draw (1.8,2) to[R, l=$R_5$] (5,2);
+\node[circ] at (1.8,0) {};
+\end{circuitikz}
+\caption{电桥：没有任何两个电阻串联或并联，串并联化简用不上。}\label{fig:nodal-bridge}
+\end{figure}
+
+% =====================================================================
+\section[站在节点上]{核心想法：站在节点上写 KCL}\label{sec:nodal-idea}
+
+\begin{itemize}
+\item 选一个节点作 ground（$0$ V），其余 $N - 1$ 个节点的\term{节点电压 node voltage} 为未知数。
+\item 任一电阻的支路电流由两端节点电压之差直接决定；在每个未知节点列一个 KCL，方程数正好等于未知数个数。
+\end{itemize}
+
+\begin{idea}[站在节点上]
+对节点 $k$ 列 KCL（流出电流之和为 $0$）：
+\begin{itemize}
+\item 连在 $k$ 上的电阻支路，流出电流写 $\dfrac{v_k - v_{\text{邻}}}{R}$。
+\item 连在 $k$ 上的电流源，箭头离开 $k$ 写 $+I$，指向 $k$ 写 $-I$。
+\end{itemize}
+\end{idea}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (2.5,2) to[R, l_=$R_a$, i=$ $, *-*] (0,2) node[left]{$v_a$};
+\draw (2.5,2) to[R, l=$R_b$, i=$ $, -*] (5,2) node[right]{$v_b$};
+\draw (2.5,2) to[R, l=$R_c$, i=$ $] (2.5,0) node[ground]{};
+\draw (2.5,4) to[I, l=$I_1$] (2.5,2);
+\node[above right] at (2.5,2) {$v_k$};
+\end{circuitikz}
+\caption{节点 $k$ 及其相连支路。}\label{fig:nodal-stand}
+\end{figure}
+
+对图 \ref{fig:nodal-stand} 中的节点 $k$，直接写出 KCL：
+\[ \frac{v_k - v_a}{R_a} + \frac{v_k - v_b}{R_b} + \frac{v_k}{R_c} - I_1 = 0 . \]
+
+\begin{example}[只有一个未知节点]\label{ex:nodal-one-node}
+求节点电压 $v$，以及每条支路的电流。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$20$ V, invert] (0,2.5) to[R, l=$4\ohm$] (2.5,2.5) -- (6.5,2.5);
+\draw (2.5,2.5) to[R, l=$6\ohm$, *-*] (2.5,0);
+\draw (4.5,2.5) to[R, l=$12\ohm$, *-*] (4.5,0);
+\draw (6.5,2.5) to[I, l=$3$ A] (6.5,0) -- (0,0);
+\node[above] at (2.5,2.6) {$v$};
+\draw (3.5,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+20 V 电源的 + 端在左上角，该点电压已知为 20 V，唯一的未知节点是 $v$。站在节点 $v$ 上写 KCL（3 A 电流源箭头向下离开节点，取 $+3$）：
+\[ \frac{v - 20}{4} + \frac{v}{6} + \frac{v}{12} + 3 = 0 . \]
+两边乘 12 得 $3(v - 20) + 2v + v + 36 = 0$，即 $6v = 24$，$v = 4$ V。
+
+各支路流出节点的电流：$4\ohm$ 为 $\frac{4 - 20}{4} = -4$ A（实际 4 A 从左边\emph{流进}）；$6\ohm$ 为 $\frac{4}{6} = \frac23$ A；$12\ohm$ 为 $\frac{4}{12} = \frac13$ A；电流源为 3 A。
+
+检查：流进 4 A，流出 $\frac23 + \frac13 + 3 = 4$ A。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[节点法]{节点法的步骤}\label{sec:nodal-recipe}
+
+在\emph{每个}未知节点上应用第 \ref{sec:nodal-idea} 节的规则，联立求解即可。
+
+\begin{recipe}[节点法 nodal analysis]
+\begin{enumerate}
+\item 识别所有节点（导线相连的部分算同一节点），选一个作 ground（通常选相连元件或电压源最多的底线）。
+\item 其余未知节点依次命名为 $v_1, v_2, \ldots$。
+\item 按第 \ref{sec:nodal-idea} 节规则，在每个未知节点写一个 KCL。
+\item 解线性方程组得各节点电压。
+\item 由节点电压求题目要求的电流、电压和功率，并在一个节点上验算 KCL。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两个未知节点]\label{ex:nodal-two-nodes}
+求 $v_1$、$v_2$，$2\ohm$ 里从左往右的电流，以及 12 A 电流源供出的功率。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$12$ A] (0,2.5) -- (2,2.5) to[R, l=$2\ohm$, *-*] (4.5,2.5) -- (6.5,2.5);
+\draw (2,2.5) to[R, l=$4\ohm$, -*] (2,0);
+\draw (4.5,2.5) to[R, l=$6\ohm$, -*] (4.5,0);
+\draw (6.5,2.5) to[I, l=$4$ A] (6.5,0) -- (0,0);
+\node[above] at (2,2.6) {$v_1$};
+\node[above] at (4.5,2.6) {$v_2$};
+\draw (3.25,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+底线作 ground，左上节点为 $v_1$，右上节点为 $v_2$。
+
+节点 1 的 KCL（12 A 指向节点 1，写 $-12$）：
+\[ \frac{v_1}{4} + \frac{v_1 - v_2}{2} - 12 = 0 . \]
+节点 2 的 KCL（4 A 离开节点 2，写 $+4$）：
+\[ \frac{v_2 - v_1}{2} + \frac{v_2}{6} + 4 = 0 . \]
+两式分别乘 4 和 6：
+\[ 3v_1 - 2v_2 = 48, \qquad -3v_1 + 4v_2 = -24 . \]
+相加得 $2v_2 = 24$，$v_2 = 12$ V；代回得 $v_1 = 24$ V。
+
+$2\ohm$ 中从左向右的电流为 $\frac{24 - 12}{2} = 6$ A。12 A 电流源两端电压为 $v_1 = 24$ V（上正），电流从上端流出，吸收 $24\times(-12) = -288$ W，即供出 288 W。
+
+检查节点 2：流进 6 A；流出 $\frac{12}{6} = 2$ A 和 4 A，合计 6 A。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 不要在 ground 上写方程：其电压已知为 0，对应的 KCL 与其余方程线性相关。
+\item 电流源项只看箭头，不要写成电压差除以电阻；与电流源\emph{串联}的电阻也不进入 KCL，该支路电流已由电流源固定。
+\item 换到下一个节点写方程时，记得把共用电阻的“自己减别人”反过来。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[观察法]{观察法：直接写出电导矩阵}\label{sec:nodal-inspection}
+
+\begin{itemize}
+\item 按第 \ref{sec:nodal-idea} 节直接列普通 KCL 方程适用于\textbf{所有}电路，不存在任何特例。
+\item 仅当电路只含电阻与独立电流源时，将普通 KCL 整理为 $\mathbf{G}\mathbf{v} = \mathbf{i}$ 会呈现固定的对称结构，可直接看图填矩阵（\term{观察法 inspection}）。
+\item 遇到悬空电压源或受控源时无需背诵修补规则，直接退回普通 KCL 方程从第一性原理求解即可。
+\end{itemize}
+
+\begin{example}[三节点电路：从普通 KCL 到逐项填出 $\mathbf{G}\mathbf{v} = \mathbf{i}$]\label{ex:nodal-inspection}
+对下图三节点电路（底线为 ground，2 A 电流源从节点 3 流向节点 2），先看普通 KCL 为什么自然整理成电导矩阵，再逐项填出 $\mathbf{G}\mathbf{v} = \mathbf{i}$ 并求 $v_1, v_2, v_3$。
+
+\begin{solution}
+先按普通节点法写出三个节点的 KCL（流出为正，电流源移到等号右边）：
+\[
+\begin{aligned}
+\text{节点 1：}\quad &\frac{v_1}{4} + \frac{v_1 - v_2}{6} = 8 &&\Longleftrightarrow\ \Bigl(\frac14 + \frac16\Bigr)v_1 - \frac16 v_2 = 8, \\
+\text{节点 2：}\quad &\frac{v_2 - v_1}{6} + \frac{v_2}{12} + \frac{v_2 - v_3}{2} = 2 &&\Longleftrightarrow\ -\frac16 v_1 + \Bigl(\frac16 + \frac1{12} + \frac12\Bigr)v_2 - \frac12 v_3 = 2, \\
+\text{节点 3：}\quad &\frac{v_3 - v_2}{2} + \frac{v_3}{6} = -2 &&\Longleftrightarrow\ -\frac12 v_2 + \Bigl(\frac12 + \frac16\Bigr)v_3 = -2.
+\end{aligned}
+\]
+整理系数就会发现，观察法并不是什么新规律，只是直接读出上面每项的系数。下面以节点 1 为例逐个元素演示，其余节点做法完全一样：
+
+\begin{circuitsteps}[逐个元素对照电路填出 $\mathbf{G}\mathbf{v} = \mathbf{i}$]
+\stepframe[先写节点 1 的 KCL]{写出节点 1 的普通 KCL：$\frac{v_1}{4}+\frac{v_1-v_2}{6}=8$，合并系数后立即对应第一行的三个位置。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (13.6,4.6);
+\begin{scope}[on background layer]
+  \draw[nblue!25, line width=6pt, line cap=round] (0,2.5) -- (2.2,2.5);
+  \draw[nblue!25, line width=6pt, line cap=round] (1.8,2.5) -- (1.8,2.1);
+\end{scope}
+\draw (0,0) to[I, l={$8\,\mathrm{A}$}] (0,2.5) -- (1.8,2.5) to[R, l={$6\,\Omega$}, *-*] (4.2,2.5) to[R, l={$2\,\Omega$}, -*] (6.6,2.5);
+\draw (1.8,2.5) to[R, l_={$4\,\Omega$}, -*] (1.8,0);
+\draw (4.2,2.5) to[R, l_={$12\,\Omega$}, -*] (4.2,0);
+\draw (6.6,2.5) to[R, l={$6\,\Omega$}] (6.6,0) -- (0,0);
+\draw (6.6,2.5) -- (6.6,3.8) to[I, l_={$2\,\mathrm{A}$}] (4.2,3.8) -- (4.2,2.5);
+\node[above left, nblue, font=\bfseries] at (1.8,2.5) {$v_1$};
+\node[below right] at (4.2,2.5) {$v_2$};
+\node[below right] at (6.6,2.5) {$v_3$};
+\draw (3,0) node[ground]{};
+\node[nblue, font=\small, align=left, anchor=west] at (7.4,2.85) {$\dfrac{v_1}{4} + \dfrac{v_1 - v_2}{6} = 8$};
+\node[font=\small, align=left, anchor=west] at (7.4,1.65) {$\bigl(\color{nblue}\frac14+\frac16\color{black}\bigr)v_1 \color{nred}-\frac16\color{black} v_2 + 0\,v_3 = \color{norange}8$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.4,0.55) {row 1 of $\mathbf{G}\mathbf{v}=\mathbf{i}$ = node-1 KCL};
+\end{circuitikz}
+
+\stepframe[填入 $G_{11}$]{只看接在节点 1 上的电阻（$4\ohm, 6\ohm$，蓝）：它们的电导之和就是对角元 $G_{11} = \frac14 + \frac16 = \frac{5}{12}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (13.6,4.6);
+\begin{scope}[on background layer]
+  \draw[nblue!15, fill=nblue!8, draw=nblue, dashed, thick, rounded corners=6pt] (1.05,0.35) rectangle (3.85,3.15);
+\end{scope}
+\draw (0,0) to[I, l={$8\,\mathrm{A}$}] (0,2.5) -- (1.8,2.5);
+\draw[nblue, very thick] (1.8,2.5) to[R, l={$6\,\Omega$}, *-*] (4.2,2.5);
+\draw[nblue, very thick] (1.8,2.5) to[R, l_={$4\,\Omega$}, -*] (1.8,0);
+\draw (4.2,2.5) to[R, l={$2\,\Omega$}, -*] (6.6,2.5);
+\draw (4.2,2.5) to[R, l_={$12\,\Omega$}, -*] (4.2,0);
+\draw (6.6,2.5) to[R, l={$6\,\Omega$}] (6.6,0) -- (0,0);
+\draw (6.6,2.5) -- (6.6,3.8) to[I, l_={$2\,\mathrm{A}$}] (4.2,3.8) -- (4.2,2.5);
+\node[above left, nblue, font=\bfseries] at (1.8,2.5) {$v_1$};
+\node[below right] at (4.2,2.5) {$v_2$};
+\node[below right] at (6.6,2.5) {$v_3$};
+\draw (3,0) node[ground]{};
+\node[font=\small, align=center] at (10.5,2.1) {$\begin{bmatrix} \color{nblue}\frac{5}{12} & \cdot & \cdot \\ \cdot & \cdot & \cdot \\ \cdot & \cdot & \cdot \end{bmatrix}\!\begin{bmatrix} v_1 \\ v_2 \\ v_3 \end{bmatrix} = \begin{bmatrix} \cdot \\ \cdot \\ \cdot \end{bmatrix}$};
+\node[nblue, font=\scriptsize, align=center] at (10.5,0.5) {$G_{11} = \frac{1}{4} + \frac{1}{6} = \frac{5}{12}$};
+\end{circuitikz}
+
+\stepframe[填入 $G_{12}, G_{21}$]{只看跨在节点 1、2 之间的 $6\ohm$（红）：取负电导填入 $G_{12} = G_{21} = -\frac16$；节点 1、3 无直连故 $G_{13} = G_{31} = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (13.6,4.6);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!10] (2.05,2.0) rectangle (3.95,3.25);
+\end{scope}
+\draw (0,0) to[I, l={$8\,\mathrm{A}$}] (0,2.5) -- (1.8,2.5);
+\draw[nred, very thick] (1.8,2.5) to[R, l={$6\,\Omega$}, *-*] (4.2,2.5);
+\draw (4.2,2.5) to[R, l={$2\,\Omega$}, -*] (6.6,2.5);
+\draw (1.8,2.5) to[R, l_={$4\,\Omega$}, -*] (1.8,0);
+\draw (4.2,2.5) to[R, l_={$12\,\Omega$}, -*] (4.2,0);
+\draw (6.6,2.5) to[R, l={$6\,\Omega$}] (6.6,0) -- (0,0);
+\draw (6.6,2.5) -- (6.6,3.8) to[I, l_={$2\,\mathrm{A}$}] (4.2,3.8) -- (4.2,2.5);
+\node[above left, nred, font=\bfseries] at (1.8,2.5) {$v_1$};
+\node[below right, nred, font=\bfseries] at (4.2,2.5) {$v_2$};
+\node[below right] at (6.6,2.5) {$v_3$};
+\draw (3,0) node[ground]{};
+\node[font=\small, align=center] at (10.5,2.1) {$\begin{bmatrix} \frac{5}{12} & \color{nred}-\frac16 & 0 \\ \color{nred}-\frac16 & \cdot & \cdot \\ 0 & \cdot & \cdot \end{bmatrix}\!\begin{bmatrix} v_1 \\ v_2 \\ v_3 \end{bmatrix} = \begin{bmatrix} \cdot \\ \cdot \\ \cdot \end{bmatrix}$};
+\node[nred, font=\scriptsize, align=center] at (10.5,0.5) {$G_{12} = G_{21} = -\frac{1}{6},\quad G_{13} = G_{31} = 0$};
+\end{circuitikz}
+
+\stepframe[填入 $i_1$]{只看流入节点 1 的独立电流源（$8\text{ A}$，橙）：箭指向节点 1，直接填入右端项 $i_1 = +8$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (13.6,4.6);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!10] (-1.15,0.55) rectangle (0.65,2.15);
+\end{scope}
+\draw[norange, very thick] (0,0) to[I, l={$8\,\mathrm{A}$}] (0,2.5) -- (1.8,2.5);
+\draw (1.8,2.5) to[R, l={$6\,\Omega$}, *-*] (4.2,2.5) to[R, l={$2\,\Omega$}, -*] (6.6,2.5);
+\draw (1.8,2.5) to[R, l_={$4\,\Omega$}, -*] (1.8,0);
+\draw (4.2,2.5) to[R, l_={$12\,\Omega$}, -*] (4.2,0);
+\draw (6.6,2.5) to[R, l={$6\,\Omega$}] (6.6,0) -- (0,0);
+\draw (6.6,2.5) -- (6.6,3.8) to[I, l_={$2\,\mathrm{A}$}] (4.2,3.8) -- (4.2,2.5);
+\node[above left, norange, font=\bfseries] at (1.8,2.5) {$v_1$};
+\node[below right] at (4.2,2.5) {$v_2$};
+\node[below right] at (6.6,2.5) {$v_3$};
+\draw (3,0) node[ground]{};
+\node[font=\small, align=center] at (10.5,2.1) {$\begin{bmatrix} \frac{5}{12} & -\frac16 & 0 \\ -\frac16 & \cdot & \cdot \\ 0 & \cdot & \cdot \end{bmatrix}\!\begin{bmatrix} v_1 \\ v_2 \\ v_3 \end{bmatrix} = \begin{bmatrix} \color{norange}8 \\ \cdot \\ \cdot \end{bmatrix}$};
+\node[norange, font=\scriptsize, align=center] at (10.5,0.5) {$i_1 = +8\text{ A}$ (row 1 complete)};
+\end{circuitikz}
+
+\stepframe[同理填完其余项]{对节点 2、3 照同样规则各走一遍，立即得到完整对称矩阵：与开头三行 KCL 完全一致。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (13.6,4.6);
+\draw (0,0) to[I, l={$8\,\mathrm{A}$}] (0,2.5) -- (1.8,2.5) to[R, l={$6\,\Omega$}, *-*] (4.2,2.5) to[R, l={$2\,\Omega$}, -*] (6.6,2.5);
+\draw (1.8,2.5) to[R, l_={$4\,\Omega$}, -*] (1.8,0);
+\draw (4.2,2.5) to[R, l_={$12\,\Omega$}, -*] (4.2,0);
+\draw (6.6,2.5) to[R, l={$6\,\Omega$}] (6.6,0) -- (0,0);
+\draw (6.6,2.5) -- (6.6,3.8) to[I, l_={$2\,\mathrm{A}$}] (4.2,3.8) -- (4.2,2.5);
+\node[above left, nblue, font=\bfseries] at (1.8,2.5) {$v_1$};
+\node[below right, ngreen, font=\bfseries] at (4.2,2.5) {$v_2$};
+\node[below right, npurple, font=\bfseries] at (6.6,2.5) {$v_3$};
+\draw (3,0) node[ground]{};
+\node[font=\small, align=center] at (10.5,2.1) {$\begin{bmatrix} \frac{5}{12} & -\frac16 & 0 \\ -\frac16 & \color{ngreen}\frac{3}{4} & \color{npurple}-\frac12 \\ 0 & \color{npurple}-\frac12 & \color{npurple}\frac{2}{3} \end{bmatrix}\!\begin{bmatrix} v_1 \\ v_2 \\ v_3 \end{bmatrix} = \begin{bmatrix} 8 \\ \color{ngreen}2 \\ \color{npurple}-2 \end{bmatrix}$};
+\node[ngreen, font=\scriptsize, align=center] at (10.5,0.5) {$G_{22}=\frac34,\; G_{23}=-\frac12,\; G_{33}=\frac23,\; i_2=2,\; i_3=-2$};
+\end{circuitikz}
+\end{circuitsteps}
+
+各行乘 12 去分母：
+\[ 5v_1 - 2v_2 = 96, \qquad -2v_1 + 9v_2 - 6v_3 = 24, \qquad -6v_2 + 8v_3 = -24 . \]
+由第一、三式得 $v_1 = \frac{96 + 2v_2}{5}$、$v_3 = \frac{3v_2 - 12}{4}$，代入第二式并乘 20：
+\[ -8(96 + 2v_2) + 180v_2 - 30(3v_2 - 12) = 480 , \]
+解得 $74v_2 = 888$，$v_2 = 12$ V，进而 $v_1 = 24$ V，$v_3 = 6$ V。
+
+检查节点 3：$\frac{6 - 12}{2} + \frac{6}{6} + 2 = -3 + 1 + 2 = 0$。
+\end{solution}
+\end{example}
+
+由此可总结出仅含电阻与独立电流源时的观察规律：
+\begin{itemize}
+\item 对角元 $G_{kk}$：连在节点 $k$ 上的所有电导之和（含接地电阻）。
+\item 非对角元 $G_{kj}$：$k, j$ 间直接相连的负电导之和（对称：$G_{kj} = G_{jk}$；无直连则为 $0$）。
+\item 右端 $i_k$：独立电流源流\emph{进}节点 $k$ 的净电流；若有接地已知电压源 $v_a$ 经电导 $G$ 连到节点 $k$，则 $G_{kk}$ 照加 $G$、右端 $i_k$ 加 $G v_a$。
+\end{itemize}
+
+\begin{warn}
+\begin{itemize}
+\item 非对角元漏写负号，或把未直接相连的节点填了非零值。
+\item 电压源没有电导，不能硬写进电导矩阵；遇到受控源或悬空电压源时，直接列普通 KCL。
+\item 必须在各行乘不同倍数去分母\emph{之前}检查矩阵对称性。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[电压源与 supernode]{节点法遇到电压源：消去未知源电流（supernode）}\label{sec:nodal-supernode}
+
+电压源的电流 $i_s$ 与端电压无关，无法直接写成节点电压的比值。其实根本不需要新定律，只用普通 KCL 加一次代数消元就够了：
+\begin{itemize}
+\item \textbf{一端接地（或接已知节点）}：另一端电压直接定住，不设未知数、不用写 KCL（教材常称 \term{nonessential node}）。
+\item \textbf{两端都不接地（悬空电压源 $V_s$ 连在 $a, b$ 之间）}：先写一条电压约束 $v_b - v_a = V_s$（把两个未知数减成一个）；再设流过电压源从 $a$ 到 $b$ 的未知电流为 $i_s$，照常在 $a, b$ 两点分别写普通 KCL：
+\[
+\underbrace{\sum i_{\text{其余},a} + i_s = 0}_{\text{节点 }a\text{ 的 KCL}}, \qquad \underbrace{\sum i_{\text{其余},b} - i_s = 0}_{\text{节点 }b\text{ 的 KCL}}.
+\]
+把两式直接相加，未知电流 $+i_s$ 与 $-i_s$ \textbf{自动消去}：$\sum i_{\text{其余},a} + \sum i_{\text{其余},b} = 0$。从图上看，这正好是对包住 $a, b$ 和电压源的闭合面写一条广义 KCL——教材顺口把这一对合起来的节点叫做 \term{supernode}，它只是“两节点 KCL 相加消去 $i_s$”的简称，并不是额外规则。
+\end{itemize}
+
+\begin{recipe}[节点法遇到电压源]
+\begin{enumerate}
+\item 暂时将所有电压源视为导线，合并相连的节点组（generalized node）。
+\item 选 ground：含 ground 的组内其余节点电压直接已知；不含 ground 且含电压源的组是 supernode；未接电压源的节点是普通节点（essential node）。
+\item 每个 supernode 只设一个未知电压，组内其余节点用它加减源电压表示（从 $-$ 到 $+$ 升高）。
+\item 普通节点照常写 KCL；每个 supernode 在包住整组的闭合面上写一个 KCL（流出为正，内部源电流不出现）。
+\item 求解后，若需电压源电流，回到该源某一端的\emph{单个}节点写 KCL。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一个接地的源和一个悬空的源]\label{ex:nodal-supernode}
+求 $v_a$、$v_b$，8 V 电压源里从 a 流向 b 的电流，以及 8 V 电压源吸收的功率。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$24$ V, invert] (0,3) to[R, l=$2\ohm$] (2.5,3) to[V, l=$8$ V, invert] (5,3) -- (7,3) to[I, l=$2$ A] (7,0) -- (0,0);
+\draw (2.5,3) to[R, l_=$12\ohm$, *-*] (2.5,0);
+\draw (5,3) to[R, l=$4\ohm$, *-*] (5,0);
+\draw (0,3) -- (0,4.4) to[R, l=$2\ohm$] (5,4.4) -- (5,3);
+\node[circ] at (0,3) {};
+\node[below right] at (2.5,3) {$a$};
+\node[below right] at (5,3) {$b$};
+\draw (3.75,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[supernode 节点法演示]
+\stepframe[原电路]{原电路含接地 $24\text{ V}$ 电压源与悬空 $8\text{ V}$ 电压源，底线选作 ground。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.0) rectangle (8.4,5.3);
+\draw (0,0) to[V, l={$24\,\mathrm{V}$}, invert] (0,3) to[R, l={$2\,\Omega$}] (2.5,3) to[V, l={$8\,\mathrm{V}$}, invert] (5,3) -- (7,3) to[I, l={$2\,\mathrm{A}$}] (7,0) -- (0,0);
+\draw (2.5,3) to[R, l_={$12\,\Omega$}, *-*] (2.5,0);
+\draw (5,3) to[R, l={$4\,\Omega$}, *-*] (5,0);
+\draw (0,3) -- (0,4.5) to[R, l={$2\,\Omega$}] (5,4.5) -- (5,3);
+\node[circ] at (0,3) {};
+\node[above left] at (2.45,3.02) {$a$};
+\node[below right] at (5.1,2.95) {$b$};
+\draw (3.75,0) node[ground]{};
+\end{circuitikz}
+
+\stepframe[定节点与 supernode]{$24\text{ V}$ 定住左上角（蓝点）；悬空 $8\text{ V}$ 将 $a, b$ 合成 supernode（橙框），约束 $v_b = v_a + 8$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.0) rectangle (8.4,5.3);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (2.05,2.35) rectangle (5.45,3.9);
+\end{scope}
+\draw (0,0) to[V, l={$24\,\mathrm{V}$}, invert] (0,3) to[R, l={$2\,\Omega$}] (2.5,3) to[V, l={$8\,\mathrm{V}$}, invert] (5,3) -- (7,3) to[I, l={$2\,\mathrm{A}$}] (7,0) -- (0,0);
+\draw (2.5,3) to[R, l_={$12\,\Omega$}, *-*] (2.5,0);
+\draw (5,3) to[R, l={$4\,\Omega$}, *-*] (5,0);
+\draw (0,3) -- (0,4.5) to[R, l={$2\,\Omega$}] (5,4.5) -- (5,3);
+\fill[nblue] (0,3) circle (2.6pt);
+\node[nblue, above left, font=\small] at (-0.05,3.05) {$24\,\mathrm{V}$};
+\node[above left] at (2.45,3.02) {$a$};
+\node[below right] at (5.1,2.95) {$b$};
+\node[norange, font=\small] at (3.75,1.95) {$v_b = v_a + 8$};
+\draw (3.75,0) node[ground]{};
+\end{circuitikz}
+
+\stepframe[supernode KCL]{数出穿过边界的 5 条流出电流（蓝箭），列一个 KCL 解得 $v_a = 12\text{ V}$、$v_b = 20\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.0) rectangle (8.4,5.3);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (2.05,2.35) rectangle (5.45,3.9);
+\end{scope}
+\draw (0,0) to[V, l={$24\,\mathrm{V}$}, invert] (0,3) to[R, l={$2\,\Omega$}] (2.5,3) to[V, l={$8\,\mathrm{V}$}, invert] (5,3) -- (7,3) to[I, l={$2\,\mathrm{A}$}] (7,0) -- (0,0);
+\draw (2.5,3) to[R, l_={$12\,\Omega$}, *-*] (2.5,0);
+\draw (5,3) to[R, l={$4\,\Omega$}, *-*] (5,0);
+\draw (0,3) -- (0,4.5) to[R, l={$2\,\Omega$}] (5,4.5) -- (5,3);
+\fill[nblue] (0,3) circle (2.6pt);
+\node[nblue, above left, font=\small] at (-0.05,3.05) {$24\,\mathrm{V}$};
+\node[above left] at (2.45,3.02) {$a$};
+\node[below right] at (5.1,2.95) {$b$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.25,2.72) -- (1.45,2.72);
+\node[nblue, below, font=\scriptsize] at (1.45,2.67) {$\frac{v_a-24}{2}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.8,2.5) -- (2.8,1.7);
+\node[nblue, right, font=\scriptsize] at (2.85,2.05) {$\frac{v_a}{12}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (5.3,3.7) -- (5.3,4.45);
+\node[nblue, right, font=\scriptsize] at (5.35,4.15) {$\frac{v_b-24}{2}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (4.7,2.5) -- (4.7,1.7);
+\node[nblue, left, font=\scriptsize] at (4.65,2.05) {$\frac{v_b}{4}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (5.3,3.25) -- (6.2,3.25);
+\node[nblue, above, font=\scriptsize] at (5.95,3.3) {$2\,\mathrm{A}$};
+\draw (3.75,0) node[ground]{};
+\end{circuitikz}
+
+\stepframe[单节点求内部电流]{将边界缩回节点 $a$ 单独写 KCL，读出流进 $8\text{ V}$ 源的内部电流 $i_s = 5\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-1.0) rectangle (8.4,5.3);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.05,2.5) rectangle (2.95,3.55);
+\end{scope}
+\draw (0,0) to[V, l={$24\,\mathrm{V}$}, invert] (0,3) to[R, l={$2\,\Omega$}] (2.5,3) to[V, l={$8\,\mathrm{V}$}, invert] (5,3) -- (7,3) to[I, l={$2\,\mathrm{A}$}] (7,0) -- (0,0);
+\draw (2.5,3) to[R, l_={$12\,\Omega$}, *-*] (2.5,0);
+\draw (5,3) to[R, l={$4\,\Omega$}, *-*] (5,0);
+\draw (0,3) -- (0,4.5) to[R, l={$2\,\Omega$}] (5,4.5) -- (5,3);
+\fill[nblue] (0,3) circle (2.6pt);
+\node[nblue, above left, font=\small] at (-0.05,3.05) {$24\,\mathrm{V}$};
+\node[nblue, above, font=\scriptsize] at (2.5,3.58) {$12\,\mathrm{V}$};
+\node[nblue, above right, font=\scriptsize] at (5.05,3.05) {$20\,\mathrm{V}$};
+\node[above left] at (2.45,3.02) {$a$};
+\node[below right] at (5.1,2.95) {$b$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (1.35,2.72) -- (2.15,2.72);
+\node[nblue, below, font=\scriptsize] at (1.65,2.67) {$6\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.8,2.38) -- (2.8,1.55);
+\node[nblue, right, font=\scriptsize] at (2.85,1.82) {$1\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, ngreen, very thick] (2.85,2.68) -- (3.7,2.68);
+\node[ngreen, below, font=\small] at (3.85,2.6) {$i_s = 5\,\mathrm{A}$};
+\draw (3.75,0) node[ground]{};
+\end{circuitikz}
+\end{circuitsteps}
+
+底线作 ground。24 V 电压源将左上节点固定在 24 V；悬空的 8 V 电压源把 $a$、$b$ 合成一个 supernode，其 + 端在 $b$，故 $v_b = v_a + 8$。
+
+对整个 supernode 写 KCL，五条穿出闭合面的电流依次为左 $2\ohm$、$12\ohm$、上 $2\ohm$、$4\ohm$ 和 2 A 电流源：
+\[ \frac{v_a - 24}{2} + \frac{v_a}{12} + \frac{(v_a + 8) - 24}{2} + \frac{v_a + 8}{4} + 2 = 0 . \]
+两边乘 12：$6v_a - 144 + v_a + 6v_a - 96 + 3v_a + 24 + 24 = 0$，即 $16v_a = 192$，解得 $v_a = 12$ V，$v_b = 20$ V。
+
+求 8 V 源中从 $a$ 流向 $b$ 的电流 $i_s$：回到单个节点 $a$ 写 KCL，
+\[ \frac{12 - 24}{2} + \frac{12}{12} + i_s = 0 \ \Rightarrow\ i_s = 6 - 1 = 5\ \text{A}. \]
+5 A 从 8 V 源的 $-$ 端（$a$）流进、$+$ 端（$b$）流出，故其吸收 $8\times(-5) = -40$ W（供出 40 W）。
+
+检查节点 $b$：从 8 V 源流进 5 A；流出 $\frac{20}{4} = 5$ A、$\frac{20 - 24}{2} = -2$ A 和 2 A，合计 5 A。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 约束方程符号：+ 端比 $-$ 端高，写完代值核对（如 $v_b - v_a = 8$，$b$ 为 + 端）。
+\item supernode 的 KCL 要数全组内\emph{每个}节点连出去的支路，避免漏掉 + 端节点的支路。
+\item 两端都在同一 supernode 内的电阻（与电压源并联）不穿过闭合面，无需写进 supernode KCL。
+\item 题目要求电压源电流时，必须回到单个节点再写一次 KCL。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[网孔法]{网孔法：站在网孔里写 KVL}\label{sec:nodal-mesh}
+
+网孔法是节点法的对偶：未知数换成电流，KCL 换成 KVL。
+
+\subsection{网孔电流}
+
+把电路画成无导线交叉的 \term{平面电路 planar circuit}，每个最小“窗口”是一个 \term{网孔 mesh}。给每个网孔指定一个顺时针转圈的 \term{网孔电流 mesh current}。外边支路的电流等于该网孔电流；两网孔共用支路的电流则是两网孔电流之差。每个网孔电流在任何节点流进即流出，KCL 自动满足，只需在每个网孔写 KVL。
+
+\subsection{站在网孔里}
+
+\begin{idea}[站在网孔里]
+写网孔 $k$ 的 KVL 时，沿自己的网孔电流 $i_k$ 绕一圈，电压降之和为 0：外边电阻写 $R i_k$，共用电阻写 $R(i_k - i_{\text{邻}})$（“自己减别人”）；电压源先遇 $+$ 端写 $+V$，先遇 $-$ 端写 $-V$。
+\end{idea}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.5) to[R, l=$R_1$] (3,2.5) to[R, l=$R_3$] (6,2.5) to[R, l=$R_4$] (6,0) -- (0,0);
+\draw (3,2.5) to[R, l=$R_2$, *-*] (3,0);
+\draw[-{Stealth[length=5pt]}, nblue, thick] (1.5,1.25) ++(150:0.45) arc[start angle=150, end angle=-150, radius=0.45];
+\node[nblue] at (1.5,1.25) {$i_1$};
+\draw[-{Stealth[length=5pt]}, nred, thick] (4.5,1.25) ++(150:0.45) arc[start angle=150, end angle=-150, radius=0.45];
+\node[nred] at (4.5,1.25) {$i_2$};
+\end{circuitikz}
+\caption{顺时针网孔电流 $i_1$、$i_2$，共用支路 $R_2$ 向下电流为 $i_1 - i_2$。网孔 1：$-v_s + R_1 i_1 + R_2(i_1 - i_2) = 0$；网孔 2：$R_2(i_2 - i_1) + R_3 i_2 + R_4 i_2 = 0$。}\label{fig:nodal-mesh-def}
+\end{figure}
+
+\begin{recipe}[网孔法 mesh analysis]
+\begin{enumerate}
+\item 确认电路为平面电路，在每个窗口设顺时针网孔电流 $i_1, i_2, \ldots$。
+\item 站在每个网孔内沿 $i_k$ 走一圈写 KVL。
+\item 解方程组得各网孔电流。
+\item 外边支路电流直接取网孔电流，共用支路取两网孔电流之差，再求电压与功率。
+\end{enumerate}
+\end{recipe}
+
+电路只含电阻和独立电压源时，网孔方程可用观察法直接写成对称矩阵 $Z\mathbf{i} = \mathbf{v}$：对角元 $Z_{kk}$ 为网孔 $k$ 一圈电阻之和，非对角元 $Z_{kj}$ 为网孔 $k$、$j$ 共用电阻之和的负数，右端 $v_k$ 为沿 $i_k$ 方向电压源的\emph{升压}之和（先遇 $-$ 端取 $+V$）。图 \ref{fig:nodal-mesh-def} 对应
+\begin{equation*} Z = \begin{bmatrix} R_1 + R_2 & -R_2 \\ -R_2 & R_2 + R_3 + R_4 \end{bmatrix}, \qquad \mathbf{v} = \begin{bmatrix} v_s \\ 0 \end{bmatrix} . \end{equation*}
+
+\begin{example}[两个网孔]\label{ex:nodal-mesh-two}
+用网孔法求两个网孔电流、中间 $6\ohm$ 里向下的电流，以及 6 V 电压源吸收的功率。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$18$ V, invert] (0,2.5) to[R, l=$2\ohm$] (3,2.5) to[R, l=$2\ohm$] (6,2.5) to[V, l=$6$ V] (6,0) to[R, l=$4\ohm$] (3,0) -- (0,0);
+\draw (3,2.5) to[R, l=$6\ohm$, *-*] (3,0);
+\draw[-{Stealth[length=5pt]}, nblue, thick] (1.5,1.25) ++(150:0.4) arc[start angle=150, end angle=-150, radius=0.4];
+\node[nblue] at (1.5,1.25) {$i_1$};
+\draw[-{Stealth[length=5pt]}, nred, thick] (4.6,1.25) ++(150:0.4) arc[start angle=150, end angle=-150, radius=0.4];
+\node[nred] at (4.6,1.25) {$i_2$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+沿网孔 1 顺时针写 KVL：
+\[ -18 + 2i_1 + 6(i_1 - i_2) = 0 . \]
+沿网孔 2 顺时针写 KVL（向下过 6 V 先遇 $+$ 端，写 $+6$）：
+\[ 6(i_2 - i_1) + 2i_2 + 6 + 4i_2 = 0 . \]
+整理得 $8i_1 - 6i_2 = 18$ 与 $-6i_1 + 12i_2 = -6$。由第二式 $i_1 = 2i_2 + 1$ 代入第一式，得 $10i_2 = 10$，即 $i_2 = 1$ A，$i_1 = 3$ A。
+
+观察法核对：
+\begin{equation*} \begin{bmatrix} 8 & -6 \\ -6 & 12 \end{bmatrix} \begin{bmatrix} i_1 \\ i_2 \end{bmatrix} = \begin{bmatrix} 18 \\ -6 \end{bmatrix} , \end{equation*}
+与上面一致。
+
+中间 $6\ohm$ 向下电流为 $i_1 - i_2 = 2$ A（两端 12 V）。6 V 电源中电流 $i_2 = 1$ A 向下从 $+$ 端流进，吸收 $6\times 1 = 6$ W（正在被充电）。
+\end{solution}
+\end{example}
+
+\begin{example}[三个网孔，用观察法]\label{ex:nodal-mesh-three}
+用观察法写出网孔方程，求三个顺时针网孔电流，以及 $4\ohm$ 里向下的电流。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$24$ V, invert] (0,2.5) to[R, l=$2\ohm$] (2.6,2.5) to[R, l=$1\ohm$] (5.2,2.5) to[R, l=$1\ohm$] (7.8,2.5) to[V, l=$6$ V] (7.8,0) -- (0,0);
+\draw (2.6,2.5) to[R, l=$6\ohm$, *-*] (2.6,0);
+\draw (5.2,2.5) to[R, l=$4\ohm$, *-*] (5.2,0);
+\node[nblue] at (1.3,1.25) {$i_1$};
+\node[nblue] at (4.1,1.25) {$i_2$};
+\node[nblue] at (6.6,1.25) {$i_3$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+三个窗口设顺时针电流 $i_1$、$i_2$、$i_3$。对角元：$Z_{11} = 2 + 6 = 8$，$Z_{22} = 6 + 1 + 4 = 11$，$Z_{33} = 4 + 1 = 5$；非对角元：$Z_{12} = -6$，$Z_{23} = -4$，$Z_{13} = 0$；右端升压：网孔 1 为 $+24$，网孔 2 为 0，网孔 3 向下过 6 V 为降压故 $-6$：
+\begin{equation*}
+\begin{bmatrix} 8 & -6 & 0 \\ -6 & 11 & -4 \\ 0 & -4 & 5 \end{bmatrix}
+\begin{bmatrix} i_1 \\ i_2 \\ i_3 \end{bmatrix}
+= \begin{bmatrix} 24 \\ 0 \\ -6 \end{bmatrix}
+\end{equation*}
+由第一、三行得 $i_1 = \frac{12 + 3i_2}{4}$、$i_3 = \frac{4i_2 - 6}{5}$，代入第二行并乘 20：
+\[ -30(12 + 3i_2) + 220 i_2 - 16(4i_2 - 6) = 0 , \]
+即 $66 i_2 = 264$，$i_2 = 4$ A，进而 $i_1 = 6$ A，$i_3 = 2$ A。
+
+$4\ohm$ 向下电流为 $i_2 - i_3 = 2$ A。检查网孔 3：$4(i_3 - i_2) + 1\cdot i_3 + 6 = -8 + 2 + 6 = 0$。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[电流源与 supermesh]{网孔法遇到电流源：消去未知源电压（supermesh）}\label{sec:nodal-supermesh}
+
+电流源两端电压 $v_s$ 任意，无法直接写成电阻压降，本质同样是普通 KVL 加一次代数消元，没有任何新规则：
+\begin{itemize}
+\item \textbf{电流源在单个网孔外边}：该网孔电流直接由源电流定住（与顺时针同向取 $+I_s$，反向取 $-I_s$），不写 KVL（教材常称 \term{nonessential mesh}）。
+\item \textbf{电流源在两网孔共用支路}：两网孔电流之差由源电流定住（例如 $i_2 - i_1 = I_s$）。设电流源两端未知电压为 $v_s$，对两网孔照常各写一条普通 KVL：
+\[
+\underbrace{\sum v_{\text{其余},1} + v_s = 0}_{\text{网孔 1 的 KVL}}, \qquad \underbrace{\sum v_{\text{其余},2} - v_s = 0}_{\text{网孔 2 的 KVL}}.
+\]
+两式相加，$+v_s$ 与 $-v_s$ \textbf{自动消去}：$\sum v_{\text{其余},1} + \sum v_{\text{其余},2} = 0$。从图上看，这正好是绕开电流源、沿合并大外圈写的一条普通 KVL——教材把它顺口叫做 \term{supermesh}，它只是“两网孔 KVL 相加消去 $v_s$”的简称（并不存在“supermesh 电流”，未知数仍是原来的各个网孔电流）。
+\end{itemize}
+
+\begin{recipe}[网孔法遇到电流源]
+\begin{enumerate}
+\item 关掉所有独立源（电流源断开、电压源短路）给窗口分类：消失的是 nonessential mesh，合并成一体的是 supermesh，不变的是 \term{essential mesh}。
+\item 设顺时针网孔电流。消失窗口的网孔电流直接由外边电流源定住。
+\item 每个 supermesh 写约束方程：共用支路上“与箭头同向的网孔电流减去反向的”等于源电流。
+\item 每个 essential mesh 照常写 KVL；每个 supermesh 沿合并后的外圈写一个 KVL（绕开电流源）。
+\item 求解后，若需电流源两端电压，设其为未知数，在它所在的单个网孔内写 KVL。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[两种电流源都有]\label{ex:nodal-supermesh}
+(a) 关掉电源，给三个窗口分类。(b) 求三个顺时针网孔电流。(c) 求 1 A 电流源两端的电压 $v$（+ 在上）。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$4$ A] (0,2.5) to[R, l=$3\ohm$] (2.6,2.5) to[R, l=$2\ohm$] (5.4,2.5) to[R, l=$4\ohm$] (8.2,2.5) to[V, l=$16$ V, invert] (8.2,0) to[R, l=$4\ohm$] (5.4,0) -- (0,0);
+\draw (2.6,2.5) to[R, l=$6\ohm$, *-*] (2.6,0);
+\draw (5.4,0) to[I, l_=$1$ A, v^<=$v$, *-*] (5.4,2.5);
+\node[nblue] at (1.3,1.25) {$i_1$};
+\node[nblue] at (4.0,1.25) {$i_2$};
+\node[nblue] at (7.1,1.25) {$i_3$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[supermesh 网孔法演示]
+\stepframe[原电路]{原电路含外边 $4\text{ A}$ 源与共用支路 $1\text{ A}$ 源，设顺时针网孔电流 $i_1, i_2, i_3$。}
+\begin{circuitikz}
+\useasboundingbox (-1.0,-1.0) rectangle (9.5,3.5);
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,2.5) to[R, l={$3\,\Omega$}] (2.6,2.5) to[R, l={$2\,\Omega$}] (5.4,2.5) to[R, l={$4\,\Omega$}] (8.2,2.5) to[V, l={$16\,\mathrm{V}$}, invert] (8.2,0) to[R, l={$4\,\Omega$}] (5.4,0) -- (0,0);
+\draw (2.6,2.5) to[R, l={$6\,\Omega$}, *-*] (2.6,0);
+\draw (5.4,0) to[I, l_={$1\,\mathrm{A}$}, v^<=$v$, *-*] (5.4,2.5);
+\node[nblue] at (1.3,1.25) {$i_1$};
+\node[nblue] at (4.0,1.25) {$i_2$};
+\node[nblue] at (7.1,1.25) {$i_3$};
+\end{circuitikz}
+
+\stepframe[关源分类]{断开 $4\text{ A}$、$1\text{ A}$ 并短路 $16\text{ V}$：网孔 1 消失（nonessential），网孔 2、3 合并成 supermesh。}
+\begin{circuitikz}
+\useasboundingbox (-1.0,-1.0) rectangle (9.5,3.5);
+\begin{scope}[on background layer]
+\draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!5] (3.35,0.22) rectangle (8.0,2.28);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.8,0.45) rectangle (6.0,2.05);
+\end{scope}
+\draw (0,0) to[short, -o] (0,0.65); \draw (0,1.85) to[short, o-] (0,2.5);
+\draw (0,2.5) to[R, l={$3\,\Omega$}] (2.6,2.5) to[R, l={$2\,\Omega$}] (5.4,2.5) to[R, l={$4\,\Omega$}] (8.2,2.5);
+\draw[nblue, thick] (8.2,2.5) -- (8.2,0);
+\draw (8.2,0) to[R, l={$4\,\Omega$}] (5.4,0) -- (0,0);
+\draw (2.6,2.5) to[R, l={$6\,\Omega$}, *-*] (2.6,0);
+\draw (5.4,0) to[short, *-o] (5.4,0.65); \draw (5.4,1.85) to[short, o-*] (5.4,2.5);
+\node[ngray, font=\small] at (-0.45,1.25) {open};
+\node[norange, font=\small] at (5.4,1.25) {open};
+\node[nblue, right, font=\small] at (8.3,1.25) {short};
+\node[nblue, font=\small] at (6.95,0.55) {supermesh};
+\end{circuitikz}
+
+\stepframe[外圈 supermesh KVL]{恢复电源：定住 $i_1 = 4\text{ A}$，约束 $i_3 - i_2 = 1$，沿蓝色外圈写 KVL 得 $i_2 = 2\text{ A}$、$i_3 = 3\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.0,-1.0) rectangle (9.5,3.5);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.85,0.4) rectangle (6.25,2.1);
+\end{scope}
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,2.5) to[R, l={$3\,\Omega$}] (2.6,2.5) to[R, l={$2\,\Omega$}] (5.4,2.5) to[R, l={$4\,\Omega$}] (8.2,2.5) to[V, l={$16\,\mathrm{V}$}, invert] (8.2,0) to[R, l={$4\,\Omega$}] (5.4,0) -- (0,0);
+\draw (2.6,2.5) to[R, l={$6\,\Omega$}, *-*] (2.6,0);
+\draw (5.4,0) to[I, l_={$1\,\mathrm{A}$}, *-*] (5.4,2.5);
+\node[ngray, font=\small] at (1.3,1.25) {$i_1 = 4\,\mathrm{A}$};
+\draw[nblue, very thick, rounded corners=5pt] (3.4,0.22) rectangle (7.85,2.28);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (3.4,1.1) -- (3.4,1.5);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (4.2,2.28) -- (4.6,2.28);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (7.85,1.4) -- (7.85,1.0);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (7.0,0.22) -- (6.6,0.22);
+\node[norange, font=\small] at (5.4,-0.55) {$i_3 - i_2 = 1$};
+\end{circuitikz}
+
+\stepframe[网孔 3 求 $v$]{回到单独的网孔 3（绿框）写 KVL，求得 $1\text{ A}$ 源两端电压 $v = 8\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.0,-1.0) rectangle (9.5,3.5);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (5.15,0.18) rectangle (7.95,2.32);
+\end{scope}
+\draw (0,0) to[I, l={$4\,\mathrm{A}$}] (0,2.5) to[R, l={$3\,\Omega$}] (2.6,2.5) to[R, l={$2\,\Omega$}] (5.4,2.5) to[R, l={$4\,\Omega$}] (8.2,2.5) to[V, l={$16\,\mathrm{V}$}, invert] (8.2,0) to[R, l={$4\,\Omega$}] (5.4,0) -- (0,0);
+\draw (2.6,2.5) to[R, l={$6\,\Omega$}, *-*] (2.6,0);
+\draw (5.4,0) to[I, l_={$1\,\mathrm{A}$}, v^<=$v$, *-*] (5.4,2.5);
+\draw[-{Stealth[length=5pt]}, ngreen, very thick] (6.9,1.25) ++(150:0.45) arc[start angle=150, end angle=-150, radius=0.45];
+\node[ngreen, font=\small] at (6.9,1.25) {$i_3$};
+\node[ngreen, font=\small] at (6.8,0.48) {$v = 8\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 4 A 断开使网孔 1 消失（nonessential）；1 A 断开使网孔 2、3 合并为 supermesh；16 V 短路。
+
+(b) 4 A 在网孔 1 左边向上，与顺时针同向，故 $i_1 = 4$ A。1 A 在共用支路向上，该处 $i_3$ 向上、$i_2$ 向下，约束为 $i_3 - i_2 = 1$（$i_3 = i_2 + 1$）。
+
+沿 supermesh 外圈顺时针写 KVL（从 $6\ohm$ 下端出发，16 V 的 + 在下先遇 $-$ 端）：
+\[ 6(i_2 - 4) + 2i_2 + 4i_3 - 16 + 4i_3 = 0 . \]
+代入 $i_3 = i_2 + 1$ 得 $16i_2 = 32$，故 $i_1 = 4$ A，$i_2 = 2$ A，$i_3 = 3$ A。（与 4 A 串联的 $3\ohm$ 不进入 KVL。）
+
+(c) 站在网孔 3 内沿 $i_3$ 写 KVL（向上过 1 A 源先遇 $-$ 端，写 $-v$）：
+\[ -v + 4(3) - 16 + 4(3) = 0 \ \Rightarrow\ v = 8\ \text{V}. \]
+用网孔 2 检查：$6(i_2 - i_1) + 2i_2 + v = -12 + 4 + 8 = 0$。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 关源时\hot{电流源断开、电压源短路}，切勿弄反。
+\item 约束方程符号：先看共用支路上哪个网孔电流与箭头同向，用它减另一个。
+\item supermesh 的 KVL 绕开电流源，但外圈上其余每个元件都必须写全。
+\item 与电流源串联的电阻不进入任何 KVL，只影响该电流源的端电压。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[受控源]{受控源：两种方法都一样}\label{sec:nodal-dependent}
+
+受控源的元件特性与同类独立源相同：受控电流源在节点法里直接进 KCL、在网孔法里定住网孔电流或构成 supermesh；受控电压源在节点法里定住节点或构成 supernode、在网孔法里直接进 KVL。唯一多出的一步，是把控制量用未知数表示。
+
+\begin{recipe}[含受控源的节点法或网孔法]
+\begin{enumerate}
+\item 先把受控源当作同类独立源，暂用符号（如 $i_c$、$v_c$）表示。
+\item 照常列节点方程或网孔方程。
+\item 按控制量自身的参考方向，把它写成未知数的表达式。
+\item 代回方程，把含未知数的项移到左边并求解。
+\end{enumerate}
+\end{recipe}
+
+移项后系数矩阵一般\emph{不再对称}，因此含受控源时不能用矩阵对称来验算。
+
+\begin{example}[节点法：CCCS（Davis 例 5.7）]\label{ex:nodal-dep-cccs}
+用节点法求 $i$。CCCS 的值是 $2i_a$，箭头从节点 1 指向节点 2；$i_a$ 是 $4\ohm$ 里向下的电流。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2) to[R, l_=$4\ohm$, i>^=$i_a$] (0,0) -- (6.6,0);
+\draw (3.2,0) to[I, l=$15$ A, -*] (3.2,2);
+\draw (0,2) -- (3.2,2) to[cI, l=$2i_a$] (6.6,2);
+\draw (6.6,0) to[R, l=$8\ohm$, i>_=$i$, -*] (6.6,2);
+\draw (0,2) -- (0,3.4) to[R, l=$6\ohm$] (6.6,3.4) -- (6.6,2);
+\node[circ] at (0,2) {};
+\node[above right] at (0,2) {$v_1$};
+\node[above left] at (6.6,2) {$v_2$};
+\draw (4.9,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+底线作 ground，左中节点为 $v_1$，右节点为 $v_2$。先将 CCCS 记为从节点 1 流向节点 2 的 $i_c$，写两节点 KCL：
+\begin{equation*} \begin{bmatrix} \frac14 + \frac16 & -\frac16 \\ -\frac16 & \frac18 + \frac16 \end{bmatrix} \begin{bmatrix} v_1 \\ v_2 \end{bmatrix} = \begin{bmatrix} 15 - i_c \\ i_c \end{bmatrix} . \end{equation*}
+控制量 $i_a = \frac{v_1}{4}$，故 $i_c = 2i_a = \frac{v_1}{2}$。移到左边只改动第一列，矩阵不再对称：
+\begin{equation*} \begin{bmatrix} \frac14 + \frac16 + \frac12 & -\frac16 \\ -\frac16 - \frac12 & \frac18 + \frac16 \end{bmatrix} \begin{bmatrix} v_1 \\ v_2 \end{bmatrix} = \begin{bmatrix} 15 \\ 0 \end{bmatrix} . \end{equation*}
+两行分别乘 12 和 24 得 $11v_1 - 2v_2 = 180$ 与 $-16v_1 + 7v_2 = 0$。由第二式 $v_2 = \frac{16}{7}v_1$，代入得 $v_1 = 28$ V，$v_2 = 64$ V。
+
+$i$ 在 $8\ohm$ 中向上（地到节点 2），故 $i = \frac{0 - 64}{8} = -8$ A。检查节点 2：$\frac{64}{8} + \frac{64 - 28}{6} - \frac{28}{2} = 8 + 6 - 14 = 0$。
+\end{solution}
+\end{example}
+
+\begin{example}[网孔法：CCVS]\label{ex:nodal-dep-ccvs}
+右边的 CCVS 的值是 $3i_x$（+ 在上），$i_x$ 是中间 $6\ohm$ 里向下的电流。用网孔法求两个网孔电流和 $i_x$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$20$ V, invert] (0,2.5) to[R, l=$2\ohm$] (3,2.5) to[R, l=$3\ohm$] (6,2.5) to[cV, l=$3i_x$] (6,0) -- (0,0);
+\draw (3,2.5) to[R, l_=$6\ohm$, i>^=$i_x$, *-*] (3,0);
+\draw[-{Stealth[length=5pt]}, nblue, thick] (1.4,1.25) ++(150:0.4) arc[start angle=150, end angle=-150, radius=0.4];
+\node[nblue] at (1.4,1.25) {$i_1$};
+\draw[-{Stealth[length=5pt]}, nred, thick] (4.6,1.25) ++(150:0.4) arc[start angle=150, end angle=-150, radius=0.4];
+\node[nred] at (4.6,1.25) {$i_2$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+先将 CCVS 记为上正的 $v_c$，写两个网孔的 KVL：
+\[ -20 + 2i_1 + 6(i_1 - i_2) = 0, \qquad 6(i_2 - i_1) + 3i_2 + v_c = 0 . \]
+控制量 $i_x = i_1 - i_2$，故 $v_c = 3(i_1 - i_2)$。代入整理成矩阵（不再对称）：
+\begin{equation*} \begin{bmatrix} 8 & -6 \\ -3 & 6 \end{bmatrix} \begin{bmatrix} i_1 \\ i_2 \end{bmatrix} = \begin{bmatrix} 20 \\ 0 \end{bmatrix} . \end{equation*}
+由第二行 $i_1 = 2i_2$，代入第一行得 $10i_2 = 20$，解得 $i_2 = 2$ A，$i_1 = 4$ A，$i_x = 2$ A。
+
+检查：CCVS 电压 $3\times 2 = 6$ V，网孔 2 的 KVL 为 $6(2 - 4) + 3\times 2 + 6 = 0$。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 控制量方向以图上自身标注为准，例题 \ref{ex:nodal-dep-ccvs} 中 $i_x$ 向下故 $i_x = i_1 - i_2$。
+\item 不要把 CCVS 随手当成电阻：$v = r i$ 仅当 $i$ 就是流过该 CCVS 本身的电流时才等效为电阻。例题 \ref{ex:nodal-dep-ccvs} 的 CCVS 流过 $i_2$，电压却由 $i_1 - i_2$ 控制，不是电阻。
+\item 每个受控源都必须配一个控制量约束方程。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[练习]{本章练习}\label{sec:nodal-practice}
+
+节点法与网孔法的取舍在做题中自然形成直觉；一般原则只有一条：选未知数更少的方法（节点法约 $N - 1 - N_V$ 个，网孔法约 $M - N_I$ 个；非平面电路用节点法）。直接动手练题即可。
+
+\begin{problem}[Davis 4.2-9：电桥]\label{prob:nodal-davis-4-2-9}
+这就是本章开头那种电桥（原书把两条对角支路画成交叉的样子，连接关系和下图相同）。(a) 设 $R = 2\kohm$，用节点法求 $v$。(b) $R$ 取多少时 $v = 0$？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$36$ V, invert] (0,4) -- (5,4);
+\draw (1.8,4) to[R, l_=$R$, *-*] (1.8,2) to[R, l_=$8\kohm$] (1.8,0);
+\draw (5,4) to[R, l=$4\kohm$] (5,2) to[R, l=$4\kohm$, *-] (5,0) -- (0,0);
+\draw (1.8,2) to[R, l=$4\kohm$, v_=$v$, -*] (5,2);
+\node[circ] at (1.8,0) {};
+\node[above right] at (1.8,2) {$a$};
+\node[above left] at (5,2) {$b$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[电桥节点法分析与平衡条件]
+\stepframe[节点上色]{底线 $G$ 接地（$0\text{ V}$），顶线 $T$ 固定为 $36\text{ V}$，未知节点为 $a$（橙）和 $b$（紫）；五个电阻无串并联对，适合节点法。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (11.8,4.9);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,3.6) -- (0,4.0) -- (5.2,4.0) -- (5.2,3.6);
+  \draw[nblue!30, line width=6pt, line cap=round] (2.0,4.0) -- (2.0,3.6);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] (0,0.4) -- (0,0) -- (5.2,0) -- (5.2,0.4);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2.0,0) -- (2.0,0.4);
+  \draw[norange!30, line width=6pt, line cap=round] (2.0,1.65) -- (2.0,2.35);
+  \draw[norange!30, line width=6pt, line cap=round] (2.0,2.0) -- (2.4,2.0);
+  \draw[npurple!30, line width=6pt, line cap=round] (5.2,1.65) -- (5.2,2.35);
+  \draw[npurple!30, line width=6pt, line cap=round] (4.8,2.0) -- (5.2,2.0);
+\end{scope}
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,4.0) -- (5.2,4.0);
+\draw (2.0,4.0) to[R, l_={$R$}, *-*] (2.0,2.0) to[R, l_={$8\,\mathrm{k}\Omega$}] (2.0,0);
+\draw (5.2,4.0) to[R, l={$4\,\mathrm{k}\Omega$}] (5.2,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, *-] (5.2,0) -- (0,0);
+\draw (2.0,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, v_={$v$}, -*] (5.2,2.0);
+\node[circ] at (2.0,0) {};
+\draw (3.6,0) node[ground]{};
+\node[nblue, font=\small\bfseries, above] at (3.6,4.1) {$T\ (36\,\mathrm{V})$};
+\node[ngreen, font=\small\bfseries, below] at (1.0,-0.15) {$G\ (0\,\mathrm{V})$};
+\node[norange, font=\small\bfseries, above right] at (2.05,2.05) {$a\ (v_a)$};
+\node[npurple, font=\small\bfseries, above left] at (5.15,2.05) {$b\ (v_b)$};
+\node[font=\small, align=left, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.25,2.0) {%
+  \textbf{Bridge topology}\\[4pt]
+  No series/parallel pairs\\[3pt]
+  Units: $\mathrm{k}\Omega,\ \mathrm{mA},\ \mathrm{V},\ \mathrm{mS}$\\[4pt]
+  Unknowns: ${\color{norange}v_a},\ {\color{npurple}v_b}$
+};
+\end{circuitikz}
+
+\stepframe[(a) $R=2\kohm$，观察法列矩阵]{将已知 $36\text{ V}$ 源移至右端，按观察法直接填出对称电导矩阵 $\mathbf{G}\mathbf{v} = \mathbf{i}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (11.8,4.9);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (1.6,1.65) rectangle (2.45,2.35);
+  \draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (4.75,1.65) rectangle (5.6,2.35);
+  \draw[nblue!30, line width=6pt, line cap=round] (0,4.0) -- (5.2,4.0);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.2,0);
+\end{scope}
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,4.0) -- (5.2,4.0);
+\draw (2.0,4.0) to[R, l_={$2\,\mathrm{k}\Omega$}, *-*] (2.0,2.0) to[R, l_={$8\,\mathrm{k}\Omega$}] (2.0,0);
+\draw (5.2,4.0) to[R, l={$4\,\mathrm{k}\Omega$}] (5.2,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, *-] (5.2,0) -- (0,0);
+\draw (2.0,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, v_={$v$}, -*] (5.2,2.0);
+\node[circ] at (2.0,0) {};
+\draw (3.6,0) node[ground]{};
+\node[nblue, font=\small\bfseries, above] at (3.6,4.1) {$T\ (36\,\mathrm{V})$};
+\node[norange, font=\small\bfseries, left] at (1.55,2.0) {$a$};
+\node[npurple, font=\small\bfseries, right] at (5.65,2.0) {$b$};
+\node[font=\small, align=center] at (9.15,2.55) {$\begin{bmatrix} {\color{norange}\frac78} & {\color{nred}-\frac14} \\[3pt] {\color{nred}-\frac14} & {\color{npurple}\frac34} \end{bmatrix}\!\begin{bmatrix} {\color{norange}v_a} \\[3pt] {\color{npurple}v_b} \end{bmatrix} = \begin{bmatrix} 18 \\[3pt] 9 \end{bmatrix}$};
+\node[font=\scriptsize, align=left, fill=nblue!5, draw=nblue, rounded corners=4pt, inner sep=5pt] at (9.15,0.85) {%
+  ${\color{norange}G_{aa} = \frac12+\frac18+\frac14 = \frac78},\quad i_a = \frac{36}{2} = 18$\\[2pt]
+  ${\color{npurple}G_{bb} = \frac14+\frac14+\frac14 = \frac34},\quad i_b = \frac{36}{4} = 9$
+};
+\end{circuitikz}
+
+\stepframe[(a) 解出 $v_a, v_b$ 与 $v$]{解方程组得 $v_a = \frac{504}{19}\text{ V}$、$v_b = \frac{396}{19}\text{ V}$，桥臂压差 $v = v_a - v_b = \frac{108}{19} \approx 5.68\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (11.8,4.9);
+\begin{scope}[on background layer]
+  \draw[nblue, very thick, dashed, rounded corners=5pt, fill=nblue!8] (2.35,1.2) rectangle (4.85,2.75);
+  \draw[norange!30, line width=6pt, line cap=round] (2.0,1.65) -- (2.0,2.35);
+  \draw[npurple!30, line width=6pt, line cap=round] (5.2,1.65) -- (5.2,2.35);
+\end{scope}
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,4.0) -- (5.2,4.0);
+\draw (2.0,4.0) to[R, l_={$2\,\mathrm{k}\Omega$}, *-*] (2.0,2.0) to[R, l_={$8\,\mathrm{k}\Omega$}] (2.0,0);
+\draw (5.2,4.0) to[R, l={$4\,\mathrm{k}\Omega$}] (5.2,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, *-] (5.2,0) -- (0,0);
+\draw[nblue, thick] (2.0,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, v_={$v$}, -*] (5.2,2.0);
+\node[circ] at (2.0,0) {};
+\draw (3.6,0) node[ground]{};
+\node[norange, font=\scriptsize\bfseries, left, align=right] at (1.85,2.0) {$v_a$\\$\frac{504}{19}\,\mathrm{V}$};
+\node[npurple, font=\scriptsize\bfseries, right, align=left] at (5.35,2.0) {$v_b$\\$\frac{396}{19}\,\mathrm{V}$};
+\node[font=\small, align=left, fill=nblue!6, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.25,2.0) {%
+  $7v_a - 2v_b = 144$\\[2pt]
+  $-v_a + 3v_b = 36$\\[4pt]
+  ${\color{norange}v_a = \frac{504}{19}\,\mathrm{V}},\; {\color{npurple}v_b = \frac{396}{19}\,\mathrm{V}}$\\[5pt]
+  {\color{nblue}$v = v_a - v_b = \dfrac{108}{19} \approx 5.68\,\mathrm{V}$}
+};
+\end{circuitikz}
+
+\stepframe[(b) 平衡电桥 $v = 0$]{$v = 0$ 时中间 $4\kohm$ 无电流（红框灰化），左右拆为两独立分压器：令分压比 $R : 8 = 4 : 4$ 得 $R = 8\kohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (11.8,4.9);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (2.35,1.25) rectangle (4.85,2.75);
+  \draw[nblue!30, line width=6pt, line cap=round] (0,4.0) -- (5.2,4.0);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.2,0);
+  \draw[norange!30, line width=6pt, line cap=round] (2.0,1.65) -- (2.0,2.35);
+  \draw[npurple!30, line width=6pt, line cap=round] (5.2,1.65) -- (5.2,2.35);
+\end{scope}
+\draw (0,0) to[V, l={$36\,\mathrm{V}$}, invert] (0,4.0) -- (5.2,4.0);
+\draw (2.0,4.0) to[R, l_={$R$}, *-*] (2.0,2.0) to[R, l_={$8\,\mathrm{k}\Omega$}] (2.0,0);
+\draw (5.2,4.0) to[R, l={$4\,\mathrm{k}\Omega$}] (5.2,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, *-] (5.2,0) -- (0,0);
+\draw[ngray!45] (2.0,2.0) to[R, l={$4\,\mathrm{k}\Omega$}, -*] (5.2,2.0);
+\node[circ] at (2.0,0) {};
+\draw (3.6,0) node[ground]{};
+\node[nred, font=\scriptsize\bfseries, above] at (3.6,2.78) {$v=0 \Rightarrow i=0$ (open)};
+\node[norange, font=\scriptsize\bfseries, left] at (1.85,2.0) {$18\,\mathrm{V}$};
+\node[npurple, font=\scriptsize\bfseries, right] at (5.35,2.0) {$18\,\mathrm{V}$};
+\node[font=\small, align=left, fill=ngreen!6, draw=ngreen, rounded corners=5pt, inner sep=6pt] at (9.25,2.0) {%
+  \textbf{Balanced bridge}\\[4pt]
+  Right divider: $v_b = 36\cdot\dfrac{4}{4+4} = 18\,\mathrm{V}$\\[5pt]
+  Need $v_a = 18\,\mathrm{V}$:\\[3pt]
+  $\dfrac{8}{R + 8} = \dfrac{1}{2} \;\Rightarrow\; {\color{ngreen}R = 8\,\mathrm{k}\Omega}$
+};
+\end{circuitikz}
+\end{circuitsteps}
+
+单位取 $\kohm$、mA、V（电导单位 mS）。
+
+(a) 底线作 ground，顶线电压已知为 $36$ V，未知量为 $v_a$、$v_b$。用第 \ref{sec:nodal-inspection} 节观察法，并将已知 $36$ V 节点移到右端：
+$G_{aa} = \frac12 + \frac18 + \frac14 = \frac78$，$G_{bb} = \frac34$，$G_{ab} = -\frac14$；右端贡献为 $\frac{36}{2} = 18$ 和 $\frac{36}{4} = 9$。
+\begin{equation*} \begin{bmatrix} \frac78 & -\frac14 \\ -\frac14 & \frac34 \end{bmatrix} \begin{bmatrix} v_a \\ v_b \end{bmatrix} = \begin{bmatrix} 18 \\ 9 \end{bmatrix} . \end{equation*}
+矩阵对称。两行分别乘 $8$ 和 $4$ 得 $7v_a - 2v_b = 144$、$-v_a + 3v_b = 36$，解得 $v_b = \frac{396}{19}$ V，$v_a = \frac{504}{19}$ V，
+\[ v = v_a - v_b = \frac{108}{19} \approx 5.68\ \text{V}. \]
+
+(b) $v = 0$ 即 $v_a = v_b$，中间 $4\kohm$ 无电流。右边两 $4\kohm$ 平分 $36$ V 得 $v_b = 18$ V，左边也须分得 $18$ V，故 $R = 8\kohm$（\term{平衡电桥 balanced bridge}，$R : 8 = 4 : 4$）。
+\end{solution}
+\begin{answer}
+(a) $v = \frac{108}{19} \approx 5.68$ V。(b) $R = 8\kohm$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 3.5-2]\label{prob:nodal-davis-3-5-2}
+用节点法求 $24\ohm$ 两端的电压 $v$（+ 在左）。（原题在 Davis 第 3 章，要求用另一种方法；这里用节点法。）
+\begin{center}
+\begin{circuitikz}
+\draw (0,2) to[R, l_=$30\ohm$, *-] (0,0) -- (6,0);
+\draw (0,2) to[R, l=$20\ohm$] (3,2) to[R, l=$30\ohm$, *-*] (6,2);
+\draw (3,0) to[V, l_=$120$ V, invert, *-] (3,2);
+\draw (6,2) to[R, l=$20\ohm$] (6,0);
+\draw (0,2) -- (0,3.4) to[R, l_=$24\ohm$, v^=$v$] (6,3.4) -- (6,2);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[节点上色识破串并联陷阱并求 $v$]
+\stepframe[节点上色 $M, L, R, G$]{底线 $G$ 接地（$0\text{ V}$），$120\text{ V}$ 源固定中点 $M = 120\text{ V}$（蓝）；标出未知节点 $L$（橙）和 $R$（紫）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (12.2,4.6);
+\begin{scope}[on background layer]
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (0,1.65) -- (0,3.6) -- (0.65,3.6);
+  \draw[norange!30, line width=6pt, line cap=round] (0,2.0) -- (0.45,2.0);
+  \draw[nblue!30, line width=6pt, line cap=round] (2.55,2.0) -- (3.45,2.0);
+  \draw[nblue!30, line width=6pt, line cap=round] (3.0,2.0) -- (3.0,1.6);
+  \draw[npurple!30, line width=6pt, line cap=round, line join=round] (5.35,3.6) -- (6.0,3.6) -- (6.0,1.65);
+  \draw[npurple!30, line width=6pt, line cap=round] (5.55,2.0) -- (6.0,2.0);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (6.0,0);
+\end{scope}
+\draw (0,2.0) to[R, l_={$30\,\Omega$}, *-] (0,0) -- (6.0,0);
+\draw (0,2.0) to[R, l={$20\,\Omega$}] (3.0,2.0) to[R, l={$30\,\Omega$}, *-*] (6.0,2.0);
+\draw (3.0,0) to[V, l_={$120\,\mathrm{V}$}, invert, *-] (3.0,2.0);
+\draw (6.0,2.0) to[R, l={$20\,\Omega$}] (6.0,0);
+\draw (0,2.0) -- (0,3.6) to[R, l_={$24\,\Omega$}, v^={$v$}] (6.0,3.6) -- (6.0,2.0);
+\draw (1.5,0) node[ground]{};
+\node[norange, font=\small\bfseries, left] at (-0.18,2.75) {$L\ (v_L)$};
+\node[nblue, font=\small\bfseries, above] at (3.0,2.2) {$M\ (120\,\mathrm{V})$};
+\node[npurple, font=\small\bfseries, right] at (6.18,2.75) {$R\ (v_R)$};
+\node[ngreen, font=\small\bfseries, below] at (4.5,-0.15) {$G\ (0\,\mathrm{V})$};
+\node[font=\small, align=left, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.75,2.1) {%
+  \textbf{Hidden bridge!}\\[4pt]
+  $120\,\mathrm{V}$ attaches at ${\color{nblue}M}$,\\
+  so $20\,\Omega$ \& $30\,\Omega$ are\\
+  \emph{not} in series.\\[4pt]
+  Only 2 unknowns: ${\color{norange}v_L}, {\color{npurple}v_R}$
+};
+\end{circuitikz}
+
+\stepframe[在 $L$ 与 $R$ 写 KCL]{对节点 $L$（橙框）与节点 $R$（紫框）分别列出三条流出支路的 KCL，去分母化为二元一次方程组。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (12.2,4.6);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (-0.35,1.65) rectangle (0.45,3.85);
+  \draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (5.55,1.65) rectangle (6.35,3.85);
+  \draw[nblue!30, line width=6pt, line cap=round] (2.6,2.0) -- (3.4,2.0);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (6.0,0);
+\end{scope}
+\draw (0,2.0) to[R, l_={$30\,\Omega$}, *-] (0,0) -- (6.0,0);
+\draw (0,2.0) to[R, l={$20\,\Omega$}] (3.0,2.0) to[R, l={$30\,\Omega$}, *-*] (6.0,2.0);
+\draw (3.0,0) to[V, l_={$120\,\mathrm{V}$}, invert, *-] (3.0,2.0);
+\draw (6.0,2.0) to[R, l={$20\,\Omega$}] (6.0,0);
+\draw (0,2.0) -- (0,3.6) to[R, l_={$24\,\Omega$}, v^={$v$}] (6.0,3.6) -- (6.0,2.0);
+\draw (1.5,0) node[ground]{};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (0.5,3.9) -- (1.3,3.9);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (0.5,1.72) -- (1.3,1.72);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (0.28,1.55) -- (0.28,0.85);
+\draw[-{Stealth[length=5pt]}, npurple, very thick] (5.5,3.9) -- (4.7,3.9);
+\draw[-{Stealth[length=5pt]}, npurple, very thick] (5.5,1.72) -- (4.7,1.72);
+\draw[-{Stealth[length=5pt]}, npurple, very thick] (5.72,1.55) -- (5.72,0.85);
+\node[norange, font=\small\bfseries, left] at (-0.4,2.75) {$L$};
+\node[npurple, font=\small\bfseries, right] at (6.4,2.75) {$R$};
+\node[nblue, font=\scriptsize\bfseries, above] at (3.0,2.18) {$120\,\mathrm{V}$};
+\node[font=\scriptsize, align=left, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.65,2.1) {%
+  {\color{norange}\textbf{KCL at $L$}}:\\[2pt]
+  $\frac{v_L-120}{20}+\frac{v_L}{30}+\frac{v_L-v_R}{24}=0$\\[2pt]
+  $\Rightarrow 3v_L - v_R = 144$\\[5pt]
+  {\color{npurple}\textbf{KCL at $R$}}:\\[2pt]
+  $\frac{v_R-120}{30}+\frac{v_R}{20}+\frac{v_R-v_L}{24}=0$\\[2pt]
+  $\Rightarrow -v_L + 3v_R = 96$
+};
+\end{circuitikz}
+
+\stepframe[求得 $v_L, v_R$ 与 $v$]{联立解得 $v_L = 66\text{ V}$、$v_R = 54\text{ V}$，故 $24\ohm$ 两端电压 $v = v_L - v_R = 12\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.0) rectangle (12.2,4.6);
+\begin{scope}[on background layer]
+  \draw[nblue, very thick, dashed, rounded corners=5pt, fill=nblue!8] (1.6,2.85) rectangle (4.4,4.35);
+  \draw[norange!30, line width=6pt, line cap=round] (0,2.0) -- (0,3.6);
+  \draw[npurple!30, line width=6pt, line cap=round] (6.0,2.0) -- (6.0,3.6);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (6.0,0);
+\end{scope}
+\draw (0,2.0) to[R, l_={$30\,\Omega$}, *-] (0,0) -- (6.0,0);
+\draw (0,2.0) to[R, l={$20\,\Omega$}] (3.0,2.0) to[R, l={$30\,\Omega$}, *-*] (6.0,2.0);
+\draw (3.0,0) to[V, l_={$120\,\mathrm{V}$}, invert, *-] (3.0,2.0);
+\draw (6.0,2.0) to[R, l={$20\,\Omega$}] (6.0,0);
+\draw[nblue, thick] (0,2.0) -- (0,3.6) to[R, l_={$24\,\Omega$}, v^={$v$}] (6.0,3.6) -- (6.0,2.0);
+\draw (1.5,0) node[ground]{};
+\node[norange, font=\small\bfseries, left] at (-0.18,2.75) {$66\,\mathrm{V}$};
+\node[nblue, font=\scriptsize\bfseries, above] at (3.0,2.18) {$120\,\mathrm{V}$};
+\node[npurple, font=\small\bfseries, right] at (6.18,2.75) {$54\,\mathrm{V}$};
+\node[font=\small, align=left, fill=nblue!6, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.65,2.1) {%
+  $8v_R = 432 \;\Rightarrow\; {\color{npurple}v_R = 54\,\mathrm{V}}$\\[3pt]
+  ${\color{norange}v_L = 66\,\mathrm{V}}$\\[5pt]
+  {\color{nblue}$v = v_L - v_R = 12\,\mathrm{V}$}\\[3pt]
+  ($i_{24} = 0.5\,\mathrm{A}$ right)
+};
+\end{circuitikz}
+\end{circuitsteps}
+
+底线作 ground，中间节点 $M$ 由 $120$ V 固定为 $v_M = 120$ V（第 \ref{sec:nodal-supernode} 节）。未知节点为左端 $L$ 与右端 $R$，分别写 KCL：
+\[ \frac{v_L - 120}{20} + \frac{v_L}{30} + \frac{v_L - v_R}{24} = 0, \qquad \frac{v_R - 120}{30} + \frac{v_R}{20} + \frac{v_R - v_L}{24} = 0 . \]
+各乘 $120$ 并化简得 $3v_L - v_R = 144$、$-v_L + 3v_R = 96$。解得 $v_R = 54$ V，$v_L = 66$ V，故 $v = v_L - v_R = 12$ V。
+
+注意此电路中没有任何两个电阻串联或并联（$20\ohm$ 与 $30\ohm$ 之间接有 $120$ V 源），节点法直接绕开了这一陷阱。
+\end{solution}
+\begin{answer}
+$v = 12$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 4.2-7：换一个 ground]\label{prob:nodal-davis-4-2-7}
+(a) 以底线（节点 0）为 ground，求节点 1 的电压 $v_1$。(b) 改以节点 1 为 ground，求节点 0 的电压 $v_0$。(c) 两次的答案有什么关系？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12$ V, invert] (0,2.5) to[R, l=$4\ohm$] (2.5,2.5) to[R, l=$2\ohm$] (5,2.5) to[V, l=$8$ V] (5,0) -- (0,0);
+\draw (2.5,2.5) to[R, l=$1\ohm$, *-*] (2.5,0);
+\node[above] at (2.5,2.6) {$v_1$};
+\node[below] at (2.5,-0.1) {$v_0$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[更换参考点（ground）对节点电压与支路电流的影响]
+\stepframe[(a) 底线 $0$ 接地：无 supernode]{将连着两个电压源的底线 $0$ 选作 ground，左上 $12\text{ V}$、右上 $8\text{ V}$ 直接固定，仅剩一个未知节点 $v_1$。}
+\begin{circuitikz}
+\useasboundingbox (-1.6,-1.2) rectangle (11.8,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.15) -- (0,2.6) -- (0.55,2.6);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (4.65,2.6) -- (5.2,2.6) -- (5.2,2.15);
+  \draw[norange!30, line width=6pt, line cap=round] (2.2,2.6) -- (3.0,2.6);
+  \draw[norange!30, line width=6pt, line cap=round] (2.6,2.6) -- (2.6,2.15);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.2,0);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$4\,\Omega$}] (2.6,2.6) to[R, l={$2\,\Omega$}] (5.2,2.6) to[V, l={$8\,\mathrm{V}$}] (5.2,0) -- (0,0);
+\draw (2.6,2.6) to[R, l={$1\,\Omega$}, *-*] (2.6,0);
+\draw (1.3,0) node[ground]{};
+\node[nblue, font=\small\bfseries, above] at (0,2.75) {$12\,\mathrm{V}$};
+\node[nblue, font=\small\bfseries, above] at (5.2,2.75) {$8\,\mathrm{V}$};
+\node[norange, font=\small\bfseries, above] at (2.6,2.75) {$1\ (v_1)$};
+\node[ngreen, font=\small\bfseries, below] at (3.9,-0.15) {$0\ (0\,\mathrm{V})$};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.3,2.32) -- (1.65,2.32);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.9,2.32) -- (3.55,2.32);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.32,2.05) -- (2.32,1.35);
+\node[font=\small, align=left, fill=norange!8, draw=norange, rounded corners=5pt, inner sep=6pt] at (9.2,1.4) {%
+  {\color{norange}\textbf{KCL at node $1$}}:\\[4pt]
+  $\dfrac{v_1-12}{4}+\dfrac{v_1}{1}+\dfrac{v_1-8}{2}=0$\\[5pt]
+  $7v_1 = 28 \;\Rightarrow\; {\color{norange}v_1 = 4\,\mathrm{V}}$
+};
+\end{circuitikz}
+
+\stepframe[(b) 节点 $1$ 接地：形成 supernode]{改以节点 $1$ 作 ground，底线 $0$ 与两电压源合并成一个 U 形 supernode（橙框），穿出三条支路接地，解得 $v_0 = -4\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.6,-1.2) rectangle (11.8,4.0);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=7pt, fill=norange!8] (-1.25,2.95) -- (0.55,2.95) -- (0.55,0.45) -- (4.65,0.45) -- (4.65,2.95) -- (6.45,2.95) -- (6.45,-0.55) -- (-1.25,-0.55) -- cycle;
+  \draw[ngreen!30, line width=6pt, line cap=round] (2.2,2.6) -- (3.0,2.6);
+  \draw[ngreen!30, line width=6pt, line cap=round] (2.6,2.6) -- (2.6,2.15);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$4\,\Omega$}] (2.6,2.6) to[R, l={$2\,\Omega$}] (5.2,2.6) to[V, l={$8\,\mathrm{V}$}] (5.2,0) -- (0,0);
+\draw (2.6,2.6) to[R, l={$1\,\Omega$}, *-*] (2.6,0);
+\draw (2.6,2.6) -- (2.6,3.55) -- (2.15,3.55) node[ground]{};
+\node[ngreen, font=\small\bfseries, right] at (2.7,3.35) {$1\ (0\,\mathrm{V})$};
+\node[norange, font=\scriptsize\bfseries, above] at (-0.25,3.0) {$v_0+12$};
+\node[norange, font=\scriptsize\bfseries, above] at (5.45,3.0) {$v_0+8$};
+\node[norange, font=\small\bfseries, below] at (2.6,-0.58) {supernode ($0$: $v_0$)};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (0.7,2.32) -- (1.45,2.32);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (4.5,2.32) -- (3.75,2.32);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.32,0.6) -- (2.32,1.3);
+\node[font=\small, align=left, fill=norange!8, draw=norange, rounded corners=5pt, inner sep=6pt] at (9.2,1.4) {%
+  {\color{norange}\textbf{Supernode KCL}}:\\[4pt]
+  $\dfrac{v_0+12}{4}+\dfrac{v_0}{1}+\dfrac{v_0+8}{2}=0$\\[5pt]
+  $7v_0 = -28 \;\Rightarrow\; {\color{norange}v_0 = -4\,\mathrm{V}}$
+};
+\end{circuitikz}
+
+\stepframe[(c) 电位平移，支路电流不变]{换 ground 只将所有节点电压整体平移 $-4\text{ V}$（故 $v_0 = -v_1$），所有支路电流与压降完全不变。}
+\begin{circuitikz}
+\useasboundingbox (-1.6,-1.2) rectangle (11.8,4.0);
+\begin{scope}[on background layer]
+  \draw[nblue!20, line width=6pt, line cap=round] (0,2.6) -- (0.5,2.6);
+  \draw[nblue!20, line width=6pt, line cap=round] (4.7,2.6) -- (5.2,2.6);
+  \draw[norange!25, line width=6pt, line cap=round] (2.25,2.6) -- (2.95,2.6);
+  \draw[ngreen!25, line width=6pt, line cap=round] (0,0) -- (5.2,0);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$4\,\Omega$}] (2.6,2.6) to[R, l={$2\,\Omega$}] (5.2,2.6) to[V, l={$8\,\mathrm{V}$}] (5.2,0) -- (0,0);
+\draw (2.6,2.6) to[R, l={$1\,\Omega$}, *-*] (2.6,0);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (0.7,2.28) -- (1.8,2.28);
+\node[nblue, font=\scriptsize\bfseries, below] at (1.25,2.25) {$2\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (4.5,2.28) -- (3.4,2.28);
+\node[nblue, font=\scriptsize\bfseries, below] at (3.95,2.25) {$2\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.28,1.8) -- (2.28,0.8);
+\node[nblue, font=\scriptsize\bfseries, left] at (2.25,1.3) {$4\,\mathrm{A}$};
+\node[font=\small, align=left, fill=ngreen!6, draw=ngreen, rounded corners=5pt, inner sep=6pt] at (9.15,1.4) {%
+  \textbf{Same branch currents!}\\[4pt]
+  (a) gnd $=0$:\; $(12,\; 4,\; 8,\; 0)\,\mathrm{V}$\\[3pt]
+  (b) gnd $=1$:\; $(8,\; 0,\; 4,\; -4)\,\mathrm{V}$\\[5pt]
+  Shift by $-4\,\mathrm{V} \;\Rightarrow\; {\color{ngreen}v_0 = -v_1}$
+};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 底线作 ground，按第 \ref{sec:nodal-supernode} 节两电压源直接定住左上 $12$ V 和右上 $8$ V。站在节点 $1$ 上写 KCL（第 \ref{sec:nodal-idea} 节）：
+\[ \frac{v_1 - 12}{4} + \frac{v_1}{1} + \frac{v_1 - 8}{2} = 0 \ \Rightarrow\ 7v_1 = 28,\quad v_1 = 4\ \text{V}. \]
+
+(b) 节点 $1$ 作 ground，底线与两电源上端组成 U 形 supernode。设底线为 $v_0$，则左上为 $v_0 + 12$、右上为 $v_0 + 8$。对整个 supernode 写 KCL（三条穿出电阻另一端均接地）：
+\[ \frac{v_0 + 12}{4} + \frac{v_0}{1} + \frac{v_0 + 8}{2} = 0 \ \Rightarrow\ 7v_0 = -28,\quad v_0 = -4\ \text{V}. \]
+
+(c) $v_0 = -v_1$：换 ground 只整体平移所有节点电压，任何支路电压与电流不变（例如 $1\ohm$ 向下电流两次均为 $4$ A）。选连着电压源最多的节点作 ground 可以省去 supernode。
+\end{solution}
+\begin{answer}
+(a) $v_1 = 4$ V。(b) $v_0 = -4$ V。(c) $v_0 = -v_1$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 4.2-10]\label{prob:nodal-davis-4-2-10}
+用节点法求 $i$。$i$ 是底线上 $4\ohm$ 和 $1\ohm$ 之间那一段导线里向右的电流。30 V 电压源的 + 在下，40 V 电压源的 + 在右。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$60$ V, invert] (0,3) to[R, l=$2\ohm$] (2,3) -- (4,3) to[V, l=$40$ V, invert] (6,3) -- (8,3) to[I, l=$20$ A] (8,0) -- (6,0);
+\draw (2,3) to[R, l_=$4\ohm$, *-*] (2,0);
+\draw (4,3) to[V, l_=$30$ V, invert, *-] (4,1.5) to[R, l_=$1\ohm$] (4,0);
+\draw (6,3) to[R, l=$3\ohm$, *-*] (6,0);
+\draw (0,0) -- (2,0) to[short, i_=$i$, -*] (4,0) -- (6,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}
+把两个电压源都换成导线，看哪些节点合在一起。最后的 $i$ 用 KCL：在底线上切一刀，右边那一段收集了哪些电流？
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[多电压源 supernode 与底线切口广义 KCL]
+\stepframe[节点上色与识别 supernode]{底线 $G$ 接地，$60\text{ V}$ 定住左上节点（蓝）；$40\text{ V}$ 与 $30\text{ V}$ 将 $A, D, C$ 连成一个 T 形 supernode（橙框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.35) rectangle (10.3,4.65);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=7pt, fill=norange!8] (1.9,4.0) -- (9.05,4.0) -- (9.05,2.75) -- (5.0,2.75) -- (5.0,1.45) -- (3.45,1.45) -- (3.45,2.75) -- (1.9,2.75) -- cycle;
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.75) -- (0,3.2) -- (0.5,3.2);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (8.8,0);
+\end{scope}
+\draw (0,0) to[V, l={$60\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$2\,\Omega$}] (2.2,3.2) -- (4.4,3.2) to[V, l={$40\,\mathrm{V}$}, invert] (6.6,3.2) -- (8.8,3.2) to[I, l={$20\,\mathrm{A}$}] (8.8,0) -- (6.6,0);
+\draw (2.2,3.2) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (4.4,3.2) to[V, l_={$30\,\mathrm{V}$}, invert, *-] (4.4,1.6) to[R, l_={$1\,\Omega$}] (4.4,0);
+\draw (6.6,3.2) to[R, l={$3\,\Omega$}, *-*] (6.6,0);
+\draw (0,0) -- (2.2,0) to[short, i_={$i$}, -*] (4.4,0) -- (6.6,0);
+\draw (1.1,0) node[ground]{};
+\node[nblue, font=\small\bfseries, above] at (0,3.35) {$60\,\mathrm{V}$};
+\node[norange, font=\small\bfseries, above] at (3.2,4.05) {$A\ (v_A)$};
+\node[norange, font=\small\bfseries, above] at (7.7,4.05) {$C\ (v_A + 40)$};
+\node[norange, font=\scriptsize\bfseries, right] at (5.05,1.6) {$D\ (v_A + 30)$};
+\node[ngreen, font=\small\bfseries, below] at (7.7,-0.15) {$G\ (0\,\mathrm{V})$};
+\node[font=\small, align=center, fill=norange!8, draw=norange, rounded corners=5pt, inner sep=5pt] at (4.4,-1.55) {Supernode $(A, D, C)$:\quad $v_D = v_A + 30,\quad v_C = v_A + 40$ (only 1 unknown $v_A$)};
+\end{circuitikz}
+
+\stepframe[supernode 写 KCL 解出电压]{数出穿出橙框的 5 条流出支路（蓝箭），列一个 KCL 解得 $v_A = -16\text{ V}$、$v_D = 14\text{ V}$、$v_C = 24\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.35) rectangle (10.3,4.65);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=7pt, fill=norange!8] (1.9,4.0) -- (9.05,4.0) -- (9.05,2.75) -- (5.0,2.75) -- (5.0,1.45) -- (3.45,1.45) -- (3.45,2.75) -- (1.9,2.75) -- cycle;
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.75) -- (0,3.2) -- (0.5,3.2);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (8.8,0);
+\end{scope}
+\draw (0,0) to[V, l={$60\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$2\,\Omega$}] (2.2,3.2) -- (4.4,3.2) to[V, l={$40\,\mathrm{V}$}, invert] (6.6,3.2) -- (8.8,3.2) to[I, l={$20\,\mathrm{A}$}] (8.8,0) -- (6.6,0);
+\draw (2.2,3.2) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (4.4,3.2) to[V, l_={$30\,\mathrm{V}$}, invert, *-] (4.4,1.6) to[R, l_={$1\,\Omega$}] (4.4,0);
+\draw (6.6,3.2) to[R, l={$3\,\Omega$}, *-*] (6.6,0);
+\draw (0,0) -- (2.2,0) to[short, i_={$i$}, -*] (4.4,0) -- (6.6,0);
+\draw (1.1,0) node[ground]{};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.05,2.9) -- (1.25,2.9);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.5,2.65) -- (2.5,1.95);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (4.7,1.45) -- (4.7,0.75);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (6.3,2.65) -- (6.3,1.95);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (8.5,2.65) -- (8.5,1.95);
+\node[nblue, font=\small\bfseries, above] at (0,3.35) {$60\,\mathrm{V}$};
+\node[norange, font=\small\bfseries, above] at (3.2,4.05) {$v_A = -16\,\mathrm{V}$};
+\node[norange, font=\small\bfseries, above] at (7.7,4.05) {$v_C = 24\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, right] at (5.05,1.6) {$v_D = 14\,\mathrm{V}$};
+\node[font=\small, align=center, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=5pt] at (4.4,-1.55) {$\dfrac{v_A-60}{2}+\dfrac{v_A}{4}+(v_A+30)+\dfrac{v_A+40}{3}+20=0 \;\Rightarrow\; 25v_A=-400,\; v_A=-16\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[求全部竖支路电流]{由节点电压算出每条竖支路流入底线的电流：左侧向上抽走 $38\text{ A}$ 与 $4\text{ A}$，右侧向下注入 $14\text{ A}$、$8\text{ A}$ 与 $20\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.35) rectangle (10.3,4.65);
+\begin{scope}[on background layer]
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (8.8,0);
+\end{scope}
+\draw (0,0) to[V, l={$60\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$2\,\Omega$}] (2.2,3.2) -- (4.4,3.2) to[V, l={$40\,\mathrm{V}$}, invert] (6.6,3.2) -- (8.8,3.2) to[I, l={$20\,\mathrm{A}$}] (8.8,0) -- (6.6,0);
+\draw (2.2,3.2) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (4.4,3.2) to[V, l_={$30\,\mathrm{V}$}, invert, *-] (4.4,1.6) to[R, l_={$1\,\Omega$}] (4.4,0);
+\draw (6.6,3.2) to[R, l={$3\,\Omega$}, *-*] (6.6,0);
+\draw (0,0) -- (2.2,0) to[short, i_={$i$}, -*] (4.4,0) -- (6.6,0);
+\draw (1.1,0) node[ground]{};
+\node[nblue, font=\scriptsize\bfseries, above] at (0,3.3) {$60\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, above] at (3.2,3.3) {$-16\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, above] at (7.7,3.3) {$24\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, right] at (4.55,1.6) {$14\,\mathrm{V}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (0.55,0.45) -- (0.55,1.25);
+\node[nblue, font=\scriptsize\bfseries, right] at (0.55,0.85) {$38\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (2.5,0.45) -- (2.5,1.25);
+\node[nblue, font=\scriptsize\bfseries, right] at (2.5,0.85) {$4\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (4.7,1.25) -- (4.7,0.45);
+\node[nred, font=\scriptsize\bfseries, right] at (4.7,0.85) {$14\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (6.28,1.25) -- (6.28,0.45);
+\node[nred, font=\scriptsize\bfseries, left] at (6.26,0.85) {$8\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (8.45,1.25) -- (8.45,0.45);
+\node[nred, font=\scriptsize\bfseries, left] at (8.43,0.85) {$20\,\mathrm{A}$};
+\node[font=\small, align=center, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=5pt] at (4.4,-1.55) {Left draws {\color{nblue}$38 + 4 = 42\,\mathrm{A}$} up;\quad Right injects {\color{nred}$14 + 8 + 20 = 42\,\mathrm{A}$} down};
+\end{circuitikz}
+
+\stepframe[底线切口写广义 KCL 求 $i$]{在 $4\ohm$ 与 $1\ohm$ 之间画红色闭合面切开底线：右侧汇入 $14+8+20 = 42\text{ A}$ 必须向左流出，故 $i = -42\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.35) rectangle (10.3,4.65);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (3.35,-0.55) rectangle (9.2,0.55);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (3.35,0);
+\end{scope}
+\draw (0,0) to[V, l={$60\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$2\,\Omega$}] (2.2,3.2) -- (4.4,3.2) to[V, l={$40\,\mathrm{V}$}, invert] (6.6,3.2) -- (8.8,3.2) to[I, l={$20\,\mathrm{A}$}] (8.8,0) -- (6.6,0);
+\draw (2.2,3.2) to[R, l_={$4\,\Omega$}, *-*] (2.2,0);
+\draw (4.4,3.2) to[V, l_={$30\,\mathrm{V}$}, invert, *-] (4.4,1.6) to[R, l_={$1\,\Omega$}] (4.4,0);
+\draw (6.6,3.2) to[R, l={$3\,\Omega$}, *-*] (6.6,0);
+\draw (0,0) -- (2.2,0) to[short, i_={$i$}, -*] (4.4,0) -- (6.6,0);
+\draw (1.1,0) node[ground]{};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (4.7,1.25) -- (4.7,0.45);
+\node[nred, font=\scriptsize\bfseries, right] at (4.7,0.9) {$14\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (6.28,1.25) -- (6.28,0.45);
+\node[nred, font=\scriptsize\bfseries, left] at (6.26,0.9) {$8\,\mathrm{A}$};
+\draw[-{Stealth[length=5pt]}, nred, very thick] (8.45,1.25) -- (8.45,0.45);
+\node[nred, font=\scriptsize\bfseries, left] at (8.43,0.9) {$20\,\mathrm{A}$};
+\draw[-{Stealth[length=6pt]}, nred, very thick] (3.65,0.28) -- (2.55,0.28);
+\node[nred, font=\scriptsize\bfseries, above] at (3.1,0.3) {$42\,\mathrm{A}$};
+\node[nred, font=\small\bfseries, align=center, fill=nred!8, draw=nred, rounded corners=5pt, inner sep=5pt] at (4.4,-1.55) {Cut-set KCL: $i + 14 + 8 + 20 = 0 \;\Rightarrow\; i = -42\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+按第 \ref{sec:nodal-supernode} 节处理电压源。底线作 ground，$60$ V 定住左上节点为 $60$ V；$40$ V 和 $30$ V 把节点 $A$、$D$、$C$ 合成一个 T 形 supernode。设 $v_A$ 为未知数，由极性得 $v_D = v_A + 30$，$v_C = v_A + 40$。
+
+对整个 supernode 写 KCL：
+\[ \frac{v_A - 60}{2} + \frac{v_A}{4} + (v_A + 30) + \frac{v_A + 40}{3} + 20 = 0 . \]
+乘 $12$ 得 $25v_A = -400$，故 $v_A = -16$ V，$v_D = 14$ V，$v_C = 24$ V。
+
+在 $4\ohm$ 与 $1\ohm$ 之间切开底线，右侧底线向下收集三条电流：$1\ohm$ 的 $14$ A、$3\ohm$ 的 $\frac{24}{3} = 8$ A、电流源 $20$ A，合共 $42$ A 须从切口向\emph{左}流出，因此向右的 $i = -42$ A（左侧核对：$38 + 4 = 42$ A）。
+\end{solution}
+\begin{answer}
+$i = -42$ A（节点电压 $v_A = -16$ V）。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 4.3-4]\label{prob:nodal-davis-4-3-4}
+用网孔法（顺时针网孔电流）求 $v$ 和 $i$。提示：$\mathrm{mA}\times\mathrm{k}\Omega = \mathrm{V}$，所以电阻用 k$\Omega$、电流用 mA、电压用 V 是一致的。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$280$ V, invert] (0,2.5) to[R, l=$6\kohm$] (2.4,2.5) to[V, l=$80$ V, invert] (4.8,2.5) -- (7.8,2.5) to[R, l_=$12\kohm$, v^=$v$] (7.8,0) -- (0,0);
+\draw (2.4,2.5) to[R, l_=$2\kohm$, i>^=$i$, *-*] (2.4,0);
+\draw (4.8,2.5) to[R, l=$4\kohm$, *-*] (4.8,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[三网孔 KVL、对称网孔矩阵与支路量求解]
+\stepframe[标出三个顺时针网孔]{在三个窗口内设顺时针网孔电流 $i_1$（蓝）、$i_2$（橙）、$i_3$（绿），采用 $\mathrm{k}\Omega$、$\mathrm{mA}$、$\mathrm{V}$ 一致单位制。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (13.0,3.8);
+\begin{scope}[on background layer]
+  \fill[nblue!6, rounded corners=4pt] (0.2,0.15) rectangle (2.3,2.45);
+  \fill[norange!6, rounded corners=4pt] (2.7,0.15) rectangle (4.8,2.45);
+  \fill[ngreen!6, rounded corners=4pt] (5.2,0.15) rectangle (7.4,2.45);
+\end{scope}
+\draw (0,0) to[V, l={$280\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$6\,\mathrm{k}\Omega$}] (2.5,2.6) to[V, l={$80\,\mathrm{V}$}, invert] (5.0,2.6) -- (7.6,2.6) to[R, l_={$12\,\mathrm{k}\Omega$}, v^={$v$}] (7.6,0) -- (0,0);
+\draw (2.5,2.6) to[R, l_={$2\,\mathrm{k}\Omega$}, i>^={$i$}, *-*] (2.5,0);
+\draw (5.0,2.6) to[R, l={$4\,\mathrm{k}\Omega$}, *-*] (5.0,0);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (1.15,1.25) ++(150:0.42) arc[start angle=150, end angle=-150, radius=0.42];
+\node[nblue, font=\small\bfseries] at (1.15,1.25) {$i_1$};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (3.8,1.25) ++(150:0.42) arc[start angle=150, end angle=-150, radius=0.42];
+\node[norange, font=\small\bfseries] at (3.8,1.25) {$i_2$};
+\draw[-{Stealth[length=5pt]}, ngreen, very thick] (6.35,1.25) ++(150:0.42) arc[start angle=150, end angle=-150, radius=0.42];
+\node[ngreen, font=\small\bfseries] at (6.35,1.25) {$i_3$};
+\node[font=\small, align=left, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=6pt] at (10.65,1.35) {%
+  \textbf{3 essential meshes}\\[4pt]
+  Units: $\mathrm{k}\Omega,\ \mathrm{mA},\ \mathrm{V}$\\[4pt]
+  Target:\\[2pt]
+  $i = {\color{nblue}i_1} - {\color{norange}i_2}$,\quad $v = 12\,{\color{ngreen}i_3}$
+};
+\end{circuitikz}
+
+\stepframe[共用电阻与网孔矩阵]{共用电阻 $2\kohm$（红）、$4\kohm$（紫）填入对称非对角元；网孔 2 顺时针经过 $80\text{ V}$ 先遇 $-$ 端（升压），故右端为 $+80$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (13.0,3.8);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (1.65,0.45) rectangle (3.1,2.15);
+  \draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (4.5,0.45) rectangle (6.15,2.15);
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (2.95,2.1) rectangle (4.55,3.45);
+\end{scope}
+\draw (0,0) to[V, l={$280\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$6\,\mathrm{k}\Omega$}] (2.5,2.6) to[V, l={$80\,\mathrm{V}$}, invert] (5.0,2.6) -- (7.6,2.6) to[R, l_={$12\,\mathrm{k}\Omega$}, v^={$v$}] (7.6,0) -- (0,0);
+\draw[nred, thick] (2.5,2.6) to[R, l_={$2\,\mathrm{k}\Omega$}, *-*] (2.5,0);
+\draw[npurple, thick] (5.0,2.6) to[R, l={$4\,\mathrm{k}\Omega$}, *-*] (5.0,0);
+\node[nblue, font=\small\bfseries] at (1.0,1.25) {$i_1$};
+\node[norange, font=\small\bfseries] at (3.8,1.25) {$i_2$};
+\node[ngreen, font=\small\bfseries] at (6.5,1.25) {$i_3$};
+\node[font=\small, align=center] at (10.65,1.65) {$\begin{bmatrix} {\color{nblue}8} & {\color{nred}-2} & 0 \\ {\color{nred}-2} & {\color{norange}6} & {\color{npurple}-4} \\ 0 & {\color{npurple}-4} & {\color{ngreen}16} \end{bmatrix}\!\begin{bmatrix} i_1 \\ i_2 \\ i_3 \end{bmatrix} = \begin{bmatrix} 280 \\ {\color{norange}80} \\ 0 \end{bmatrix}$};
+\node[ngray, font=\scriptsize] at (10.65,0.2) {symmetric $\mathbf{Z}$;\; $80\,\mathrm{V}$ is a rise ($-\!\to\!+$) along $i_2$};
+\end{circuitikz}
+
+\stepframe[求得 $i$ 与 $v$]{解得 $i_1 = \frac{130}{3}$、$i_2 = \frac{100}{3}$、$i_3 = \frac{25}{3}\text{ mA}$，于是 $i = i_1 - i_2 = 10\text{ mA}$，$v = 12 i_3 = 100\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (13.0,3.8);
+\begin{scope}[on background layer]
+  \draw[nblue, very thick, dashed, rounded corners=5pt, fill=nblue!8] (1.65,0.45) rectangle (3.1,2.15);
+  \draw[ngreen, very thick, dashed, rounded corners=5pt, fill=ngreen!8] (6.4,0.35) rectangle (8.35,2.25);
+\end{scope}
+\draw (0,0) to[V, l={$280\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$6\,\mathrm{k}\Omega$}] (2.5,2.6) to[V, l={$80\,\mathrm{V}$}, invert] (5.0,2.6) -- (7.6,2.6) to[R, l_={$12\,\mathrm{k}\Omega$}, v^={$v$}] (7.6,0) -- (0,0);
+\draw[nblue, thick] (2.5,2.6) to[R, l_={$2\,\mathrm{k}\Omega$}, i>^={$i$}, *-*] (2.5,0);
+\draw (5.0,2.6) to[R, l={$4\,\mathrm{k}\Omega$}, *-*] (5.0,0);
+\node[nblue, font=\scriptsize\bfseries] at (0.95,1.25) {$\frac{130}{3}\,\mathrm{mA}$};
+\node[norange, font=\scriptsize\bfseries] at (3.95,1.25) {$\frac{100}{3}\,\mathrm{mA}$};
+\node[ngreen, font=\scriptsize\bfseries] at (5.75,0.65) {$\frac{25}{3}\,\mathrm{mA}$};
+\node[font=\small, align=left, fill=ngreen!6, draw=ngreen, rounded corners=5pt, inner sep=6pt] at (10.75,1.35) {%
+  $i_2 = 4i_3 \;\Rightarrow\; i_2 = \frac{100}{3}\,\mathrm{mA}$\\[3pt]
+  {\color{nblue}$i = i_1 - i_2 = 10\,\mathrm{mA}$}\\[3pt]
+  {\color{ngreen}$v = 12 i_3 = 100\,\mathrm{V}$}\\[4pt]
+  Check: $20\,\mathrm{V} + 80\,\mathrm{V} = 100\,\mathrm{V}$
+};
+\end{circuitikz}
+\end{circuitsteps}
+
+三个窗口设顺时针网孔电流 $i_1$、$i_2$、$i_3$（单位 mA），KVL 依次为：
+\[ 8i_1 - 2i_2 = 280, \qquad -2i_1 + 6i_2 - 4i_3 = 80, \qquad 4(i_3 - i_2) + 12 i_3 = 0 . \]
+由第三式 $i_2 = 4i_3$、第一式 $i_1 = 35 + \frac{i_2}{4}$，代入第二式得 $4.5 i_2 = 150$，解得 $i_2 = \frac{100}{3}$ mA，$i_3 = \frac{25}{3}$ mA，$i_1 = \frac{130}{3}$ mA。
+
+于是 $v = 12 i_3 = 100$ V，$i = i_1 - i_2 = 10$ mA。检查：$2\kohm$ 上端电压 $20$ V，加 $80$ V 恰为 $100$ V。
+\end{solution}
+\begin{answer}
+$v = 100$ V，$i = 10$ mA。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 4.4-2]\label{prob:nodal-davis-4-4-2}
+(a) 关掉所有电源，指出哪些是 essential mesh、nonessential mesh 和 supermesh。(b) 设顺时针网孔电流，用电流源约束把 supermesh 里的其他网孔电流写成一个未知数，标出 nonessential mesh 的已知电流。(c) 对每个 essential mesh 和 supermesh 写一个 KVL。(d) 解出所有网孔电流。17 V 的 + 在右，16 V 的 + 在下。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$3$ A] (0,2.2) -- (2,2.2) to[R, l=$3\ohm$] (3.6,2.2) to[V, l_=$17$ V, invert] (5.6,2.2) to[R, l=$4\ohm$] (8.4,2.2) to[V, l=$16$ V, invert] (8.4,0) -- (0,0);
+\draw (2,2.2) to[R, l=$2\ohm$, *-*] (2,0);
+\draw (5.6,0) to[I, l_=$2$ A, *-*] (5.6,2.2);
+\draw (2,2.2) -- (2,3.7) to[R, l=$6\ohm$] (8.4,3.7) -- (8.4,2.2);
+\node[circ] at (8.4,2.2) {};
+\node[nblue] at (1,1.1) {$1$};
+\node[nblue] at (3.8,1.1) {$2$};
+\node[nblue] at (7.4,1.1) {$3$};
+\node[nblue] at (5.2,2.95) {$4$};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[关源分类、supermesh 约束与网孔 KVL 求解]
+\stepframe[原电路与 4 个网孔]{设四个顺时针网孔电流 $i_1$（灰）、$i_2$（蓝）、$i_3$（橙）、$i_4$（绿），图中含外边 $3\text{ A}$ 源与共用 $2\text{ A}$ 源。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.25) rectangle (10.3,4.85);
+\draw (0,0) to[I, l={$3\,\mathrm{A}$}] (0,2.3) -- (2.1,2.3) to[R, l={$3\,\Omega$}] (3.8,2.3) to[V, l_={$17\,\mathrm{V}$}, invert] (5.9,2.3) to[R, l={$4\,\Omega$}] (8.6,2.3) to[V, l={$16\,\mathrm{V}$}, invert] (8.6,0) -- (0,0);
+\draw (2.1,2.3) to[R, l={$2\,\Omega$}, *-*] (2.1,0);
+\draw (5.9,0) to[I, l_={$2\,\mathrm{A}$}, *-*] (5.9,2.3);
+\draw (2.1,2.3) -- (2.1,3.9) to[R, l={$6\,\Omega$}] (8.6,3.9) -- (8.6,2.3);
+\node[circ] at (8.6,2.3) {};
+\draw[-{Stealth[length=5pt]}, ngray, thick] (1.05,1.15) ++(150:0.38) arc[start angle=150, end angle=-150, radius=0.38];
+\node[ngray, font=\small\bfseries] at (1.05,1.15) {$i_1$};
+\draw[-{Stealth[length=5pt]}, nblue, thick] (4.0,1.15) ++(150:0.38) arc[start angle=150, end angle=-150, radius=0.38];
+\node[nblue, font=\small\bfseries] at (4.0,1.15) {$i_2$};
+\draw[-{Stealth[length=5pt]}, norange, thick] (7.45,1.15) ++(150:0.38) arc[start angle=150, end angle=-150, radius=0.38];
+\node[norange, font=\small\bfseries] at (7.45,1.15) {$i_3$};
+\draw[-{Stealth[length=5pt]}, ngreen, thick] (5.35,3.1) ++(150:0.36) arc[start angle=150, end angle=-150, radius=0.36];
+\node[ngreen, font=\small\bfseries] at (5.35,3.1) {$i_4$};
+\node[font=\small, align=center, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=5pt] at (4.3,-1.35) {4 meshes with two current sources ($3\,\mathrm{A}$ outer, $2\,\mathrm{A}$ shared) and two voltage sources};
+\end{circuitikz}
+
+\stepframe[(a) 关源分类]{断开 $3\text{ A}$ 与 $2\text{ A}$（红框）、短路 $17\text{ V}$ 与 $16\text{ V}$（蓝线）：网孔 1 消失（nonessential），网孔 2、3 合并为 supermesh，网孔 4 为 essential mesh。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.25) rectangle (10.3,4.85);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (-0.55,0.45) rectangle (0.55,1.85);
+  \draw[nred, very thick, dashed, rounded corners=5pt, fill=nred!8] (5.35,0.45) rectangle (6.45,1.85);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.95,0.2) rectangle (8.35,2.08);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!6] (2.35,2.52) rectangle (8.35,3.68);
+\end{scope}
+\draw[ngray!45] (0,0) to[short, -o] (0,0.65);
+\draw[ngray!45] (0,1.65) to[short, o-] (0,2.3) -- (2.1,2.3);
+\draw[ngray!45] (0,0) -- (2.1,0);
+\draw (2.1,2.3) to[R, l={$3\,\Omega$}] (3.8,2.3);
+\draw[nblue, very thick] (3.8,2.3) -- (5.9,2.3);
+\draw (5.9,2.3) to[R, l={$4\,\Omega$}] (8.6,2.3);
+\draw[nblue, very thick] (8.6,2.3) -- (8.6,0);
+\draw (8.6,0) -- (2.1,0);
+\draw (2.1,2.3) to[R, l={$2\,\Omega$}, *-*] (2.1,0);
+\draw[ngray!45] (5.9,0) to[short, *-o] (5.9,0.65);
+\draw[ngray!45] (5.9,1.65) to[short, o-*] (5.9,2.3);
+\draw (2.1,2.3) -- (2.1,3.9) to[R, l={$6\,\Omega$}] (8.6,3.9) -- (8.6,2.3);
+\node[nred, font=\scriptsize\bfseries, left] at (-0.6,1.15) {open};
+\node[nred, font=\scriptsize\bfseries] at (5.9,1.15) {open};
+\node[nblue, font=\scriptsize\bfseries, below] at (4.85,2.2) {short};
+\node[nblue, font=\scriptsize\bfseries, right] at (8.7,1.15) {short};
+\node[ngray, font=\scriptsize\bfseries, align=center] at (1.05,1.15) {mesh 1\\gone};
+\node[nblue, font=\small\bfseries] at (4.1,0.95) {supermesh ($2+3$)};
+\node[ngreen, font=\small\bfseries] at (5.35,3.1) {essential mesh 4};
+\node[font=\small, align=center, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=5pt] at (4.3,-1.35) {1: nonessential ($i_1=3\,\mathrm{A}$);\quad $2+3$: supermesh;\quad 4: essential mesh};
+\end{circuitikz}
+
+\stepframe[(b)(c) 约束与 KVL 路径]{定住 $i_1 = 3\text{ A}$、约束 $i_3 = i_2 + 2$（橙框）；沿蓝色 supermesh 外圈与绿色网孔 4 分别写 KVL，仅剩 $i_2, i_4$ 两个未知数。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.25) rectangle (10.3,4.85);
+\begin{scope}[on background layer]
+  \fill[ngray!10, rounded corners=4pt] (0.15,0.15) rectangle (1.95,2.15);
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (5.25,0.4) rectangle (6.75,1.9);
+\end{scope}
+\draw[ngray!55] (0,0) to[I, l={$3\,\mathrm{A}$}] (0,2.3) -- (2.1,2.3);
+\draw[ngray!55] (0,0) -- (2.1,0);
+\draw (2.1,2.3) to[R, l={$3\,\Omega$}] (3.8,2.3) to[V, l_={$17\,\mathrm{V}$}, invert] (5.9,2.3) to[R, l={$4\,\Omega$}] (8.6,2.3) to[V, l={$16\,\mathrm{V}$}, invert] (8.6,0) -- (2.1,0);
+\draw (2.1,2.3) to[R, l={$2\,\Omega$}, *-*] (2.1,0);
+\draw (5.9,0) to[I, l_={$2\,\mathrm{A}$}, *-*] (5.9,2.3);
+\draw (2.1,2.3) -- (2.1,3.9) to[R, l={$6\,\Omega$}] (8.6,3.9) -- (8.6,2.3);
+\node[circ] at (8.6,2.3) {};
+\node[ngray, font=\scriptsize\bfseries] at (1.05,1.15) {$i_1 = 3\,\mathrm{A}$};
+\draw[nblue, very thick, rounded corners=5pt] (2.95,0.22) rectangle (8.25,2.08);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (2.95,0.9) -- (2.95,1.35);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (3.8,2.08) -- (4.3,2.08);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (8.25,1.35) -- (8.25,0.9);
+\draw[-{Stealth[length=6pt]}, nblue, very thick] (7.2,0.22) -- (6.7,0.22);
+\draw[ngreen, very thick, rounded corners=5pt] (2.4,2.55) rectangle (8.25,3.65);
+\draw[-{Stealth[length=6pt]}, ngreen, very thick] (4.8,3.65) -- (5.3,3.65);
+\draw[-{Stealth[length=6pt]}, ngreen, very thick] (5.3,2.55) -- (4.8,2.55);
+\node[norange, font=\scriptsize\bfseries, below] at (5.9,-0.08) {$i_3 - i_2 = 2$};
+\node[font=\small, align=center, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=5pt] at (4.3,-1.35) {{\color{nblue}Supermesh KVL: $9i_2 - 7i_4 = 31$}\qquad {\color{ngreen}Mesh 4 KVL: $-7i_2 + 13i_4 = -9$}};
+\end{circuitikz}
+
+\stepframe[(d) 解出全部网孔电流]{联立解得 $i_2 = 5\text{ A}$、$i_4 = 2\text{ A}$，代回约束得 $i_3 = 7\text{ A}$，连同 $i_1 = 3\text{ A}$ 完成求解并验算网孔 4 的 KVL。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-2.25) rectangle (10.3,4.85);
+\begin{scope}[on background layer]
+  \fill[ngray!8, rounded corners=4pt] (0.15,0.15) rectangle (1.95,2.15);
+  \fill[nblue!7, rounded corners=4pt] (2.9,0.15) rectangle (5.35,2.15);
+  \fill[norange!7, rounded corners=4pt] (6.55,0.15) rectangle (8.35,2.15);
+  \fill[ngreen!7, rounded corners=4pt] (2.35,2.5) rectangle (8.35,3.7);
+\end{scope}
+\draw (0,0) to[I, l={$3\,\mathrm{A}$}] (0,2.3) -- (2.1,2.3) to[R, l={$3\,\Omega$}] (3.8,2.3) to[V, l_={$17\,\mathrm{V}$}, invert] (5.9,2.3) to[R, l={$4\,\Omega$}] (8.6,2.3) to[V, l={$16\,\mathrm{V}$}, invert] (8.6,0) -- (0,0);
+\draw (2.1,2.3) to[R, l={$2\,\Omega$}, *-*] (2.1,0);
+\draw (5.9,0) to[I, l_={$2\,\mathrm{A}$}, *-*] (5.9,2.3);
+\draw (2.1,2.3) -- (2.1,3.9) to[R, l={$6\,\Omega$}] (8.6,3.9) -- (8.6,2.3);
+\node[circ] at (8.6,2.3) {};
+\node[ngray, font=\small\bfseries] at (1.05,1.15) {$i_1 = 3\,\mathrm{A}$};
+\node[nblue, font=\small\bfseries] at (4.1,1.15) {$i_2 = 5\,\mathrm{A}$};
+\node[norange, font=\small\bfseries] at (7.45,1.15) {$i_3 = 7\,\mathrm{A}$};
+\node[ngreen, font=\small\bfseries] at (5.35,3.1) {$i_4 = 2\,\mathrm{A}$};
+\node[font=\small, align=center, fill=ngreen!6, draw=ngreen, rounded corners=5pt, inner sep=5pt] at (4.3,-1.35) {Mesh 4 check:\quad $6(2) + 4(2-7) + 17 + 3(2-5) = 12 - 20 + 17 - 9 = 0$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 关源后，$3$ A 断开使窗口 1 消失（nonessential mesh）；$2$ A 断开使窗口 2、3 合并成 supermesh；$17$ V、$16$ V 短路，窗口 4 不变（essential mesh）。
+
+(b) 窗口 1：$i_1 = 3$ A。共用支路上 $2$ A 向上，$i_3 - i_2 = 2$，即 $i_3 = i_2 + 2$。未知数仅剩 $i_2$ 和 $i_4$。
+
+(c) supermesh 外圈顺时针 KVL（从 $2\ohm$ 下端出发）：
+\[ 2(i_2 - 3) + 3(i_2 - i_4) - 17 + 4(i_2 + 2 - i_4) - 16 = 0 \ \Rightarrow\ 9i_2 - 7i_4 = 31 . \]
+窗口 4 顺时针 KVL：
+\[ 6i_4 + 4(i_4 - i_2 - 2) + 17 + 3(i_4 - i_2) = 0 \ \Rightarrow\ -7i_2 + 13i_4 = -9 . \]
+
+(d) 行列式 $9\times 13 - 49 = 68$，解得 $i_2 = 5$ A，$i_4 = 2$ A，$i_3 = i_2 + 2 = 7$ A。检查窗口 4：$12 - 20 + 17 - 9 = 0$。
+\end{solution}
+\begin{answer}
+$i_1 = 3$ A，$i_2 = 5$ A，$i_3 = 7$ A，$i_4 = 2$ A。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 5.3-2、5.3-8]\label{prob:nodal-davis-5-3-2}
+CCVS 的值是 $3i_x$（+ 在上），$i_x$ 是 $3\ohm$ 里向右的电流。4 V 电压源的 + 在下。分别用节点法和网孔法求 $i_x$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$10$ V, invert] (0,3) to[R, l=$5\ohm$] (2.5,3) to[R, l=$3\ohm$, i_>=$i_x$] (5,3) to[V, l=$4$ V, invert] (5,0) -- (0,0);
+\draw (2.5,3) to[R, l=$2\ohm$, *-] (2.5,1.5) to[cV, l=$3i_x$, -*] (2.5,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[含 CCVS 电路的节点法与网孔法双解]
+\stepframe[节点法：节点上色与控制量]{底线 $G$ 接地，左上固定 $10\text{ V}$、右上 $C = -4\text{ V}$（蓝），中下 $K = 3i_x$（紫），唯一未知节点为 $A$（橙）；用 $v_A$ 表示 $i_x$ 与 $v_K$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (12.0,4.3);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (0,2.75) -- (0,3.2) -- (0.55,3.2);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (5.05,3.2) -- (5.6,3.2) -- (5.6,2.75);
+  \draw[norange!30, line width=6pt, line cap=round] (2.35,3.2) -- (3.25,3.2);
+  \draw[norange!30, line width=6pt, line cap=round] (2.8,3.2) -- (2.8,2.85);
+  \draw[npurple!30, line width=6pt, line cap=round] (2.8,1.35) -- (2.8,1.9);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.6,0);
+\end{scope}
+\draw (0,0) to[V, l={$10\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$5\,\Omega$}] (2.8,3.2) to[R, l={$3\,\Omega$}, i_>={$i_x$}] (5.6,3.2) to[V, l={$4\,\mathrm{V}$}, invert] (5.6,0) -- (0,0);
+\draw (2.8,3.2) to[R, l={$2\,\Omega$}, *-] (2.8,1.6) to[cV, l={$3i_x$}, -*] (2.8,0);
+\draw (1.4,0) node[ground]{};
+\node[nblue, font=\small\bfseries, above] at (0,3.35) {$10\,\mathrm{V}$};
+\node[norange, font=\small\bfseries, above] at (2.8,3.35) {$A\ (v_A)$};
+\node[nblue, font=\small\bfseries, above] at (5.6,3.35) {$C\ (-4\,\mathrm{V})$};
+\node[npurple, font=\scriptsize\bfseries, left] at (2.6,1.65) {$K\ (3i_x)$};
+\node[ngreen, font=\small\bfseries, below] at (4.2,-0.15) {$G\ (0\,\mathrm{V})$};
+\node[font=\small, align=left, fill=nblue!5, draw=nblue, rounded corners=5pt, inner sep=6pt] at (9.35,1.65) {%
+  \textbf{Nodal setup}\\[4pt]
+  $i_x = \dfrac{v_A - (-4)}{3} = \dfrac{v_A + 4}{3}$\\[5pt]
+  ${\color{npurple}v_K = 3i_x = v_A + 4}$\\[4pt]
+  $\Rightarrow v_A - v_K = -4\,\mathrm{V}$
+};
+\end{circuitikz}
+
+\stepframe[节点法：节点 $A$ 写 KCL]{在 $A$（橙框）列出三条流出支路的 KCL，中支路恒流出 $-2\text{ A}$（向上 $2\text{ A}$），直接解得 $v_A = 5\text{ V}$、$i_x = 3\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (12.0,4.3);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (2.3,2.75) rectangle (3.3,3.65);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (5.6,0);
+\end{scope}
+\draw (0,0) to[V, l={$10\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$5\,\Omega$}] (2.8,3.2) to[R, l={$3\,\Omega$}, i_>={$i_x$}] (5.6,3.2) to[V, l={$4\,\mathrm{V}$}, invert] (5.6,0) -- (0,0);
+\draw (2.8,3.2) to[R, l={$2\,\Omega$}, *-] (2.8,1.6) to[cV, l={$3i_x$}, -*] (2.8,0);
+\draw (1.4,0) node[ground]{};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.25,2.9) -- (1.45,2.9);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (3.35,2.9) -- (4.15,2.9);
+\draw[-{Stealth[length=5pt]}, norange, very thick] (2.5,2.7) -- (2.5,2.0);
+\node[norange, font=\small\bfseries, above] at (2.8,3.7) {$A\ (v_A = 5\,\mathrm{V})$};
+\node[npurple, font=\scriptsize\bfseries, left] at (2.6,1.55) {$K\ (9\,\mathrm{V})$};
+\node[font=\small, align=left, fill=norange!8, draw=norange, rounded corners=5pt, inner sep=6pt] at (9.35,1.65) {%
+  {\color{norange}\textbf{KCL at $A$}}:\\[4pt]
+  $\dfrac{v_A-10}{5} + \dfrac{-4}{2} + \dfrac{v_A+4}{3} = 0$\\[5pt]
+  $8v_A = 40 \;\Rightarrow\; v_A = 5\,\mathrm{V}$\\[4pt]
+  {\color{nblue}$i_x = \dfrac{5 + 4}{3} = 3\,\mathrm{A}$}
+};
+\end{circuitikz}
+
+\stepframe[网孔法：设网孔电流与控制量]{改用网孔法：设顺时针网孔电流 $i_1$（蓝）、$i_2$（橙），读出控制量 $i_x = i_2$，于是受控源电压为 $3i_2$（紫框）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (12.0,4.3);
+\begin{scope}[on background layer]
+  \fill[nblue!6, rounded corners=4pt] (0.2,0.18) rectangle (2.5,3.0);
+  \fill[norange!6, rounded corners=4pt] (3.1,0.18) rectangle (5.4,3.0);
+  \draw[npurple, very thick, dashed, rounded corners=5pt, fill=npurple!8] (2.2,0.15) rectangle (3.95,1.5);
+\end{scope}
+\draw (0,0) to[V, l={$10\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$5\,\Omega$}] (2.8,3.2) to[R, l={$3\,\Omega$}, i_>={$i_x$}] (5.6,3.2) to[V, l={$4\,\mathrm{V}$}, invert] (5.6,0) -- (0,0);
+\draw (2.8,3.2) to[R, l={$2\,\Omega$}, *-] (2.8,1.6) to[cV, l={$3i_x$}, -*] (2.8,0);
+\draw[-{Stealth[length=5pt]}, nblue, very thick] (1.3,1.65) ++(150:0.45) arc[start angle=150, end angle=-150, radius=0.45];
+\node[nblue, font=\small\bfseries] at (1.3,1.65) {$i_1$};
+\draw[-{Stealth[length=5pt]}, norange, very thick] (4.4,1.65) ++(150:0.45) arc[start angle=150, end angle=-150, radius=0.45];
+\node[norange, font=\small\bfseries] at (4.4,1.65) {$i_2$};
+\node[font=\small, align=left, fill=npurple!6, draw=npurple, rounded corners=5pt, inner sep=6pt] at (9.35,1.65) {%
+  \textbf{Mesh setup}\\[4pt]
+  Control variable:\\[2pt]
+  $i_x = {\color{norange}i_2}$\\[4pt]
+  {\color{npurple}CCVS $= 3i_x = 3i_2$}\\[3pt]
+  ($+$ on top)
+};
+\end{circuitikz}
+
+\stepframe[网孔法：两网孔 KVL 与核对]{写两网孔 KVL（注意 CCVS 在网孔 1 为压降 $+3i_2$、在网孔 2 为压升 $-3i_2$），解得 $i_1 = 1\text{ A}$、$i_2 = i_x = 3\text{ A}$，与节点法完全一致。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.1) rectangle (12.0,4.3);
+\begin{scope}[on background layer]
+  \fill[nblue!6, rounded corners=4pt] (0.2,0.18) rectangle (2.5,3.0);
+  \fill[norange!6, rounded corners=4pt] (3.1,0.18) rectangle (5.4,3.0);
+\end{scope}
+\draw (0,0) to[V, l={$10\,\mathrm{V}$}, invert] (0,3.2) to[R, l={$5\,\Omega$}] (2.8,3.2) to[R, l={$3\,\Omega$}, i_>={$i_x$}] (5.6,3.2) to[V, l={$4\,\mathrm{V}$}, invert] (5.6,0) -- (0,0);
+\draw (2.8,3.2) to[R, l={$2\,\Omega$}, *-] (2.8,1.6) to[cV, l={$3i_x$}, -*] (2.8,0);
+\node[nblue, font=\small\bfseries] at (1.3,1.65) {$i_1 = 1\,\mathrm{A}$};
+\node[norange, font=\small\bfseries] at (4.4,1.65) {$i_2 = 3\,\mathrm{A}$};
+\node[font=\small, align=left, fill=ngreen!6, draw=ngreen, rounded corners=5pt, inner sep=6pt] at (9.35,1.65) {%
+  {\color{nblue}Mesh 1:} $7i_1 + i_2 = 10$\\[3pt]
+  {\color{norange}Mesh 2:} $-2i_1 + 2i_2 = 4$\\[3pt]
+  $\Rightarrow i_2 = i_1 + 2$\\[4pt]
+  {\color{ngreen}$i_1 = 1\,\mathrm{A},\quad i_2 = i_x = 3\,\mathrm{A}$}\\[3pt]
+  Check: $3i_x = 9\,\mathrm{V},\ v_A = 5\,\mathrm{V}$
+};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{节点法。} 底线作 ground。左上固定 $10$ V，右上节点 $C$ 为 $-4$ V，CCVS 上端节点 $K$ 为 $v_K = 3i_x$，唯一未知量为中间节点 $v_A$。由第 \ref{sec:nodal-dependent} 节写出控制量 $i_x = \frac{v_A - (-4)}{3} = \frac{v_A + 4}{3}$，故 $v_K = v_A + 4$。在节点 $A$ 写 KCL：
+\[ \frac{v_A - 10}{5} + \frac{v_A - v_K}{2} + i_x = 0 \ \Rightarrow\ \frac{v_A - 10}{5} - 2 + \frac{v_A + 4}{3} = 0 . \]
+乘 $15$ 得 $3v_A - 30 - 30 + 5v_A + 20 = 0$，$v_A = 5$ V，$i_x = 3$ A。
+
+\textbf{网孔法。} 设顺时针网孔电流 $i_1$、$i_2$，则 $i_x = i_2$。两网孔 KVL：
+\[ -10 + 5i_1 + 2(i_1 - i_2) + 3i_2 = 0 \ \Rightarrow\ 7i_1 + i_2 = 10 , \]
+\[ -3i_2 + 2(i_2 - i_1) + 3i_2 - 4 = 0 \ \Rightarrow\ i_2 = i_1 + 2 . \]
+联立解得 $i_1 = 1$ A，$i_2 = i_x = 3$ A，两种方法一致。
+\end{solution}
+\begin{answer}
+$i_x = 3$ A。
+\end{answer}
+\end{problem}

@@ -1,0 +1,2771 @@
+\chapter[Fourier transform 与采样]{Fourier transform 和采样}
+\chapterlede{Fourier series 只能拆周期信号。这一章让周期趋于无穷，得到能拆任何信号的 Fourier transform；再用它看懂滤波（filtering）和采样（sampling）。}
+\chapterwhen{第 10 周 · 12/1、12/3 · Davis 第 14 章（采样部分 Davis 书里没有，以课上为准）}
+
+第 12 章把周期信号拆成一串 harmonic（谐波），画成 line spectrum（线谱）。
+但脉冲、一次开关、一段录音都不是周期信号。
+这一章把频谱推广到非周期信号，并用它分析滤波和采样。
+
+\begin{idea}[这一章的三个想法]
+\begin{enumerate}
+\item Laplace transform 代 $s = j\omega$，就得到 Fourier transform 的几乎所有结果。前面学过的 Laplace 表、部分分式、system function 都能直接用。
+\item 频率上相乘，就是时间上卷积（convolution）。所以一个系统对信号做的事，全由它的 $H(\omega)$ 的大小（magnitude）和相位（phase）决定。phasor 只是输入只有一个频率时的特例。
+\item 反过来，时间上相乘，就是频率上卷积（再除以 $2\pi$）。采样就是乘一排冲激，所以频谱被复制成很多份。
+\end{enumerate}
+\end{idea}
+
+% =====================================================================
+\section[从 series 到 transform]{从 Fourier series 到 Fourier transform}\label{sec:ft-from-series}
+
+\paragraph{两套频率记号（$\omega$ 域与 $f$ 域）} Davis 课本用角频率 $\omega$（rad/s），写 $X(\omega)$ 或 $X(j\omega)$；课堂与考试还常交替使用普通频率 $f$（Hz，$\omega = 2\pi f$），写 $X_f(f)$。本章两套记号并列给出，并在例题中轮流使用，确保两种写法都能直接上手。卷积写成 $*$（Davis 写 $\otimes$）。
+
+先回忆第 12 章。周期为 $T$ 的信号可以写成很多个旋转的指数相加：
+\[
+x(t) = \sum_{n=-\infty}^{\infty} c_n e^{jn\omega_0 t},\qquad
+c_n = \frac{1}{T}\int_{-T/2}^{T/2} x(t)\,e^{-jn\omega_0 t}\,dt,\qquad
+\omega_0 = \frac{2\pi}{T}.
+\]
+line spectrum 就是把每个 $c_n$ 画成 $\omega = n\omega_0$ 处的一根竖线。
+
+现在想一个不周期的信号，比如只有一个矩形脉冲。
+办法是：先假装它每隔 $T$ 重复一次，算出 line spectrum；再让 $T \to \infty$，把别的脉冲推到无穷远。
+看 line spectrum 怎么变：
+\begin{itemize}
+\item 线的间距是 $\omega_0 = 2\pi/T$。$T$ 变大，线越来越密。
+\item 每根线 $c_n$ 前面有一个 $\frac{1}{T}$，所以每根线都越来越短，最后趋于 0。
+\item 但是 $T c_n = \int_{-T/2}^{T/2} x(t)e^{-jn\omega_0 t}\,dt$ 不会趋于 0。$T$ 够大时，积分区间已经盖住整个脉冲，再变大也不多积到什么。所以 $Tc_n$ 只是某一个固定的函数在 $\omega = n\omega_0$ 处的值。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a1, scale only axis, width=5cm, height=1.5cm, xmin=-9, xmax=9, ymin=-0.2, ymax=1.5, xlabel={$t$}, ylabel={$x(t)$}, xtick={-4,4}, xticklabels={$-4$,$4$}, ytick=\empty]
+\node[font=\small, anchor=north east] at (rel axis cs:1,1) {$T=2$};
+\addplot[nblue, thick, const plot] coordinates {(-8.75,0) (-8.5,1) (-7.5,0) (-6.5,1) (-5.5,0) (-4.5,1) (-3.5,0) (-2.5,1) (-1.5,0) (-0.5,1) (0.5,0) (1.5,1) (2.5,0) (3.5,1) (4.5,0) (5.5,1) (6.5,0) (7.5,1) (8.5,0) (8.75,0)};
+\end{axis}
+\begin{axis}[name=b1, at={(a1.east)}, anchor=west, xshift=1.3cm, scale only axis, width=5.6cm, height=1.5cm, xmin=-15, xmax=15, ymin=-0.35, ymax=1.3, xlabel={$\omega$}, ylabel={$Tc_n$}, xtick={-6.283,6.283,12.566}, xticklabels={$-2\pi$,$2\pi$,$4\pi$}, ytick=\empty, clip=false]
+\addplot[ngray, dashed, thin, domain=-14.5:14.5] {sin(deg(x/2))/(x/2)};
+\addplot[nred, very thick, ycomb, samples at={-4,-3,-2,-1,1,2,3,4}] ({x*pi},{sin(deg(x*pi/2))/(x*pi/2)});
+\addplot[nred, very thick, ycomb] coordinates {(0,1)};
+\end{axis}
+\begin{axis}[name=a2, at={(a1.south west)}, anchor=north west, yshift=-0.9cm, scale only axis, width=5cm, height=1.5cm, xmin=-9, xmax=9, ymin=-0.2, ymax=1.5, xlabel={$t$}, ylabel={$x(t)$}, xtick={-4,4}, xticklabels={$-4$,$4$}, ytick=\empty]
+\node[font=\small, anchor=north east] at (rel axis cs:1,1) {$T=4$};
+\addplot[nblue, thick, const plot] coordinates {(-8.75,0) (-8.5,1) (-7.5,0) (-4.5,1) (-3.5,0) (-0.5,1) (0.5,0) (3.5,1) (4.5,0) (7.5,1) (8.5,0) (8.75,0)};
+\end{axis}
+\begin{axis}[name=b2, at={(a2.east)}, anchor=west, xshift=1.3cm, scale only axis, width=5.6cm, height=1.5cm, xmin=-15, xmax=15, ymin=-0.35, ymax=1.3, xlabel={$\omega$}, ylabel={$Tc_n$}, xtick={-6.283,6.283,12.566}, xticklabels={$-2\pi$,$2\pi$,$4\pi$}, ytick=\empty, clip=false]
+\addplot[ngray, dashed, thin, domain=-14.5:14.5] {sin(deg(x/2))/(x/2)};
+\addplot[nred, very thick, ycomb, samples at={-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9}] ({x*pi/2},{sin(deg(x*pi/4))/(x*pi/4)});
+\addplot[nred, very thick, ycomb] coordinates {(0,1)};
+\end{axis}
+\begin{axis}[name=a3, at={(a2.south west)}, anchor=north west, yshift=-0.9cm, scale only axis, width=5cm, height=1.5cm, xmin=-9, xmax=9, ymin=-0.2, ymax=1.5, xlabel={$t$}, ylabel={$x(t)$}, xtick={-4,4}, xticklabels={$-4$,$4$}, ytick=\empty]
+\node[font=\small, anchor=north east] at (rel axis cs:1,1) {$T=8$};
+\addplot[nblue, thick, const plot] coordinates {(-8.75,0) (-8.5,1) (-7.5,0) (-0.5,1) (0.5,0) (7.5,1) (8.5,0) (8.75,0)};
+\end{axis}
+\begin{axis}[name=b3, at={(a3.east)}, anchor=west, xshift=1.3cm, scale only axis, width=5.6cm, height=1.5cm, xmin=-15, xmax=15, ymin=-0.35, ymax=1.3, xlabel={$\omega$}, ylabel={$Tc_n$}, xtick={-6.283,6.283,12.566}, xticklabels={$-2\pi$,$2\pi$,$4\pi$}, ytick=\empty, clip=false]
+\addplot[ngray, dashed, thin, domain=-14.5:14.5] {sin(deg(x/2))/(x/2)};
+\addplot[nred, thick, ycomb, samples at={-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19}] ({x*pi/4},{sin(deg(x*pi/8))/(x*pi/8)});
+\addplot[nred, thick, ycomb] coordinates {(0,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{宽 1、高 1 的矩形脉冲，每隔 $T$ 重复一次。左：时间波形。右：$T$ 乘每根线的大小 $c_n$。$T$ 越大，线越密，但线的顶端一直落在同一条虚线 $\frac{\sin(\omega/2)}{\omega/2}$ 上。}\label{fig:ft-pulse-train}
+\end{figure}
+
+那个固定的函数就是 Fourier transform。
+
+\begin{example}[线越来越密，但都落在同一条曲线上]\label{ex:ft-lines-to-density}
+宽 $\tau = 1$、高 1、中心在 $t = 0$ 的矩形脉冲，每隔 $T$ 重复一次（图 \ref{fig:ft-pulse-train}）。
+算出 $T = 2, 4, 8$ 时前几根线的 $Tc_n$，并和函数 $X(\omega) = \frac{\sin(\omega/2)}{\omega/2}$ 在同一频率的值比较。
+\begin{solution}
+一个周期里只有 $|t| < 0.5$ 这一段不为 0，所以
+\[
+Tc_n = \int_{-1/2}^{1/2} e^{-jn\omega_0 t}\,dt = \frac{e^{-jn\omega_0/2} - e^{jn\omega_0/2}}{-jn\omega_0} = \frac{2\sin(n\omega_0/2)}{n\omega_0} = \frac{\sin(n\omega_0/2)}{n\omega_0/2}.
+\]
+第二个等号是把 $e^{-jn\omega_0 t}$ 积分；第三个等号用了 $e^{j\theta} - e^{-j\theta} = 2j\sin\theta$。
+结果正好是 $X(\omega) = \frac{\sin(\omega/2)}{\omega/2}$ 在 $\omega = n\omega_0$ 处的值，和 $T$ 无关。代数字：
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+$T$ & $\omega_0$ & $n=1$ & $n=2$ & $n=3$ & $n=4$ \\
+\midrule
+2 & $\pi$ & $0.637$ & $0$ & $-0.212$ & $0$ \\
+4 & $\pi/2$ & $0.900$ & $0.637$ & $0.300$ & $0$ \\
+8 & $\pi/4$ & $0.975$ & $0.900$ & $0.784$ & $0.637$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+同一个频率给出同一个数：比如 $\omega = \pi$ 是 $T=2$ 的 $n=1$、$T=4$ 的 $n=2$、$T=8$ 的 $n=4$，三处都是 $0.637 = \frac{2}{\pi}$。
+$T$ 变大只是在同一条曲线上取更多的点。
+真正的线 $c_n$ 要再除以 $T$：$T = 8$ 时 $c_1 = 0.975/8 = 0.122$，确实越来越小。
+\end{solution}
+\end{example}
+
+\subsection{定义}
+
+把上面的 $Tc_n$ 写成积分，再让 $T\to\infty$，就得到定义：
+
+\begin{summary}[Fourier transform 与逆变换：$\omega$ 域和 $f$ 域]
+\textbf{$\omega$ 域（角频率 rad/s，Davis (14.1-3)）：}
+\[
+X(\omega) = \int_{-\infty}^{\infty} x(t)\,e^{-j\omega t}\,dt,
+\qquad
+x(t) = \frac{1}{2\pi}\int_{-\infty}^{\infty} X(\omega)\,e^{j\omega t}\,d\omega .
+\]
+\textbf{$f$ 域（频率 Hz，令 $\omega = 2\pi f$、$d\omega = 2\pi\,df$）：}
+\[
+X_f(f) = \int_{-\infty}^{\infty} x(t)\,e^{-j2\pi f t}\,dt,
+\qquad
+x(t) = \int_{-\infty}^{\infty} X_f(f)\,e^{j2\pi f t}\,df .
+\]
+\end{summary}
+
+\begin{itemize}
+\item 两套定义描述的是同一个频谱：$X_f(f) = X(2\pi f)$。
+\item 换元 $\omega = 2\pi f$ 后 $\frac{d\omega}{2\pi} = df$，且冲激缩放满足 $\delta(2\pi f) = \frac{1}{2\pi}\delta(f)$：因此 \textbf{$f$ 域里所有逆变换、频率卷积、对偶、Parseval 和正弦冲激对都不再出现 $2\pi$ 或 $\pi$}。
+\item 唯一代价是求导因子从 $j\omega$ 变成 $j2\pi f$，矩形的 $\frac{\sin(\omega\tau/2)}{\omega\tau/2}$ 写成 $\frac{\sin(\pi f\tau)}{\pi f\tau}$。
+\end{itemize}
+
+\term{Fourier transform}（傅里叶变换，简称 FT）就是左边的积分：它把时间波形 $x(t)$ 变成频率的函数 $X(\omega)$。
+比如例题 \ref{ex:ft-lines-to-density} 的单个脉冲，$X(\omega) = \frac{\sin(\omega/2)}{\omega/2}$。
+右边叫 \term{inverse Fourier transform}（逆变换）：把各个频率加回去，得到原来的波形。
+$x(t)$ 和 $X(\omega)$ 叫一对 \term{transform pair}（变换对），记作 $x(t) \leftrightarrow X(\omega)$。
+
+逆变换前面的 $\frac{1}{2\pi}$ 是这样来的。Fourier series 说 $x = \sum_n c_n e^{jn\omega_0 t}$，而 $c_n = \frac{X(n\omega_0)}{T} = X(n\omega_0)\frac{\omega_0}{2\pi}$（因为 $\frac1T = \frac{\omega_0}{2\pi}$）。所以
+\[
+x(t) = \sum_n X(n\omega_0)\,e^{jn\omega_0 t}\,\frac{\omega_0}{2\pi}.
+\]
+$T \to \infty$ 时，线的间距 $\omega_0$ 变成很小的 $d\omega$，求和变成积分，$\frac{\omega_0}{2\pi}$ 变成 $\frac{d\omega}{2\pi}$。$\frac{1}{2\pi}$ 就是这么留下来的。
+
+这也说明 $X(\omega)$ 是一种\term{密度}（density）：它本身不是某个频率的“量”，乘上一小段频率宽度 $\frac{d\omega}{2\pi}$ 才是。
+就像“每米多少克”乘上长度才是质量。
+例：$T = 8$ 时 $c_1 \approx X(\pi/4)\cdot\frac{\pi/4}{2\pi} = 0.975\times\frac18 = 0.122$，和上面的表一致。
+
+\begin{warn}[$\omega$ 域 vs $f$ 域的 $2\pi$ 速查]
+\begin{itemize}
+\item \textbf{$\omega$ 域}：凡是对 $\omega$ 积分或把频率成分加起来（逆变换、Parseval、频率卷积），前面必有 $\frac{1}{2\pi}$；常数的冲激对带 $2\pi$（$1 \leftrightarrow 2\pi\delta(\omega)$）。
+\item \textbf{$f$ 域}：正逆变换对称，无 $\frac{1}{2\pi}$；$1 \leftrightarrow \delta(f)$，对偶无 $2\pi$；但求导乘 $j2\pi f$。
+\item 拿不准 $2\pi$ 在不在时，用 $X(0) = \int x(t)\,dt$ 或把 $\omega = 2\pi f$ 代回检验即可。
+\end{itemize}
+\end{warn}
+
+\subsection{怎么读一个频谱}
+
+$X(\omega)$ 叫 $x(t)$ 的 \term{spectrum}（频谱）：横轴是频率，纵轴说明每个频率附近有多少。
+它一般是复数，所以分两张图画：
+\term{amplitude spectrum}（幅度谱）$|X(\omega)|$ 说明有多少；\term{phase spectrum}（相位谱）$\angle X(\omega)$ 说明这个频率的成分往前或往后挪了多少。
+
+两个“原点检查”马上能发现算错的高度：
+\[
+X(0) = \int_{-\infty}^{\infty} x(t)\,dt\ \ (\text{波形的面积}),\qquad
+x(0) = \frac{1}{2\pi}\int_{-\infty}^{\infty} X(\omega)\,d\omega .
+\]
+第一个是把 $\omega = 0$ 代进定义（$e^{0} = 1$）；第二个是把 $t = 0$ 代进逆变换。
+例：例题 \ref{ex:ft-lines-to-density} 的脉冲面积是 $1\times1 = 1$，而 $X(0) = \lim_{\omega\to0}\frac{\sin(\omega/2)}{\omega/2} = 1$。
+
+如果 $x(t)$ 是实数（电路里的电压、电流都是），还有 \term{conjugate symmetry}（共轭对称）：
+\[
+X(-\omega) = X^*(\omega).
+\]
+原因：把 $\omega$ 换成 $-\omega$，定义里的 $e^{-j\omega t}$ 变成它的共轭，而 $x(t)$ 是实数不受影响。
+结果是 $|X|$ 左右对称（偶函数），$\angle X$ 左右反号（奇函数）。所以只看 $\omega \ge 0$ 那一半就够了。
+例：$X(\omega) = \frac{1}{2+j\omega}$ 在 $\omega = 2$ 是 $0.354\angle{-45^\circ}$，在 $\omega = -2$ 是 $0.354\angle{+45^\circ}$。
+
+\begin{recipe}[直接用定义求 FT]
+\begin{enumerate}
+\item 写出 $x(t)$ 在哪几段不为 0，每段的式子是什么。
+\item 只在这些段上积分 $\int x(t)e^{-j\omega t}\,dt$（$\int e^{-j\omega t}dt = \frac{e^{-j\omega t}}{-j\omega}$）。
+\item 结果里出现 $1 - e^{-j\omega a}$ 时，提出一半的延时：$1 - e^{-j\omega a} = e^{-j\omega a/2}\cdot 2j\sin\frac{\omega a}{2}$。
+\item 检查：$X(0)$ 等于波形面积；$x$ 是实数时 $|X|$ 左右对称。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[从 0 到 3 的矩形脉冲（$\omega$ 域）]\label{ex:ft-pulse-def}
+$x(t) = 2$（$0 < t < 3$），其他时间为 0。求 $X(\omega)$，写出 $|X(\omega)|$ 和 $\angle X(\omega)$，算出 $|X(1)|$，并检查 $X(0)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=3.6cm, height=2.2cm, xmin=-1.2, xmax=4.6, ymin=-0.4, ymax=2.8, xlabel={$t$}, ylabel={$x(t)$}, xtick={1.5,3}, xticklabels={$1.5$,$3$}, ytick={2}, yticklabels={$2$}]
+\addplot[nblue, very thick] coordinates {(-1.1,0) (0,0) (0,2) (3,2) (3,0) (4.4,0)};
+\end{axis}
+\begin{axis}[name=xa, at={(ta.east)}, anchor=west, xshift=1.2cm, scale only axis, width=4.6cm, height=2.2cm, xmin=-7, xmax=7, ymin=-0.5, ymax=7.5, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-4.189,-2.094,2.094,4.189}, xticklabels={$-\frac{4\pi}{3}$,$-\frac{2\pi}{3}$,$\frac{2\pi}{3}$,$\frac{4\pi}{3}$}, ytick={6}, yticklabels={$6$}]
+\addplot[nred, very thick, domain=-6.9:6.9] {abs(6*sin(deg(1.5*x))/(1.5*x))};
+\end{axis}
+\begin{axis}[at={(xa.east)}, anchor=west, xshift=1.3cm, scale only axis, width=3.2cm, height=2.2cm, xmin=-2.8, xmax=2.8, ymin=-3.8, ymax=3.8, xlabel={$\omega$}, ylabel={$\angle X(\omega)$}, xtick={-2.094,2.094}, xticklabels={$-\frac{2\pi}{3}$,$\frac{2\pi}{3}$}, ytick={-3.1416,3.1416}, yticklabels={$-\pi$,$\pi$}]
+\addplot[npurple, very thick, domain=-2.094:2.094] {-1.5*x};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：只有 $0 < t < 3$ 这一段，值是 2。
+
+第 2 步：在这一段上积分：
+\[
+X(\omega) = \int_0^3 2e^{-j\omega t}\,dt = 2\left[\frac{e^{-j\omega t}}{-j\omega}\right]_0^3 = \frac{2\left(1 - e^{-j3\omega}\right)}{j\omega}.
+\]
+
+第 3 步：$a = 3$，提出 $e^{-j1.5\omega}$：$1 - e^{-j3\omega} = e^{-j1.5\omega}\cdot 2j\sin(1.5\omega)$。代回去，分子分母的 $j$ 约掉：
+\[
+X(\omega) = \frac{4\sin(1.5\omega)}{\omega}\,e^{-j1.5\omega} = 6\,\frac{\sin(1.5\omega)}{1.5\omega}\,e^{-j1.5\omega}.
+\]
+最后一步把 $\frac{4}{\omega}$ 写成 $6\cdot\frac{1}{1.5\omega}$，凑出 $\frac{\sin u}{u}$ 的形状（$u = 1.5\omega$）。
+
+于是 $|X(\omega)| = 6\left|\frac{\sin 1.5\omega}{1.5\omega}\right|$。
+在 $\omega = 1$：$|X(1)| = 6\times\frac{\sin 1.5}{1.5} = 3.99$。
+零点在 $1.5\omega = \pm\pi, \pm2\pi,\ldots$，即 $\omega = \pm\frac{2\pi}{3} = \pm2.09$、$\pm\frac{4\pi}{3}$……
+相位：在第一对零点之间 $\frac{\sin u}{u} > 0$，所以 $\angle X = -1.5\omega$，是一条斜率 $-1.5$ 的直线（上图右）；$\frac{\sin u}{u}$ 变负的地方相位再加 $\pi$。$\omega = 1$ 时 $\angle X = -1.5$ rad $= -85.9^\circ$。
+
+第 4 步：$X(0) = 6\times1 = 6$，面积 $2\times3 = 6$ $\checkmark$。$|X|$ 左右对称 $\checkmark$。
+相位斜率是 $-1.5$，其相反数正好是脉冲中心 $t = 1.5$（原因见第 \ref{sec:ft-properties} 节的时移性质）。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[和 Laplace 的关系]{Fourier transform 和 Laplace transform}\label{sec:ft-laplace}
+
+把两个定义放在一起看：
+\[
+X(s) = \int_{0}^{\infty} x(t)\,e^{-st}\,dt,\qquad X(\omega) = \int_{-\infty}^{\infty} x(t)\,e^{-j\omega t}\,dt .
+\]
+如果 $x(t)$ 在 $t < 0$ 时为 0，两个积分只差一件事：Laplace 的 $s$ 可以是任何复数，FT 只取虚轴上的 $s = j\omega$。
+所以 \hot{FT 就是 Laplace transform 在虚轴上的值}：
+\[
+X(\omega) = X(s)\big|_{s = j\omega}.
+\]
+这句话有一个条件：Laplace 积分在 $s = j\omega$ 处要收敛。
+让 Laplace 积分收敛的那些 $s$ 叫 \term{region of convergence}（收敛区域，简称 ROC）。
+对 $t<0$ 时为 0 的信号，ROC 是最右边那个 pole 右边的半个平面。
+例：$e^{-2t}u(t) \leftrightarrow \frac{1}{s+2}$，pole 在 $-2$，ROC 是 $\Re s > -2$，包含整条虚轴，所以 $\Four\{e^{-2t}u(t)\} = \frac{1}{2 + j\omega}$。
+在 $\omega = 2$：$\frac{1}{2+j2} = 0.354\angle{-45^\circ}$。
+
+条件不成立有两种情况：
+\begin{itemize}
+\item \textbf{pole 在虚轴上}，比如 $u(t) \leftrightarrow \frac1s$（pole 在 0）。$u(t)$ 永远不衰减，FT 积分在 $\omega = 0$ 处是 $\int_0^\infty 1\,dt = \infty$。结果是 $\omega = 0$ 处出现一根冲激：$u(t) \leftrightarrow \pi\delta(\omega) + \frac{1}{j\omega}$（第 \ref{sec:ft-pairs} 节推导）。只代 $s = j\omega$ 会漏掉 $\pi\delta(\omega)$。
+\item \textbf{pole 在右半平面}，比如 $e^{2t}u(t) \leftrightarrow \frac{1}{s-2}$。信号越来越大，FT 根本不存在。
+\end{itemize}
+
+虚轴上的 pole 有一个通用的补法。设部分分式里有一项 $\frac{K}{s - j\omega_p}$（pole 在 $j\omega_p$，系数 $K$）。
+它对应 $Ke^{j\omega_p t}u(t)$：一个从 $t = 0$ 开始、永远转下去的指数。
+“永远转下去”的那一部分在 $\omega_p$ 处给出一根面积 $\pi K$ 的冲激，其余部分就是代 $s = j\omega$ 得到的式子。
+例：$u(t)$ 的 $K = 1$、$\omega_p = 0$，补上 $\pi\delta(\omega)$。
+
+\begin{recipe}[从 Laplace transform 得到 FT]
+\begin{enumerate}
+\item 确认 $x(t)$ 在 $t<0$ 时为 0；不是的话，把 $t>0$ 和 $t<0$ 两部分分开做（$t<0$ 的部分翻成 $x(-t)$，做完再把 $\omega$ 换成 $-\omega$）。
+\item 查 Laplace 表写出 $X(s)$；分段的波形用 $u(t-a)$ 拆开，延时 $a$ 就乘 $e^{-as}$。
+\item 看 $X(s)$ 的 poles：全在左半平面，直接代 $s = j\omega$。
+\item 有单个 pole 在虚轴上（$s = j\omega_p$，部分分式系数 $K$）：代 $s = j\omega$ 之后，再加 $\pi K\delta(\omega - \omega_p)$。
+\item 有 pole 在右半平面：信号无限增大，FT 不存在。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[截断的指数]\label{ex:ft-trunc-exp}
+$x(t) = e^{-2t}$（$0 < t < 1$），其他时间为 0。求 $X(\omega)$，检查 $X(0)$，并比较 $|X(2)|$ 和没有截断的 $e^{-2t}u(t)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=2.2cm, xmin=-0.6, xmax=2.6, ymin=-0.15, ymax=1.3, xlabel={$t$}, ylabel={$x(t)$}, xtick={1,2}, ytick={1}]
+\addplot[ngray, dashed, domain=1:2.5] {exp(-2*x)};
+\addplot[nblue, very thick, domain=0:1] {exp(-2*x)};
+\addplot[nblue, very thick] coordinates {(-0.5,0) (0,0)};
+\addplot[nblue, very thick] coordinates {(0,0) (0,1)};
+\addplot[nblue, very thick] coordinates {(1,0.1353) (1,0) (2.5,0)};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.4cm, scale only axis, width=5cm, height=2.2cm, xmin=-10, xmax=10, ymin=-0.05, ymax=0.6, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-6,-2,2,6}, ytick={0.432}, yticklabels={$0.432$}]
+\addplot[ngray, dashed, domain=-9.8:9.8] {1/sqrt(4+x^2)};
+\addplot[nred, very thick, domain=-9.8:9.8, samples=300] {sqrt((1-exp(-2)*cos(deg(x)))^2 + (exp(-2)*sin(deg(x)))^2)/sqrt(4+x^2)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（虚线：没有截断的 $e^{-2t}u(t)$ 和它的 $|X|$。）
+\begin{solution}
+第 1 步：$x(t)$ 在 $t<0$ 时为 0 $\checkmark$。
+
+第 2 步：用阶跃拆开：$x = e^{-2t}u(t) - e^{-2t}u(t-1)$。第二项要写成“$(t-1)$ 的函数乘 $u(t-1)$”才能用延时：$e^{-2t} = e^{-2}e^{-2(t-1)}$。所以
+\[
+X(s) = \frac{1}{s+2} - e^{-2}\,\frac{e^{-s}}{s+2} = \frac{1 - e^{-2}e^{-s}}{s+2}.
+\]
+
+第 3 步：$s = -2$ 时分子是 $1 - e^{-2}e^{2} = 0$，和分母一起抵消，所以这个 $X(s)$ 根本没有 pole。
+这对所有\term{有限长}（time-limited：只在一段有限时间里不为 0）的波形都成立：它们的 FT 一定存在。直接代 $s = j\omega$：
+\[
+X(\omega) = \frac{1 - e^{-2}e^{-j\omega}}{2 + j\omega}.
+\]
+
+第 4、5 步：用不到。
+
+检查：$X(0) = \frac{1 - e^{-2}}{2} = 0.432$，而面积 $\int_0^1 e^{-2t}dt = \frac{1 - e^{-2}}{2} = 0.432$ $\checkmark$。
+$|X(2)| = \frac{|1 - 0.135\,e^{-j2}|}{|2 + j2|} = 0.376$，没截断时是 $\frac{1}{\sqrt8} = 0.354$。
+截掉的尾巴很小，所以低频几乎不变；但截断带来的“突然掉到 0”在高频多出一些起伏（上图右的波纹）。
+\end{solution}
+\end{example}
+
+\begin{example}[RC 电路的阶跃响应：pole 在虚轴上]\label{ex:ft-step-resp}
+一阶 lowpass 的阶跃响应是 $x(t) = (1 - e^{-t})u(t)$。求 $X(\omega)$，并说明冲激从哪里来。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=2.2cm, xmin=-1, xmax=5.5, ymin=-0.15, ymax=1.3, xlabel={$t$}, ylabel={$x(t)$}, xtick={1,2,3,4}, ytick={1}]
+\addplot[nblue, very thick, domain=0:5.3] {1-exp(-x)};
+\addplot[nblue, very thick] coordinates {(-0.9,0) (0,0)};
+\addplot[ngray, dashed] coordinates {(0,1) (5.3,1)};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.4cm, scale only axis, width=5cm, height=2.2cm, xmin=-4, xmax=4, ymin=-0.1, ymax=3.9, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-3,-1,1,3}, ytick={0.707}, yticklabels={$0.707$}, clip=false]
+\addplot[nred, very thick, domain=0.5:3.9] {1/(x*sqrt(1+x^2))};
+\addplot[nred, very thick, domain=-3.9:-0.5] {1/(-x*sqrt(1+x^2))};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,3.1) node[right, font=\small] {$\pi$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：$t<0$ 时为 0 $\checkmark$。
+
+第 2 步：$X(s) = \frac1s - \frac{1}{s+1} = \frac{1}{s(s+1)}$。
+
+第 3 步：pole $-1$ 在左半平面，没问题；pole $0$ 在虚轴上，要用第 4 步。
+
+第 4 步：$s = 0$ 处的部分分式系数是 $K = 1$（就是上面 $\frac1s$ 前面的系数）。代 $s = j\omega$ 再补一根面积 $\pi K = \pi$ 的冲激：
+\[
+X(\omega) = \pi\delta(\omega) + \frac{1}{j\omega(1 + j\omega)}.
+\]
+冲激来自 $x(t)$ 里“永远不衰减”的部分：$t$ 很大时 $x \to 1$，这个直流（DC）一直在，所以全部堆在 $\omega = 0$ 上。
+其余的连续部分来自 $t = 0$ 时的突然开始和随后的指数上升。
+例如 $\omega = 1$：$\frac{1}{j(1+j)} = 0.707\angle{-135^\circ}$。
+
+检查：用线性逐项做，$\Four\{u\} - \Four\{e^{-t}u\} = \pi\delta(\omega) + \frac{1}{j\omega} - \frac{1}{1+j\omega}$，通分后正是 $\pi\delta(\omega) + \frac{1}{j\omega(1+j\omega)}$ $\checkmark$。
+\end{solution}
+\end{example}
+
+\begin{warn}[两个常见的漏写]
+\begin{itemize}
+\item $u(t)$ 的 FT 不是 $\frac{1}{j\omega}$，是 $\pi\delta(\omega) + \frac{1}{j\omega}$。
+\item $\cos(\omega_0 t)u(t) \leftrightarrow \frac{s}{s^2+\omega_0^2}$ 的 poles $\pm j\omega_0$ 在虚轴上，两个系数都是 $\frac12$。所以 FT 是 $\frac{\pi}{2}\left[\delta(\omega-\omega_0) + \delta(\omega+\omega_0)\right] + \frac{j\omega}{\omega_0^2 - \omega^2}$，不只是后面那个分式。
+\end{itemize}
+\end{warn}
+
+% =====================================================================
+\section[常用变换对]{常用变换对和它们的图}\label{sec:ft-pairs}
+
+做题时很少从定义积分。通常是把信号拆成几个认识的波形，每个查表。
+这一节把表里每一对的来历讲清楚，并画出时间和频率两边的图。
+
+\subsection{冲激和只有一个频率的信号}
+
+\textbf{冲激。}用冲激的 sampling property（取样性质：$\int f(t)\delta(t-a)\,dt = f(a)$）：
+\[
+\delta(t) \leftrightarrow 1,\qquad \delta(t - a) \leftrightarrow e^{-j\omega a}.
+\]
+$\delta(t)$ 的 FT 在所有频率都是 1：\hot{冲激含有所有频率，而且每个频率一样多}。
+例：$\delta(t-2) \leftrightarrow e^{-j2\omega}$，大小一直是 1，只有相位 $-2\omega$ 随频率变。
+
+\textbf{一个旋转的指数。}$e^{j\omega_0 t}$ 只含一个频率 $\omega_0$，所以它的 FT 应该只在 $\omega_0$ 处不为 0，也就是一根冲激 $A\delta(\omega - \omega_0)$。
+用逆变换定出面积 $A$：
+\[
+\frac{1}{2\pi}\int_{-\infty}^{\infty} A\delta(\omega - \omega_0)\,e^{j\omega t}\,d\omega = \frac{A}{2\pi}e^{j\omega_0 t}.
+\]
+要等于 $e^{j\omega_0 t}$，就要 $A = 2\pi$。这是全章最重要的一对：
+\[
+e^{j\omega_0 t} \leftrightarrow 2\pi\,\delta(\omega - \omega_0).
+\]
+常数、cos、sin 都是几个这样的指数加起来，所以它们的 FT 都是几根冲激：
+\begin{itemize}
+\item 常数：$1 = e^{j0t}$，所以 $1 \leftrightarrow 2\pi\delta(\omega)$。常数只有频率 0（DC）。
+\item cos：$\cos\omega_0 t = \frac12e^{j\omega_0 t} + \frac12e^{-j\omega_0 t}$，所以 $\cos\omega_0 t \leftrightarrow \pi\left[\delta(\omega - \omega_0) + \delta(\omega + \omega_0)\right]$。
+\item sin：$\sin\omega_0 t = \frac{1}{2j}e^{j\omega_0 t} - \frac{1}{2j}e^{-j\omega_0 t}$，而 $\frac{2\pi}{2j} = -j\pi$，所以 $\sin\omega_0 t \leftrightarrow -j\pi\,\delta(\omega - \omega_0) + j\pi\,\delta(\omega + \omega_0)$。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-1.4, ymax=1.5, xlabel={$t$}, ylabel={$\cos\omega_0t$}, xtick={-2,2}, xticklabels={$-T$,$T$}, ytick={1}]
+\addplot[nblue, very thick, domain=-3.2:3.2] {cos(deg(pi*x))};
+\end{axis}
+\begin{axis}[name=fa, at={(ta.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-1.3, ymax=1.5, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-2,2}, xticklabels={$-\omega_0$,$\omega_0$}, ytick=\empty, clip=false]
+\draw[nred, very thick, -{Stealth[length=5pt]}] (2,0) -- (2,1) node[above, font=\small] {$\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-2,0) -- (-2,1) node[above, font=\small] {$\pi$};
+\end{axis}
+\begin{axis}[name=tb, at={(ta.south west)}, anchor=north west, yshift=-1cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-1.4, ymax=1.5, xlabel={$t$}, ylabel={$\sin\omega_0t$}, xtick={-2,2}, xticklabels={$-T$,$T$}, xticklabel style={anchor=north west}, ytick={1}]
+\addplot[nblue, very thick, domain=-3.2:3.2] {sin(deg(pi*x))};
+\end{axis}
+\begin{axis}[at={(tb.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-1.5, ymax=1.5, xlabel={$\omega$}, ylabel={$\Im X(\omega)$}, xtick=\empty, ytick=\empty, clip=false]
+\node[font=\small, anchor=north] at (-2,0) {$-\omega_0$};
+\node[font=\small, anchor=south] at (2,0) {$\omega_0$};
+\draw[npurple, very thick, -{Stealth[length=5pt]}] (2,0) -- (2,-1) node[below, font=\small] {$-\pi$};
+\draw[npurple, very thick, -{Stealth[length=5pt]}] (-2,0) -- (-2,1) node[above, font=\small] {$+\pi$};
+\end{axis}
+\end{tikzpicture}
+\caption{上：$\cos\omega_0t$ 的频谱是两根实数冲激。下：$\sin\omega_0t$ 的频谱是两根纯虚数冲激，图里画的是虚部：$+\omega_0$ 处 $-\pi$，$-\omega_0$ 处 $+\pi$。箭头旁边的数是面积，不是高度。}\label{fig:ft-cos-sin}
+\end{figure}
+
+\subsection{sgn 和 u(t)}
+
+\term{signum function}（符号函数）$\sgn(t)$：$t > 0$ 时为 1，$t < 0$ 时为 $-1$。例：$\sgn(3) = 1$，$\sgn(-0.5) = -1$。
+
+它只在 $t = 0$ 跳一次，从 $-1$ 跳到 $+1$，高度 2，所以它的导数是 $2\delta(t) \leftrightarrow 2$。
+求导在频率上是乘 $j\omega$（第 \ref{sec:ft-properties} 节），反过来就是除以 $j\omega$：$\sgn(t) \leftrightarrow \frac{2}{j\omega}$。
+求导会丢掉常数部分，但 $\sgn$ 左右平均是 0，没有常数，所以不用补 $\delta(\omega)$。
+
+$u(t) = \frac12 + \frac12\sgn(t)$（$t>0$ 时 $\frac12+\frac12 = 1$，$t<0$ 时 $\frac12 - \frac12 = 0$）。逐项查表：
+\[
+u(t) \leftrightarrow \frac12\cdot2\pi\delta(\omega) + \frac12\cdot\frac{2}{j\omega} = \pi\delta(\omega) + \frac{1}{j\omega}.
+\]
+$\pi\delta(\omega)$ 来自 $u(t)$ 的平均值 $\frac12$。这和上一节第 4 步补的冲激一样。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-1.4, ymax=1.5, xlabel={$t$}, ylabel={$\sgn(t)$}, xtick=\empty, ytick={1}]
+\addplot[nblue, very thick] coordinates {(-2.9,-1) (0,-1) (0,1) (2.9,1)};
+\node[font=\small, anchor=west] at (0.08,-1) {$-1$};
+\end{axis}
+\begin{axis}[name=fa, at={(ta.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-5, xmax=5, ymin=-0.2, ymax=4.5, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-2,2}, ytick={1}, yticklabels={$1$}]
+\addplot[nred, very thick, domain=0.5:4.9] {2/x};
+\addplot[nred, very thick, domain=-4.9:-0.5] {-2/x};
+\end{axis}
+\begin{axis}[name=tb, at={(ta.south west)}, anchor=north west, yshift=-1.4cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-1.4, ymax=1.5, xlabel={$t$}, ylabel={$u(t)$}, xtick=\empty, ytick={1}]
+\addplot[nblue, very thick] coordinates {(-2.9,0) (0,0) (0,1) (2.9,1)};
+\end{axis}
+\begin{axis}[at={(tb.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-5, xmax=5, ymin=-0.2, ymax=4.3, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-2,2}, ytick={0.5}, yticklabels={$0.5$}, clip=false]
+\addplot[nred, very thick, domain=0.4:4.9] {1/x};
+\addplot[nred, very thick, domain=-4.9:-0.4] {-1/x};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,3.6) node[right, font=\small] {$\pi$};
+\end{axis}
+\end{tikzpicture}
+\caption{上：$\sgn(t) \leftrightarrow \frac{2}{j\omega}$，大小 $\frac{2}{|\omega|}$，没有冲激。下：$u(t) \leftrightarrow \pi\delta(\omega) + \frac{1}{j\omega}$，多了 $\omega = 0$ 处面积 $\pi$ 的冲激（来自平均值 $\frac12$）。}\label{fig:ft-sgn-u}
+\end{figure}
+
+\subsection{指数}
+
+$e^{-at}u(t)$（$a > 0$）：pole 在 $-a$，按上一节的步骤直接代 $s = j\omega$：$e^{-at}u(t) \leftrightarrow \frac{1}{a + j\omega}$。
+
+$e^{-a|t|}$ 在两边都有，是一个\term{双边}（two-sided）波形。按上一节第 1 步分成两半：$t>0$ 那一半给 $\frac{1}{a + j\omega}$；$t<0$ 那一半翻过来是同一个 $e^{-at}u(t)$，再把 $\omega$ 换成 $-\omega$，给 $\frac{1}{a - j\omega}$。相加：
+\[
+e^{-a|t|} \leftrightarrow \frac{1}{a + j\omega} + \frac{1}{a - j\omega} = \frac{2a}{a^2 + \omega^2}.
+\]
+例：$a = 2$ 时 $X(0) = 1$，正是 $\int e^{-2|t|}dt = 2\times\frac12 = 1$。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.35, xlabel={$t$}, ylabel={$e^{-at}u(t)$}, xtick={1}, xticklabels={$\frac1a$}, ytick={1}]
+\addplot[nblue, very thick, domain=0:2.9] {exp(-x)};
+\addplot[nblue, very thick] coordinates {(-2.9,0) (0,0) (0,1)};
+\end{axis}
+\begin{axis}[name=fa, at={(ta.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-5, xmax=5, ymin=-0.2, ymax=1.35, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-1,1}, xticklabels={$-a$,$a$}, ytick={1}, yticklabels={$\frac1a$}]
+\addplot[nred, very thick, domain=-4.9:4.9] {1/sqrt(1+x^2)};
+\addplot[ngray, dashed] coordinates {(1,0) (1,0.707)};
+\fill[nred] (1,0.707) circle (1.5pt) node[anchor=south west, font=\small] {$\frac{0.707}{a}$};
+\end{axis}
+\begin{axis}[name=tb, at={(ta.south west)}, anchor=north west, yshift=-1cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.35, xlabel={$t$}, ylabel={$e^{-a|t|}$}, xtick={-1,1}, xticklabels={$-\frac1a$,$\frac1a$}, ytick={1}]
+\addplot[nblue, very thick, domain=-2.9:2.9] {exp(-abs(x))};
+\end{axis}
+\begin{axis}[at={(tb.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-5, xmax=5, ymin=-0.2, ymax=2.5, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-1,1}, xticklabels={$-a$,$a$}, ytick={1,2}, yticklabels={$\frac1a$,$\frac2a$}]
+\addplot[nred, very thick, domain=-4.9:4.9] {2/(1+x^2)};
+\end{axis}
+\end{tikzpicture}
+\caption{上：$e^{-at}u(t) \leftrightarrow \frac{1}{a+j\omega}$，大小在 $\omega = a$ 降到 $\frac{0.707}{a}$；相位 $-\arctan\frac{\omega}{a}$ 从 0 降到 $-\frac{\pi}{2}$（图里没画）。下：$e^{-a|t|} \leftrightarrow \frac{2a}{a^2+\omega^2}$，实数、偶函数（因为波形是偶函数），没有相位。}\label{fig:ft-exp}
+\end{figure}
+
+\subsection{矩形、三角形和 sinc}
+
+\term{rectangular pulse}（矩形脉冲）：写成 $A\rect(t/\tau)$，意思是高 $A$、宽 $\tau$、中心在 0。
+例：$2\rect(t/3)$ 在 $|t| < 1.5$ 上等于 2。
+照例题 \ref{ex:ft-pulse-def} 的算法（只是中心换到 0，没有 $e^{-j1.5\omega}$）：
+\[
+A\rect(t/\tau) \leftrightarrow A\tau\,\frac{\sin(\omega\tau/2)}{\omega\tau/2}.
+\]
+$\frac{\sin u}{u}$ 这个形状叫 \term{sinc}。Davis 定义 $\sinc(u) = \frac{\sin u}{u}$（有的书和课上用 $\frac{\sin\pi u}{\pi u}$，用之前要看清是哪一个；这一章都把式子写全）。
+它在 $u = 0$ 时是 1，零点在 $u = \pm\pi, \pm2\pi, \ldots$。所以矩形的频谱：峰值 $A\tau$（就是面积），零点在 $\omega = \pm\frac{2\pi}{\tau}, \pm\frac{4\pi}{\tau},\ldots$。
+\hot{时间上越宽，频谱越窄}：宽 $\tau$ 的脉冲，频谱第一个零点在 $\frac{2\pi}{\tau}$。
+
+把这一对左右对调（第 \ref{sec:ft-properties} 节的 duality），就得到频率上的矩形：
+\begin{equation*}
+\frac{\sin(Wt)}{\pi t} \leftrightarrow \begin{cases}1, & |\omega| < W\\ 0, & |\omega| > W\end{cases}
+\end{equation*}
+时间上的峰值是 $\frac{W}{\pi}$（等于频谱面积 $2W$ 除以 $2\pi$），零点在 $t = \pm\frac{\pi}{W}, \pm\frac{2\pi}{W}, \ldots$。第 \ref{sec:ft-filtering} 节会看到它是理想 lowpass 的冲激响应。
+
+\term{triangle}（三角形脉冲）：高 $A$、底从 $-\tau$ 到 $\tau$。它是两个宽 $\tau$ 的矩形的卷积（再除以 $\tau$），卷积在频率上是相乘（第 \ref{sec:ft-properties} 节），所以频谱是 sinc 的平方：
+\[
+\text{高 } A\text{、底 } [-\tau, \tau] \text{ 的三角形} \leftrightarrow A\tau\left[\frac{\sin(\omega\tau/2)}{\omega\tau/2}\right]^2 .
+\]
+峰值 $A\tau$ 还是面积；零点和宽 $\tau$ 的矩形一样；永远 $\ge 0$。
+例：$A = 1$、$\tau = 2$ 时 $X(0.7) = 2\left[\frac{\sin0.7}{0.7}\right]^2 = 1.69$。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-0.3, ymax=1.4, xlabel={$t$}, ylabel={$A\rect(t/\tau)$}, xtick={-1,1}, xticklabels={$-\frac{\tau}{2}$,$\frac{\tau}{2}$}, ytick=\empty]
+\addplot[nblue, very thick] coordinates {(-3.2,0) (-1,0) (-1,1) (1,1) (1,0) (3.2,0)};
+\node[nblue, font=\small, anchor=south west] at (0.1,1) {$A$};
+\end{axis}
+\begin{axis}[name=fa, at={(ta.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-10, xmax=10, ymin=-0.35, ymax=1.4, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-6.283,-3.1416,3.1416,6.283}, xticklabels={$-\frac{4\pi}{\tau}$,$-\frac{2\pi}{\tau}$,$\frac{2\pi}{\tau}$,$\frac{4\pi}{\tau}$}, ytick=\empty, clip=false]
+\addplot[nred, very thick, domain=-9.9:9.9] {sin(deg(x))/x};
+\node[nred, font=\small, anchor=south west] at (0.1,1) {$A\tau$};
+\end{axis}
+\begin{axis}[name=tb, at={(ta.south west)}, anchor=north west, yshift=-1.1cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-0.3, ymax=1.4, xlabel={$t$}, ylabel={}, xtick={-2,2}, xticklabels={$-\tau$,$\tau$}, ytick=\empty]
+\addplot[nblue, very thick] coordinates {(-3.2,0) (-2,0) (0,1) (2,0) (3.2,0)};
+\node[nblue, font=\small, anchor=south west] at (0.1,1) {$A$};
+\end{axis}
+\begin{axis}[name=fb, at={(tb.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-10, xmax=10, ymin=-0.35, ymax=1.4, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-6.283,-3.1416,3.1416,6.283}, xticklabels={$-\frac{4\pi}{\tau}$,$-\frac{2\pi}{\tau}$,$\frac{2\pi}{\tau}$,$\frac{4\pi}{\tau}$}, ytick=\empty, clip=false]
+\addplot[nred, very thick, domain=-9.9:9.9] {(sin(deg(x))/x)^2};
+\node[nred, font=\small, anchor=south west] at (0.1,1) {$A\tau$};
+\end{axis}
+\begin{axis}[name=tc, at={(tb.south west)}, anchor=north west, yshift=-1.1cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-10, xmax=10, ymin=-0.35, ymax=1.4, xlabel={$t$}, ylabel={}, xtick={-6.283,-3.1416,3.1416,6.283}, xticklabels={$-\frac{2\pi}{W}$,$-\frac{\pi}{W}$,$\frac{\pi}{W}$,$\frac{2\pi}{W}$}, ytick=\empty, clip=false]
+\addplot[nblue, very thick, domain=-9.9:9.9] {sin(deg(x))/x};
+\node[nblue, font=\small, anchor=south west] at (0.1,1) {$\frac{W}{\pi}$};
+\end{axis}
+\begin{axis}[at={(tc.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-0.3, ymax=1.6, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-1,1}, xticklabels={$-W$,$W$}, ytick=\empty]
+\addplot[nred, very thick] coordinates {(-3.2,0) (-1,0) (-1,1) (1,1) (1,0) (3.2,0)};
+\node[nred, font=\small, anchor=south west] at (0.1,1) {$1$};
+\end{axis}
+\end{tikzpicture}
+\caption{上：矩形 $\leftrightarrow$ sinc。中：三角形 $\leftrightarrow$ sinc 的平方（零点位置相同，但永远 $\ge 0$）。下：把第一对左右对调，时间上的 $\frac{\sin Wt}{\pi t}$（峰值 $\frac{W}{\pi}$）$\leftrightarrow$ 频率上高 1 的矩形。}\label{fig:ft-rect-tri}
+\end{figure}
+
+\subsection{冲激串}
+
+\term{impulse train}（冲激串）：每隔 $T$ 一根面积 1 的冲激，$\sum_n \delta(t - nT)$。
+例：$T = 1$ ms 时，冲激在 $t = 0, \pm1, \pm2, \ldots$ ms。采样那两节全靠它。
+
+它是周期信号，周期 $T$。按第 12 章，它的 Fourier series 系数是
+$c_k = \frac1T\int_{-T/2}^{T/2}\delta(t)e^{-jk\omega_s t}dt = \frac1T$（一个周期里只有 $t = 0$ 那一根冲激），这里 $\omega_s = \frac{2\pi}{T}$。
+每一项 $c_k e^{jk\omega_s t}$ 变成一根面积 $2\pi c_k = \frac{2\pi}{T}$ 的冲激，所以
+\[
+\sum_n \delta(t - nT) \leftrightarrow \frac{2\pi}{T}\sum_k \delta(\omega - k\omega_s),\qquad \omega_s = \frac{2\pi}{T}.
+\]
+\hot{冲激串的 FT 还是冲激串}：时间上间隔 $T$，频率上间隔 $\omega_s = \frac{2\pi}{T}$，每根面积也是 $\omega_s$。
+例：$T = 1$ ms，$\omega_s = 2000\pi = 6283$ rad/s，频率上每根冲激的面积也是 6283。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=1.6cm, xmin=-3.4, xmax=3.4, ymin=-0.2, ymax=1.5, axis y line=none, xlabel={$t$}, xtick={-1,1,2}, xticklabels={$-T$,$T$,$2T$}, clip=false]
+\pgfplotsinvokeforeach{-3,...,3}{\draw[nblue, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,1);}
+\node[nblue, font=\small, anchor=south] at (0,1) {$1$};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.5cm, scale only axis, width=4.6cm, height=1.6cm, xmin=-3.4, xmax=3.4, ymin=-0.2, ymax=1.5, axis y line=none, xlabel={$\omega$}, xtick={-1,1,2}, xticklabels={$-\omega_s$,$\omega_s$,$2\omega_s$}, clip=false]
+\pgfplotsinvokeforeach{-3,...,3}{\draw[nred, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,1);}
+\node[nred, font=\small, anchor=south] at (0,1) {$\frac{2\pi}{T}$};
+\end{axis}
+\end{tikzpicture}
+\caption{冲激串 $\leftrightarrow$ 冲激串。左：间隔 $T$、面积 1。右：间隔 $\omega_s = \frac{2\pi}{T}$、面积 $\frac{2\pi}{T}$。}\label{fig:ft-comb}
+\end{figure}
+
+\subsection{总表}
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+$x(t)$ & $\omega$ 域 $X(\omega)$ & $f$ 域 $X_f(f)$ \\
+\midrule
+$\delta(t)$ & $1$ & $1$ \\
+$\delta(t - a)$ & $e^{-j\omega a}$ & $e^{-j2\pi f a}$ \\
+$e^{j\omega_0 t} = e^{j2\pi f_0 t}$ & $2\pi\delta(\omega - \omega_0)$ & $\delta(f - f_0)$ \\
+$1$ & $2\pi\delta(\omega)$ & $\delta(f)$ \\
+$\cos\omega_0 t = \cos(2\pi f_0 t)$ & $\pi[\delta(\omega-\omega_0) + \delta(\omega+\omega_0)]$ & $\frac12[\delta(f-f_0) + \delta(f+f_0)]$ \\
+$\sin\omega_0 t = \sin(2\pi f_0 t)$ & $-j\pi\delta(\omega-\omega_0) + j\pi\delta(\omega+\omega_0)$ & $\frac{1}{2j}[\delta(f-f_0) - \delta(f+f_0)]$ \\
+$\sgn(t)$ & $\frac{2}{j\omega}$ & $\frac{1}{j\pi f}$ \\
+$u(t)$ & $\pi\delta(\omega) + \frac{1}{j\omega}$ & $\frac12\delta(f) + \frac{1}{j2\pi f}$ \\
+$e^{-at}u(t)$ & $\frac{1}{a + j\omega}$ & $\frac{1}{a + j2\pi f}$ \\
+$e^{-a|t|}$ & $\frac{2a}{a^2 + \omega^2}$ & $\frac{2a}{a^2 + (2\pi f)^2}$ \\
+$A\rect(t/\tau)$ & $A\tau\frac{\sin(\omega\tau/2)}{\omega\tau/2}$ & $A\tau\frac{\sin(\pi f\tau)}{\pi f\tau}$ \\
+三角形，高 $A$，底 $[-\tau,\tau]$ & $A\tau\left[\frac{\sin(\omega\tau/2)}{\omega\tau/2}\right]^2$ & $A\tau\left[\frac{\sin(\pi f\tau)}{\pi f\tau}\right]^2$ \\
+$\frac{\sin Wt}{\pi t} = 2B\frac{\sin(2\pi Bt)}{2\pi Bt}$ & $1$（$|\omega| < W$） & $1$（$|f| < B$，$W=2\pi B$） \\
+$\sum_n\delta(t - nT)$ & $\frac{2\pi}{T}\sum_k\delta(\omega - k\omega_s)$ & $\frac{1}{T}\sum_k\delta(f - kf_s)$ \\
+\bottomrule
+\end{tabular}
+\caption{常用变换对（$a > 0$，$\omega_s = 2\pi/T$，$f_s = 1/T$）。}\label{tab:ft-pairs}
+\end{table}
+
+\begin{recipe}[查表求 FT，或者反过来读频谱]
+\begin{enumerate}
+\item 把信号拆成表里有的项（常数、cos、sin、指数、矩形……），系数和延时照抄。
+\item 每一项查表，再加起来（FT 是线性的）。
+\item 画频谱：冲激画成箭头，旁边写面积；复数的部分把实部和虚部（或大小和相位）分开画。
+\item 检查：$X(0)$ 等于面积；实数的偶函数 $\leftrightarrow$ 实数的偶频谱；实数的奇函数 $\leftrightarrow$ 纯虚数的奇频谱。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[常数 + cos + sin 的频谱（$\omega$ 域）]\label{ex:ft-lines}
+画出 $x(t) = 3 + 4\cos 2t - 2\sin 5t$ 的频谱，标出每根冲激的位置和面积。
+\begin{solution}
+第 1 步：三项分别是常数、cos、sin，都在表里。
+
+第 2 步：逐项查表，系数照抄：
+\begin{align*}
+3 &\leftrightarrow 3\cdot2\pi\delta(\omega) = 6\pi\delta(\omega),\\
+4\cos 2t &\leftrightarrow 4\pi\delta(\omega - 2) + 4\pi\delta(\omega + 2),\\
+-2\sin 5t &\leftrightarrow -2\left[-j\pi\delta(\omega-5) + j\pi\delta(\omega+5)\right] = 2j\pi\,\delta(\omega - 5) - 2j\pi\,\delta(\omega + 5).
+\end{align*}
+
+第 3 步：实部有 3 根（0 处 $6\pi$，$\pm2$ 处各 $4\pi$），虚部有 2 根（$+5$ 处 $+2\pi$，$-5$ 处 $-2\pi$）：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=fa, scale only axis, width=5cm, height=2cm, xmin=-6.5, xmax=6.5, ymin=-0.5, ymax=6.5, axis y line=none, xlabel={$\omega$}, xtick={-5,-2,2,5}, clip=false]
+\node[font=\small, anchor=north west] at (rel axis cs:0,1) {$\Re X(\omega)$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,5) node[above, font=\small] {$6\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (2,0) -- (2,3.3) node[above, font=\small] {$4\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-2,0) -- (-2,3.3) node[above, font=\small] {$4\pi$};
+\end{axis}
+\begin{axis}[at={(fa.east)}, anchor=west, xshift=1.4cm, scale only axis, width=5cm, height=2cm, xmin=-6.5, xmax=6.5, ymin=-3.2, ymax=3.2, axis y line=none, xlabel={$\omega$}, xtick=\empty, clip=false]
+\node[font=\small, anchor=north west] at (rel axis cs:0,1) {$\Im X(\omega)$};
+\draw (0,-0.1) -- (0,0.1);
+\node[font=\small, anchor=north] at (-2,0) {$-2$}; \node[font=\small, anchor=north] at (2,0) {$2$};
+\node[font=\small, anchor=south] at (-5,0.1) {$-5$}; \node[font=\small, anchor=north] at (5,-0.1) {$5$};
+\draw[npurple, very thick, -{Stealth[length=5pt]}] (5,0) -- (5,1.8) node[above, font=\small] {$2\pi$};
+\draw[npurple, very thick, -{Stealth[length=5pt]}] (-5,0) -- (-5,-1.8) node[below, font=\small] {$-2\pi$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+第 4 步：实部来自常数和 cos（偶函数），左右对称 $\checkmark$；虚部来自 sin（奇函数），左右反号 $\checkmark$。
+注意 $-2\sin5t$ 前面的负号把 sin 的标准图（$+\omega_0$ 处向下）翻成了 $+5$ 处向上。
+\end{solution}
+\end{example}
+
+\begin{example}[从频谱读出波形（$f$ 域）]\label{ex:ft-read-back}
+一个信号的 $f$ 域频谱是实数：$X_f(f) = 6\,\frac{\sin(3\pi f)}{3\pi f}$。不做积分，说出 $x(t)$ 是什么，并用 $f$ 域原点检查 $x(0) = \int_{-\infty}^{\infty} X_f(f)\,df$ 验证。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ra, scale only axis, width=5cm, height=2cm, xmin=-1.5, xmax=1.5, ymin=-1.8, ymax=7, axis x line=bottom, axis y line=center, xlabel={$f$ (Hz)}, ylabel={}, xtick={0.3333,0.6667,1}, xticklabels={$\frac{1}{3}$,$\frac{2}{3}$,$1$}, ytick={6}, clip=false]
+\addplot[ngray, thin] coordinates {(-1.5,0) (1.5,0)};
+\node[font=\small, anchor=south] at (axis cs:0,7.3) {$X_f(f)$};
+\addplot[nred, thick, domain=-1.48:1.48, samples=220] {6*sin(deg(3*pi*x))/(3*pi*x)};
+\end{axis}
+\begin{axis}[at={(ra.east)}, anchor=west, xshift=1.4cm, scale only axis, width=4cm, height=2cm, xmin=-3, xmax=3, ymin=-0.3, ymax=2.6, xlabel={$t$}, ylabel={$x(t)$}, xtick={-1.5,1.5}, ytick={2}]
+\addplot[nblue, very thick] coordinates {(-3,0) (-1.5,0) (-1.5,2) (1.5,2) (1.5,0) (3,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（左：给定的 $f$ 域频谱，第一对零点在 $f = \pm\frac{1}{3}$ Hz。右：读出来的波形。）
+\begin{solution}
+第 1 步（反过来查表 \ref{tab:ft-pairs} 的 $f$ 域列）：$A\rect(t/\tau) \leftrightarrow A\tau\frac{\sin(\pi f\tau)}{\pi f\tau}$。
+
+第 2 步：对照 $6\,\frac{\sin(3\pi f)}{3\pi f}$，直接读出脉宽 $\tau = 3$ s；峰值 $A\tau = 6$，所以高 $A = 2$。即 $x(t) = 2$（$|t| < 1.5$），其余为 0。
+
+第 3 步：频谱为实偶函数，无 $e^{-j2\pi f a}$ 相移因子，脉冲以 $t = 0$ 为中心。（代 $\omega = 2\pi f$ 即回到 $\omega$ 域表达式 $6\frac{\sin(1.5\omega)}{1.5\omega}$，与例题 \ref{ex:ft-pulse-def} 只差延时 $1.5$ s。）
+
+第 4 步：$f$ 域逆变换在 $t = 0$ 处没有 $\frac{1}{2\pi}$！用 $\int_{-\infty}^{\infty}\frac{\sin(\pi\tau f)}{\pi\tau f}\,df = \frac{1}{\tau}$：
+\[
+x(0) = \int_{-\infty}^{\infty} 6\,\frac{\sin(3\pi f)}{3\pi f}\,df = 6\cdot\frac{1}{3} = 2\ \checkmark.
+\]
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[性质工具箱]{性质：从已知的变换对得到新的}\label{sec:ft-properties}
+
+表里只有十几对。遇到新信号时，几乎总能把它看成“对某个已知波形做了一个操作”：延时、缩放、乘一个 cos、求导、卷积……
+每一个操作在频率上都有一个固定的对应操作，这就是 FT 的性质（properties）。
+有了它们，就不用再从定义积分。
+
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+性质 & 时间上 & $\omega$ 域 & $f$ 域 \\
+\midrule
+linearity（线性） & $a\,x + b\,y$ & $a X(\omega) + b Y(\omega)$ & $a X_f(f) + b Y_f(f)$ \\
+time shift（时移） & $x(t - t_0)$ & $e^{-j\omega t_0}X(\omega)$ & $e^{-j2\pi f t_0}X_f(f)$ \\
+frequency shift（频移） & $e^{j\omega_0 t}x(t)$ & $X(\omega - \omega_0)$ & $X_f(f - f_0)$ \\
+modulation（调制） & $x(t)\cos\omega_0 t$ & $\frac12[X(\omega-\omega_0) + X(\omega+\omega_0)]$ & $\frac12[X_f(f-f_0) + X_f(f+f_0)]$ \\
+scaling（缩放） & $x(at)$ & $\frac{1}{|a|}X\!\left(\frac{\omega}{a}\right)$ & $\frac{1}{|a|}X_f\!\left(\frac{f}{a}\right)$ \\
+time reversal（反转） & $x(-t)$ & $X(-\omega)$ & $X_f(-f)$ \\
+duality（对偶） & $X(t)$ 或 $X_f(t)$ & $2\pi\,x(-\omega)$ & $x(-f)$ \\
+differentiation（求导） & $\frac{dx}{dt}$ & $j\omega X(\omega)$ & $j2\pi f\,X_f(f)$ \\
+integration（积分） & $\int_{-\infty}^{t}x(\lambda)d\lambda$ & $\frac{X(\omega)}{j\omega} + \pi X(0)\delta(\omega)$ & $\frac{X_f(f)}{j2\pi f} + \frac12 X_f(0)\delta(f)$ \\
+convolution（卷积） & $x * h$ & $X(\omega)H(\omega)$ & $X_f(f)H_f(f)$ \\
+multiplication（相乘） & $x(t)\,y(t)$ & $\frac{1}{2\pi}(X * Y)(\omega)$ & $(X_f * Y_f)(f)$ \\
+Parseval & $\int |x|^2\,dt$ & $\frac{1}{2\pi}\int|X(\omega)|^2 d\omega$ & $\int|X_f(f)|^2 df$ \\
+\bottomrule
+\end{tabular}
+\caption{FT 的性质（$\omega_0 = 2\pi f_0$）。注意 $f$ 域在对偶、相乘与 Parseval 中均无 $2\pi$ 因子。}\label{tab:ft-props}
+\end{table}
+
+\begin{recipe}[用一条性质]
+\begin{enumerate}
+\item 找一个已知的变换对 $x(t) \leftrightarrow X(\omega)$，让新信号可以从 $x(t)$ 做一个操作得到。
+\item 说清楚是哪个操作：延时、乘 $e^{j\omega_0 t}$ 或 $\cos\omega_0 t$、缩放、反转、求导、积分、卷积、相乘。
+\item 在表 \ref{tab:ft-props} 里找到这个操作，在 $X(\omega)$ 上做对应的事。
+\item 用一个好算的值检查，通常是 $\omega = 0$（面积）。
+\end{enumerate}
+\end{recipe}
+
+下面每条性质都给出“为什么”和一个带数字的小例子。
+
+\paragraph{linearity（线性）}积分本身是线性的，所以加起来的信号，FT 也加起来。
+例：$3e^{-2t}u(t) + \delta(t) \leftrightarrow \frac{3}{2+j\omega} + 1$。在 $\omega = 0$ 是 $1.5 + 1 = 2.5$，正好是面积 $3\times\frac12 + 1$。
+
+\paragraph{time shift（时移）}把定义里的 $t$ 换成 $\lambda + t_0$，多出一个因子 $e^{-j\omega t_0}$。
+它的大小是 1，所以 \hot{延时只改相位，不改 $|X|$}；相位多了一条斜率 $-t_0$ 的直线。
+例：例题 \ref{ex:ft-pulse-def} 的脉冲是例题 \ref{ex:ft-read-back} 的脉冲往后挪 1.5，所以多一个 $e^{-j1.5\omega}$，相位斜率 $-1.5$。
+
+\paragraph{frequency shift（频移）}$e^{j\omega_0 t}e^{-j\omega t} = e^{-j(\omega - \omega_0)t}$，所以乘 $e^{j\omega_0t}$ 就是把 $\omega$ 换成 $\omega - \omega_0$。和 Laplace 的“乘 $e^{-at}$ 就把 $s$ 换成 $s + a$”是同一条。
+例：$e^{j5t}e^{-t}u(t) \leftrightarrow \frac{1}{1 + j(\omega - 5)}$，大小的峰从 $\omega = 0$ 搬到了 $\omega = 5$。
+
+\paragraph{modulation（调制）}\term{modulation}（调制）就是把信号乘上一个 cos，这个 cos 叫 \term{carrier}（载波）。收音机就是这样把声音搬到高频去发射的。
+因为 $\cos\omega_0 t = \frac12e^{j\omega_0t} + \frac12e^{-j\omega_0t}$，用两次频移：
+\hot{频谱被复制到 $+\omega_0$ 和 $-\omega_0$，每份高度减半}。例子见例题 \ref{ex:ft-modulation}。
+
+\paragraph{scaling（缩放）}在定义里换元 $\lambda = at$。$a > 1$ 是把波形在时间上压窄，频谱就按同样的倍数变宽、变矮。
+例：$e^{-|t|} \leftrightarrow \frac{2}{1+\omega^2}$。$e^{-|2t|}$ 是压窄一半，所以 $\leftrightarrow \frac12\cdot\frac{2}{1 + (\omega/2)^2} = \frac{4}{4 + \omega^2}$，和表里 $a = 2$ 的 $\frac{2a}{a^2+\omega^2}$ 一样。
+
+\paragraph{time reversal（反转）}缩放取 $a = -1$。例：$e^{2t}u(-t)$ 是 $e^{-2t}u(t)$ 左右翻过来，所以 $\leftrightarrow \frac{1}{2 - j\omega}$。
+
+\paragraph{duality（对偶）}正变换和逆变换的式子几乎一样，只差 $\frac{1}{2\pi}$ 和指数的符号。所以已知 $x(t) \leftrightarrow X(\omega)$，把 $X$ 当成时间函数 $X(t)$，它的 FT 就是 $2\pi x(-\omega)$。
+例：表里 sinc 和矩形的两对就是互相对偶的。例题 \ref{ex:ft-duality} 再做一个。
+
+\paragraph{differentiation（求导）}对逆变换的式子求导，每个 $e^{j\omega t}$ 变成 $j\omega e^{j\omega t}$，所以 \hot{求导就是乘 $j\omega$}。和 Laplace 的“求导乘 $s$”一样。
+例：$\frac{d}{dt}\left[e^{-2t}u(t)\right] = \delta(t) - 2e^{-2t}u(t) \leftrightarrow 1 - \frac{2}{2+j\omega} = \frac{j\omega}{2+j\omega}$，正是 $j\omega\cdot\frac{1}{2+j\omega}$。
+
+\paragraph{integration（积分）}积分是求导的反过来，所以除以 $j\omega$。但积分后的信号如果最后停在一个非 0 的常数（原信号面积 $X(0) \ne 0$），这个常数要补一根 $\pi X(0)\delta(\omega)$。
+例：$\int_{-\infty}^{t}\delta(\lambda)\,d\lambda = u(t) \leftrightarrow \frac{1}{j\omega} + \pi\cdot1\cdot\delta(\omega)$，和表里一样。
+
+\paragraph{convolution（卷积）}这是全章最有用的一条：\hot{时间上卷积，频率上相乘}；反过来说，频率上相乘就是时间上卷积。
+证明和 Laplace 的卷积定理一样。直观的理解：输入里每个频率 $e^{j\omega t}$ 经过系统，只被乘上一个复数 $H(\omega)$。
+例：两个宽 1、高 1、中心在 0 的矩形卷积，得到底从 $-1$ 到 $1$、高 1 的三角形；频谱是 $\left[\frac{\sin(\omega/2)}{\omega/2}\right]^2$，在 $\omega = 1$ 是 $0.919$。这就是表里三角形那一对的来历。
+
+\paragraph{multiplication（相乘）}反过来，时间上相乘是频率上卷积，前面多一个 $\frac{1}{2\pi}$（用 $\omega$ 时把频率上的东西加起来，都要除以 $2\pi$）。
+和一根冲激 $\delta(\omega - a)$ 卷积就是把曲线平移 $a$。
+例：$x(t)\cos\omega_0t \leftrightarrow \frac{1}{2\pi}X * \pi[\delta(\omega-\omega_0) + \delta(\omega+\omega_0)] = \frac12[X(\omega-\omega_0) + X(\omega+\omega_0)]$，又得到了调制性质。采样（第 \ref{sec:ft-sampling} 节）就是这条性质，只是 cos 换成了一排冲激。
+
+\paragraph{Parseval}\term{energy}（能量）：把 $x(t)$ 当成加在 $1\ohm$ 电阻上的电压，电阻吸收的总能量 $E = \int x^2(t)\,dt$。例：$e^{-2t}u(t)$ 的 $E = \int_0^\infty e^{-4t}dt = \frac14$。
+Parseval 定理说能量也可以在频率上算：
+\[
+E = \int_{-\infty}^{\infty} x^2(t)\,dt = \frac{1}{2\pi}\int_{-\infty}^{\infty}|X(\omega)|^2\,d\omega .
+\]
+例：$\frac{1}{2\pi}\int\frac{d\omega}{4 + \omega^2} = \frac{1}{2\pi}\cdot\frac{\pi}{2} = \frac14$，两边一样 $\checkmark$。
+频率上算的好处是能问“某一段频率里有多少能量”，第 \ref{sec:ft-filtering} 节会用。
+
+\begin{deeper}[energy density spectrum（能量谱密度）]
+Davis 把 $\mathcal{E}(\omega) = \frac{|X(\omega)|^2}{2\pi}$ 叫 energy density spectrum（Definition 14.5）：每 1 rad/s 宽度里有多少能量。
+实信号的 $|X|^2$ 左右对称，所以 $\omega_1 < |\omega| < \omega_2$ 这一段（正负两边都算）的能量是 $2\int_{\omega_1}^{\omega_2}\mathcal{E}(\omega)\,d\omega = \frac{1}{\pi}\int_{\omega_1}^{\omega_2}|X|^2\,d\omega$。
+例：$e^{-2t}u(t)$ 在 $|\omega| < 2$ 的能量是 $\frac1\pi\int_0^2\frac{d\omega}{4+\omega^2} = \frac{1}{\pi}\cdot\frac{\pi}{8} = \frac18$，正好是总能量 $\frac14$ 的一半。
+\end{deeper}
+
+\begin{example}[调制：脉冲乘上载波（$\omega$ 域）]\label{ex:ft-modulation}
+$x(t)$ 是高 1、在 $|t| < 1$ 上不为 0 的矩形。求 $y(t) = x(t)\cos 10t$ 的频谱，并算出 $Y(10)$ 和 $Y(0)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=2.2cm, xmin=-1.8, xmax=1.8, ymin=-1.35, ymax=1.5, xlabel={$t$}, ylabel={$y(t)$}, xtick={-1,1}, ytick=\empty]
+\addplot[ngray, dashed] coordinates {(-1,0) (-1,1) (1,1) (1,0)};
+\addplot[ngray, dashed] coordinates {(-1,-1) (1,-1)};
+\addplot[nblue, thick, domain=-1:1, samples=300] {cos(deg(10*x))};
+\addplot[nblue, thick] coordinates {(-1.7,0) (-1,0)};
+\addplot[nblue, thick] coordinates {(1,0) (1.7,0)};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.4cm, scale only axis, width=5.4cm, height=2.2cm, xmin=-20, xmax=20, ymin=-0.5, ymax=2.3, xlabel={$\omega$}, ylabel={$Y(\omega)$}, xtick={-10,10}, ytick={1,2}]
+\addplot[ngray, dashed, domain=-19.9:19.9, samples=400] {2*sin(deg(x))/x};
+\addplot[nred, very thick, domain=-19.9:19.9, samples=400] {sin(deg(x-10))/(x-10) + sin(deg(x+10))/(x+10)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（左：$y(t)$，虚线是矩形包络。右：$Y(\omega)$；灰色虚线是没调制的 $X(\omega)$。）
+\begin{solution}
+第 1 步：已知对是矩形：$A = 1$、$\tau = 2$，$X(\omega) = 2\frac{\sin\omega}{\omega}$。
+
+第 2 步：操作是乘 $\cos 10t$，也就是调制，$\omega_0 = 10$。
+
+第 3 步：频谱搬到 $\pm10$，每份乘 $\frac12$：
+\[
+Y(\omega) = \frac12\left[X(\omega - 10) + X(\omega + 10)\right] = \frac{\sin(\omega - 10)}{\omega - 10} + \frac{\sin(\omega + 10)}{\omega + 10}.
+\]
+在 $\omega = 10$：第一项是 $\frac{\sin u}{u}$ 在 $u = 0$ 的值 1，第二项是 $\frac{\sin 20}{20} = 0.046$，所以 $Y(10) = 1.046$。
+峰的高度约是原来的一半（$X(0) = 2$），位置从 0 搬到了 $\pm10$；第二项是另一份的尾巴，很小。
+
+第 4 步：$Y(0) = 2\cdot\frac{\sin 10}{10} = -0.109$。直接算面积：$\int_{-1}^{1}\cos10t\,dt = \frac{2\sin10}{10} = -0.109$ $\checkmark$。
+面积接近 0，因为 cos 在脉冲里转了好几圈，正负几乎抵消。
+
+\begin{circuitsteps}[调制：频谱搬移与叠加]
+\stepframe[基带频谱]{调制前的基带频谱 $X(\omega) = 2\sinc(\omega)$ 集中在 $\omega = 0$ 附近，峰值 $X(0) = 2$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.6,-0.55) rectangle (11.2,4.3);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.6cm, axis lines=middle, xmin=-20, xmax=20.8, ymin=-0.58, ymax=2.35, xlabel={$\omega$}, ylabel={}, xtick={-15,-10,-5,5,10,15}, ytick={1,2}, clip=false]
+\addplot[nblue, very thick, domain=-19.8:19.8, samples=400] {2*sin(deg(x))/x};
+\fill[nblue] (axis cs:0,2) circle (1.8pt);
+\node[anchor=west, font=\scriptsize, nblue] at (axis cs:0.6,2.0) {$X(0) = 2$};
+\node[anchor=east, font=\small, nblue] at (axis cs:20.4,2.15) {$X(\omega) = 2\sinc(\omega)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[乘以 $\cos 10t$]{乘以 $\cos 10t = \frac12(e^{j10t} + e^{-j10t})$ 把频谱拆成两份半高副本，分别向外搬移到 $\omega = \pm 10$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.6,-0.55) rectangle (11.2,4.3);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.6cm, axis lines=middle, xmin=-20, xmax=20.8, ymin=-0.58, ymax=2.35, xlabel={$\omega$}, ylabel={}, xtick={-15,-10,-5,5,10,15}, ytick={1,2}, clip=false]
+\addplot[ngray!40, dashed, thick, domain=-19.8:19.8, samples=400] {2*sin(deg(x))/x};
+\addplot[norange, very thick, domain=-19.8:19.8, samples=400] {sin(deg(x-10))/(x-10)};
+\addplot[norange!80, very thick, densely dashed, domain=-19.8:19.8, samples=400] {sin(deg(x+10))/(x+10)};
+\draw[-{Stealth[length=5pt]}, norange, thick] (axis cs:1.0,1.55) -- (axis cs:9.5,1.55) node[midway, above, font=\scriptsize] {$+10$};
+\draw[-{Stealth[length=5pt]}, norange, thick] (axis cs:-1.0,1.55) -- (axis cs:-9.5,1.55) node[midway, above, font=\scriptsize] {$-10$};
+\fill[norange] (axis cs:10,1) circle (1.8pt);
+\fill[norange] (axis cs:-10,1) circle (1.8pt);
+\node[anchor=south, font=\scriptsize, norange] at (axis cs:10,1.06) {$\frac{1}{2}X(\omega-10)$};
+\node[anchor=south, font=\scriptsize, norange] at (axis cs:-10,1.06) {$\frac{1}{2}X(\omega+10)$};
+\node[anchor=east, font=\small, norange] at (axis cs:20.4,2.15) {shifted half-height copies};
+\end{axis}
+\end{tikzpicture}
+\stepframe[叠加结果]{两份副本逐点相加得到 $Y(\omega) = \sinc(\omega - 10) + \sinc(\omega + 10)$：主峰 $Y(\pm 10) = 1.046$，副瓣在中间交叠给出 $Y(0) = -0.109$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.6,-0.55) rectangle (11.2,4.3);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.6cm, axis lines=middle, xmin=-20, xmax=20.8, ymin=-0.58, ymax=2.35, xlabel={$\omega$}, ylabel={}, xtick={-15,-10,-5,5,10,15}, ytick={1,2}, clip=false]
+\fill[norange!14] (axis cs:-4.2,-0.34) rectangle (axis cs:4.2,0.34);
+\draw[norange!50, densely dashed, thin] (axis cs:-4.2,-0.34) rectangle (axis cs:4.2,0.34);
+\node[anchor=south, font=\scriptsize, norange, fill=white, inner sep=1pt] at (axis cs:0,0.40) {overlapping tails};
+\addplot[norange!35, dashed, thin, domain=-19.8:19.8, samples=400] {sin(deg(x-10))/(x-10)};
+\addplot[norange!35, dashed, thin, domain=-19.8:19.8, samples=400] {sin(deg(x+10))/(x+10)};
+\addplot[ngreen, very thick, domain=-19.8:19.8, samples=400] {sin(deg(x-10))/(x-10) + sin(deg(x+10))/(x+10)};
+\fill[ngreen] (axis cs:10,1.0456) circle (1.8pt);
+\fill[ngreen] (axis cs:-10,1.0456) circle (1.8pt);
+\node[anchor=south, font=\scriptsize, ngreen] at (axis cs:10,1.10) {$Y(10) = 1.046$};
+\fill[ngreen] (axis cs:0,-0.1088) circle (1.8pt);
+\node[anchor=west, font=\scriptsize, ngreen] at (axis cs:5.4,-0.46) {$Y(0) = -0.109$};
+\draw[ngreen, thin] (axis cs:0.3,-0.13) -- (axis cs:5.2,-0.44);
+\node[anchor=east, font=\scriptsize, ngreen] at (axis cs:20.4,2.15) {$Y(\omega) = \sinc(\omega-10)+\sinc(\omega+10)$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\end{example}
+
+\begin{example}[duality 加 scaling（$f$ 域）]\label{ex:ft-duality}
+求 $x(t) = \frac{1}{4 + t^2}$ 的 $f$ 域 FT $X_f(f)$（再代 $2\pi f = \omega$ 写出 $\omega$ 域结果），并检查 $X_f(0)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=2.2cm, xmin=-8, xmax=8, ymin=-0.03, ymax=0.32, xlabel={$t$}, ylabel={$x(t)$}, xtick={-4,-2,2,4}, ytick={0.25}]
+\addplot[nblue, very thick, domain=-7.8:7.8] {1/(4+x^2)};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.4cm, scale only axis, width=4.4cm, height=2.2cm, xmin=-0.5, xmax=0.5, ymin=-0.15, ymax=1.9, xlabel={$f$ (Hz)}, ylabel={$X_f(f)$}, xtick={-0.318,0.318}, xticklabels={$-\frac{1}{\pi}$,$\frac{1}{\pi}$}, ytick={1.5708}, yticklabels={$\frac{\pi}{2}$}]
+\addplot[nred, very thick, domain=-0.48:0.48, samples=301] {pi/2*exp(-4*pi*abs(x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：查表 \ref{tab:ft-pairs} 的 $f$ 域列，$e^{-a|t|} \leftrightarrow \frac{2a}{a^2 + (2\pi f)^2}$。取 $a = 4\pi$ 使系数最简：$e^{-4\pi|t|} \leftrightarrow \frac{8\pi}{16\pi^2 + 4\pi^2 f^2} = \frac{2}{\pi(4 + f^2)}$。
+
+第 2、3 步：直接用 $f$ 域对偶（\textbf{无 $2\pi$ 因子}：$X_f(t) \leftrightarrow x(-f)$）：
+\[
+\frac{2}{\pi(4 + t^2)} \;\leftrightarrow\; e^{-4\pi|-f|} = e^{-4\pi|f|}.
+\]
+两边乘 $\frac{\pi}{2}$ 立即得
+\[
+\frac{1}{4 + t^2} \;\leftrightarrow\; X_f(f) = \frac{\pi}{2}\,e^{-4\pi|f|} \qquad \left(\text{代 } 2\pi f = \omega\text{ 得 } X(\omega) = \frac{\pi}{2}\,e^{-2|\omega|}\right).
+\]
+
+第 4 步：$X_f(0) = \frac{\pi}{2}$，与面积 $\int_{-\infty}^{\infty}\frac{dt}{4+t^2} = \left[\frac12\arctan\frac{t}{2}\right]_{-\infty}^{\infty} = \frac{\pi}{2}$ 一致 $\checkmark$。$f$ 域对偶不必担心 $2\pi$ 写反，是考试中极稳的做法。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[求 FT 的步骤]{求一个信号的 FT：拆成已知对再用性质}\label{sec:ft-recipe}
+
+求一般信号的 FT，做法是\hot{拆成表里有的基本波形，逐块查表，再用性质拼起来}。
+
+\begin{recipe}[求一个信号的 FT]
+\begin{enumerate}
+\item 画出 $x(t)$，标出跳变、斜率变化的位置、中心和面积。
+\item 把 $x(t)$ 写成表里的波形经过平移、缩放、相乘、卷积、加减得到的样子。
+\item 每一块查表，再按表 \ref{tab:ft-props} 把操作翻译到频率上：先写以 0 为中心的那一块，再缩放，最后平移。
+\item 如果 $x(t)$ 全由直线段组成，也可以一直求导到只剩冲激，变换冲激，再除以 $(j\omega)^n$（有限长的波形不用补 $\delta(\omega)$，因为它的各阶导数面积都是 0）。
+\item 检查：$X(0)$ 等于面积；偶函数的 $X$ 是实数，奇函数的 $X$ 是纯虚数。
+\end{enumerate}
+\end{recipe}
+
+逆变换（已知 $X(\omega)$ 求 $x(t)$）用同样的步骤反过来走：把 $X(\omega)$ 拆成表里认识的频谱，每块查表回到时间上。有理分式就用部分分式，和 Laplace 一模一样。
+
+\begin{example}[梯形：求导法和卷积法（$\omega$ 域）]\label{ex:ft-trapezoid}
+$x(t)$ 从 $t=0$ 到 $1$ 线性升到 1，在 1 到 2 保持 1，从 2 到 3 线性降到 0（图左）。求 $X(\omega)$ 并检查 $X(0)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=3.4cm, height=1.8cm, xmin=-0.8, xmax=3.8, ymin=-0.2, ymax=1.4, xlabel={$t$}, ylabel={$x(t)$}, xtick={1,2,3}, ytick={1}]
+\addplot[nblue, very thick] coordinates {(-0.7,0) (0,0) (1,1) (2,1) (3,0) (3.7,0)};
+\end{axis}
+\begin{axis}[name=tb, at={(ta.east)}, anchor=west, xshift=1.1cm, scale only axis, width=3.4cm, height=1.8cm, xmin=-0.8, xmax=3.8, ymin=-1.4, ymax=1.4, xlabel={$t$}, ylabel={$x'(t)$}, xtick={1,2,3}, ytick={1,-1}]
+\addplot[nblue, very thick] coordinates {(-0.7,0) (0,0) (0,1) (1,1) (1,0) (2,0) (2,-1) (3,-1) (3,0) (3.7,0)};
+\end{axis}
+\begin{axis}[at={(tb.east)}, anchor=west, xshift=1.1cm, scale only axis, width=3.4cm, height=1.8cm, xmin=-0.8, xmax=3.8, ymin=-1.4, ymax=1.4, xlabel={$t$}, ylabel={$x''(t)$}, xtick=\empty, ytick=\empty, clip=false]
+\node[font=\small, anchor=south] at (1,0) {$1$}; \node[font=\small, anchor=south] at (2,0) {$2$}; \node[font=\small, anchor=north] at (3,0) {$3$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,1) node[left, font=\small] {$1$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (1,0) -- (1,-1) node[below, font=\small] {$-1$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (2,0) -- (2,-1) node[below, font=\small] {$-1$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (3,0) -- (3,1) node[left, font=\small] {$1$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：面积 $= \frac{(3 + 1)\times1}{2} = 2$（梯形：上底 1、下底 3、高 1）。
+
+第 4 步（求导法）：一阶导数是两个矩形：$0<t<1$ 上是 $+1$，$2<t<3$ 上是 $-1$（图中）。还有跳变，再求一次导：每个跳变变成一根冲激，面积是跳的高度（图右）：
+\[
+x''(t) = \delta(t) - \delta(t-1) - \delta(t-2) + \delta(t-3).
+\]
+每根冲激查表 $\delta(t-a) \leftrightarrow e^{-j\omega a}$，求了两次导，就除以 $(j\omega)^2$：
+\[
+X(\omega) = \frac{1 - e^{-j\omega} - e^{-j2\omega} + e^{-j3\omega}}{(j\omega)^2} = \frac{(1 - e^{-j\omega})(1 - e^{-j2\omega})}{(j\omega)^2}.
+\]
+（分解因式：设 $a = e^{-j\omega}$，$1 - a - a^2 + a^3 = (1-a)(1-a^2)$。）
+
+第 2、3 步（卷积法，作为检查）：结果正好是两个因子相乘，$\frac{1 - e^{-j\omega}}{j\omega}$ 是“从 0 到 1、高 1 的矩形”的 FT，$\frac{1 - e^{-j2\omega}}{j\omega}$ 是“从 0 到 2、高 1 的矩形”的 FT。
+频率上相乘就是时间上卷积，所以这个梯形就是这两个矩形的卷积。直接想也对：宽 1 的矩形滑过宽 2 的矩形，重叠面积先线性增加、再保持、再线性减少。
+
+第 5 步：$\omega \to 0$ 时 $\frac{1 - e^{-j\omega}}{j\omega} \to 1$，$\frac{1 - e^{-j2\omega}}{j\omega} \to 2$，所以 $X(0) = 2$，等于面积 $\checkmark$。
+\end{solution}
+\end{example}
+
+\begin{example}[先缩放还是先平移]\label{ex:ft-shift-scale}
+已知 $x(t) = e^{-|t|} \leftrightarrow \frac{2}{1+\omega^2}$。求 $g(t) = x(2t - 3)$ 的 FT。$g$ 的中心在哪里？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.6cm, height=2cm, xmin=-3, xmax=4.5, ymin=-0.15, ymax=1.3, xlabel={$t$}, ylabel={}, xtick={-1,1.5,3}, xticklabels={$-1$,$1.5$,$3$}, ytick={1}]
+\addplot[ngray, dashed, domain=-2.9:4.4, samples=301] {exp(-abs(x))};
+\addplot[nblue, very thick, domain=-2.9:4.4, samples=301] {exp(-abs(2*x-3))};
+\node[ngray, font=\small] at (-1.9,0.55) {$x(t)$};
+\node[nblue, font=\small] at (2.9,0.75) {$g(t)$};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.4cm, scale only axis, width=4.4cm, height=2cm, xmin=-6, xmax=6, ymin=-0.15, ymax=2.4, xlabel={$\omega$}, ylabel={}, xtick={-2,2}, ytick={1,2}]
+\addplot[ngray, dashed, domain=-5.9:5.9] {2/(1+x^2)};
+\addplot[nred, very thick, domain=-5.9:5.9] {4/(4+x^2)};
+\node[ngray, font=\small] at (-3.2,1.2) {$|X|$};
+\node[nred, font=\small] at (3.4,0.8) {$|G|$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：$g$ 的峰在 $2t - 3 = 0$，即 $t = 1.5$，不是 3。$g$ 的宽度是 $x$ 的一半。
+
+第 2 步：$g(t) = x\big(2(t - 1.5)\big)$：先把 $x$ 压窄一半，再往后挪 1.5。
+
+第 3 步：先缩放（$a = 2$）：$x(2t) \leftrightarrow \frac12X\!\left(\frac\omega2\right) = \frac12\cdot\frac{2}{1 + \omega^2/4} = \frac{4}{4 + \omega^2}$。
+再平移 1.5：乘 $e^{-j1.5\omega}$：
+\[
+G(\omega) = \frac{4}{4 + \omega^2}\,e^{-j1.5\omega}.
+\]
+
+第 5 步：$G(0) = 1$；面积 $\int e^{-|2t-3|}dt = \frac12\int e^{-|\lambda|}d\lambda = \frac12\times2 = 1$ $\checkmark$。
+$|G|$ 的半高点在 $\omega = 2$，$|X|$ 的在 $\omega = 1$：时间上窄一半，频谱宽一倍。
+\end{solution}
+\end{example}
+
+\begin{warn}[平移量要除以缩放倍数]
+$x(2t - 3)$ 的延时是 $1.5$，不是 3。安全的写法是先把括号写成 $a(t - t_0)$ 的形式；或者直接在定义里换元 $\lambda = 2t - 3$，得到 $\frac12e^{-j1.5\omega}X(\omega/2)$。
+\end{warn}
+
+\begin{example}[逆变换：部分分式（$f$ 域）]\label{ex:ft-inverse-pfe}
+已知 $f$ 域频谱 $X_f(f) = \frac{10}{(2 + j2\pi f)(5 + j2\pi f)}$。求 $x(t)$ 及其最大值。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=5cm, height=2cm, xmin=-0.5, xmax=3.2, ymin=-0.1, ymax=1.3, xlabel={$t$}, ylabel={$x(t)$}, xtick={0.305,1,2,3}, xticklabels={$0.31$,$1$,$2$,$3$}, ytick={1.086}, yticklabels={$1.09$}]
+\addplot[nblue, very thick, domain=0:3.1] {10/3*(exp(-2*x)-exp(-5*x))};
+\addplot[nblue, very thick] coordinates {(-0.4,0) (0,0)};
+\addplot[ngray, dashed] coordinates {(0.305,0) (0.305,1.086)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 2 步（反过来）：把 $j2\pi f$ 整体当成 $s$ 做部分分式（与 $\omega$ 域把 $j\omega$ 当成 $s$ 完全一样）：
+\[
+\frac{10}{(2 + j2\pi f)(5 + j2\pi f)} = \frac{10/3}{2 + j2\pi f} - \frac{10/3}{5 + j2\pi f}.
+\]
+盖住法：代 $j2\pi f = -2$ 得 $\frac{10}{3}$；代 $j2\pi f = -5$ 得 $-\frac{10}{3}$。
+
+第 3 步：逐项查表 \ref{tab:ft-pairs} 的 $f$ 域列 $e^{-at}u(t) \leftrightarrow \frac{1}{a + j2\pi f}$：
+\[
+x(t) = \frac{10}{3}\left(e^{-2t} - e^{-5t}\right)u(t).
+\]
+
+最大值：求导得 $-2e^{-2t} + 5e^{-5t} = 0$，$t = \frac{\ln 2.5}{3} = 0.305$ s，$x_{\max} = 1.086$。
+
+第 5 步：$X_f(0) = \frac{10}{10} = 1$；面积 $\frac{10}{3}\left(\frac12 - \frac15\right) = 1$ $\checkmark$。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[周期信号的 FT]{周期信号：FT 是一排冲激}\label{sec:ft-periodic}
+
+第 12 章说周期信号是 $x(t) = \sum_n c_n e^{jn\omega_0 t}$。每一项都是一个旋转的指数，而 $e^{jn\omega_0 t} \leftrightarrow 2\pi\delta(\omega - n\omega_0)$。所以逐项变换：
+\[
+x(t) = \sum_n c_n e^{jn\omega_0 t} \;\leftrightarrow\; X(\omega) = 2\pi\sum_n c_n\,\delta(\omega - n\omega_0).
+\]
+\hot{周期信号的 FT 就是 line spectrum 换成冲激}：第 $n$ 根线变成 $n\omega_0$ 处一根面积 $2\pi c_n$ 的冲激。
+例：$3\cos2t$ 的 $c_{\pm1} = 1.5$，冲激面积 $2\pi\times1.5 = 3\pi$，和表里的 $3\pi[\delta(\omega-2) + \delta(\omega+2)]$ 一样。
+
+$c_n$ 怎么求？例题 \ref{ex:ft-lines-to-density} 已经看到：$Tc_n$ 就是“一个周期单独拿出来”的 FT 在 $n\omega_0$ 处的值。记一个周期的 FT 为 $X_1(\omega)$，那么
+\[
+c_n = \frac{1}{T}X_1(n\omega_0).
+\]
+冲激的面积 $2\pi c_n = \omega_0 X_1(n\omega_0)$：它们的顶端落在曲线 $\omega_0X_1(\omega)$ 上，这条曲线叫\term{包络}（envelope）。
+
+\begin{recipe}[周期信号的 FT]
+\begin{enumerate}
+\item 找出周期 $T$，算 $\omega_0 = \frac{2\pi}{T}$。
+\item 把一个周期单独拿出来，用第 \ref{sec:ft-recipe} 节的步骤求它的 FT $X_1(\omega)$。
+\item 算 $c_n = \frac{1}{T}X_1(n\omega_0)$。
+\item 写出 $X(\omega) = 2\pi\sum_n c_n\delta(\omega - n\omega_0)$；画图时冲激的顶端沿着 $\omega_0X_1(\omega)$。
+\item 检查：$c_0$ 等于 $x(t)$ 的平均值。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[方波的 FT]\label{ex:ft-square-wave}
+方波 $x(t)$ 的周期 $T = 2$：在 $|t| < 0.5$ 上为 1，在 $0.5 < |t| < 1$ 上为 0，然后重复。求 $X(\omega)$，写出 $|n| \le 5$ 的冲激面积，并画频谱。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=1.8cm, xmin=-3.3, xmax=3.3, ymin=-0.2, ymax=1.45, xlabel={$t$}, ylabel={$x(t)$}, xtick={-2,-0.5,0.5,2}, xticklabels={$-2$,,$\frac12$,$2$}, ytick=\empty]
+\addplot[nblue, very thick, const plot] coordinates {(-3.2,0) (-2.5,1) (-1.5,0) (-0.5,1) (0.5,0) (1.5,1) (2.5,0) (3.2,0)};
+\node[nblue, font=\small, anchor=south west] at (0.5,1) {$1$};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.3cm, scale only axis, width=6cm, height=2.2cm, xmin=-17.5, xmax=17.5, ymin=-1.3, ymax=4.3, axis y line=none, xlabel={$\omega$}, xtick={-15.708,-3.1416,3.1416,15.708}, xticklabels={$-5\pi$,$-\pi$,$\pi$,$5\pi$}, clip=false]
+\node[font=\small, anchor=south] at (-9.425,0) {$-3\pi$}; \node[font=\small, anchor=south] at (9.425,0) {$3\pi$};
+\addplot[ngray, dashed, domain=-17.3:17.3] {2*pi*sin(deg(x/2))/x};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,3.1416) node[above, font=\small] {$\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (3.1416,0) -- (3.1416,2) node[above right, font=\small] {$2$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-3.1416,0) -- (-3.1416,2) node[above left, font=\small] {$2$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (9.425,0) -- (9.425,-0.667) node[below, font=\small] {$-\frac23$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-9.425,0) -- (-9.425,-0.667) node[below, font=\small] {$-\frac23$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (15.708,0) -- (15.708,0.4) node[above, font=\small] {$0.4$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-15.708,0) -- (-15.708,0.4) node[above, font=\small] {$0.4$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（右：冲激旁边是面积 $2\pi c_n$；灰色虚线是包络 $\omega_0X_1(\omega)$。$\pm2\pi$、$\pm4\pi$ 处面积是 0。）
+\begin{solution}
+第 1 步：$T = 2$，$\omega_0 = \frac{2\pi}{2} = \pi$ rad/s。
+
+第 2 步：一个周期里是宽 1、高 1、中心在 0 的矩形，查表：$X_1(\omega) = \frac{\sin(\omega/2)}{\omega/2} = \frac{2\sin(\omega/2)}{\omega}$。
+
+第 3 步：$c_n = \frac12X_1(n\pi) = \frac{\sin(n\pi/2)}{n\pi}$（$n \ne 0$），$c_0 = \frac12X_1(0) = \frac12$。
+$n$ 为偶数（$\ne0$）时 $\sin(n\pi/2) = 0$，所以 $c_{\pm2} = c_{\pm4} = 0$；$c_{\pm1} = \frac{1}{\pi}$，$c_{\pm3} = -\frac{1}{3\pi}$，$c_{\pm5} = \frac{1}{5\pi}$。
+
+第 4 步：冲激面积 $2\pi c_n$：
+\begin{center}
+\begin{tabular}{ccccccc}
+\toprule
+$n$ & 0 & $\pm1$ & $\pm2$ & $\pm3$ & $\pm4$ & $\pm5$ \\
+\midrule
+$2\pi c_n$ & $\pi$ & $2$ & $0$ & $-\frac23$ & $0$ & $0.4$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\[
+X(\omega) = \pi\delta(\omega) + 2\left[\delta(\omega - \pi) + \delta(\omega + \pi)\right] - \frac23\left[\delta(\omega - 3\pi) + \delta(\omega + 3\pi)\right] + \cdots
+\]
+
+第 5 步：$c_0 = \frac12$，方波一半时间是 1、一半时间是 0，平均值 $\frac12$ $\checkmark$。
+写回时间上，每一对 $\pm n$ 合成一个 cos：$x(t) = \frac12 + \frac{2}{\pi}\cos\pi t - \frac{2}{3\pi}\cos3\pi t + \cdots$。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[滤波]{滤波：输出的频谱等于 H 乘输入的频谱}\label{sec:ft-filtering}
+
+一个线性时不变系统（LTI system）的输出是输入和冲激响应 $h(t)$ 的卷积：$y = h * x$。卷积性质马上给出
+\[
+Y(\omega) = H(\omega)\,X(\omega),\qquad H(\omega) = \Four\{h(t)\} = H(s)\big|_{s = j\omega}.
+\]
+$H(\omega)$ 叫 \term{frequency response}（频率响应）：输入里频率 $\omega$ 的成分，经过系统被乘上 $H(\omega)$。
+写成大小和相位：$|Y| = |H|\,|X|$，$\angle Y = \angle H + \angle X$。
+\hot{所以系统对信号做的一切，都由 $|H(\omega)|$ 和 $\angle H(\omega)$ 决定}：Bode 图画的就是这两条曲线。
+最后一个等号要求 $H(s)$ 的 poles 在左半平面（系统稳定），这和第 \ref{sec:ft-laplace} 节的条件一样。
+
+\paragraph{phasor 是特例}输入只有一个频率时，$x = \cos\omega_0 t \leftrightarrow \pi\delta(\omega - \omega_0) + \pi\delta(\omega + \omega_0)$。乘 $H(\omega)$ 时冲激只“看到” $H$ 在 $\pm\omega_0$ 的值：
+\[
+Y(\omega) = \pi H(\omega_0)\,\delta(\omega - \omega_0) + \pi H(-\omega_0)\,\delta(\omega + \omega_0)
+\;\Rightarrow\; y(t) = |H(\omega_0)|\cos\!\big(\omega_0 t + \angle H(\omega_0)\big).
+\]
+（$H(-\omega_0) = H^*(\omega_0)$，两根冲激合起来正好是一个带相位的 cos。）这就是 phasor 方法：输入 phasor 乘 $H(\omega_0)$。
+例：$H(s) = \frac{2}{s+2}$，输入 $\cos2t$：$H(2) = \frac{2}{2+j2} = 0.707\angle{-45^\circ}$，输出 $0.707\cos(2t - 45^\circ)$。
+
+\subsection{理想滤波器}
+
+\term{filter}（滤波器）是故意让某些频率通过、挡住另一些频率的系统。
+理想的 filter 在\term{passband}（通带）里 $H = 1$，在\term{stopband}（阻带）里 $H = 0$，交界处的频率叫 \term{cutoff frequency}（截止频率）$\omega_c$：
+\begin{itemize}
+\item \term{ideal lowpass}（理想低通）：$|\omega| < \omega_c$ 通过。例：$\omega_c = 5$ 时，$\cos3t$ 原样通过，$\cos 8t$ 被完全挡住。
+\item \term{ideal highpass}（理想高通）：$|\omega| > \omega_c$ 通过。
+\item \term{ideal bandpass}（理想带通）：$\omega_1 < |\omega| < \omega_2$ 通过。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a, scale only axis, width=3.4cm, height=1.5cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.5, xlabel={$\omega$}, xtick={-1,1}, xticklabels={$-\omega_c$,$\omega_c$}, ytick=\empty, title={\small lowpass}]
+\node[font=\small, anchor=south west] at (1,1) {$1$};
+\addplot[nred, very thick] coordinates {(-2.9,0) (-1,0) (-1,1) (1,1) (1,0) (2.9,0)};
+\end{axis}
+\begin{axis}[name=b, at={(a.east)}, anchor=west, xshift=1.2cm, scale only axis, width=3.4cm, height=1.5cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.5, xlabel={$\omega$}, xtick={-1,1}, xticklabels={$-\omega_c$,$\omega_c$}, ytick={1}, title={\small highpass}]
+\addplot[nred, very thick] coordinates {(-2.9,1) (-1,1) (-1,0) (1,0) (1,1) (2.9,1)};
+\end{axis}
+\begin{axis}[at={(b.east)}, anchor=west, xshift=1.2cm, scale only axis, width=3.4cm, height=1.5cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.5, xlabel={$\omega$}, xtick={-2.2,-1,1,2.2}, xticklabels={,,$\omega_1$,$\omega_2$}, ytick={1}, title={\small bandpass}]
+\addplot[nred, very thick] coordinates {(-2.9,0) (-2.2,0) (-2.2,1) (-1,1) (-1,0) (1,0) (1,1) (2.2,1) (2.2,0) (2.9,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{三种理想 filter 的 $H(\omega)$（相位都是 0）。}\label{fig:ft-ideal-filters}
+\end{figure}
+
+理想 filter 做不出来。理想 lowpass 的冲激响应是表里的 $h(t) = \frac{\sin\omega_c t}{\pi t}$：它在 $t < 0$ 时也不为 0，也就是输入冲激还没来，输出就已经开始了。这样的系统叫\term{noncausal}（非因果）。
+真实的 filter（RC、RLC、Butterworth）只能近似它：通带里不完全平，交界处是一段斜坡。
+
+\subsection{无失真传输}
+
+有时我们希望信号通过系统后\textbf{形状不变}，只是变大或变小、晚到一会儿：$y(t) = K\,x(t - t_0)$。这叫 \term{distortionless transmission}（无失真传输）。
+用时移性质：$Y = Ke^{-j\omega t_0}X$，所以需要
+\[
+H(\omega) = K\,e^{-j\omega t_0}:\qquad |H| = K\ (\text{常数}),\qquad \angle H = -\omega t_0\ (\text{过原点的直线}).
+\]
+\hot{大小平、相位是直线}：相位直线的斜率就是延时（取负号）。
+只要在信号占据的那段频率里满足就够了。
+
+例：RC lowpass，$H = \frac{1}{1 + j\omega RC}$，$RC = 1$ ms。信号只含 100 rad/s 以下的频率。在 $\omega = 100$：$|H| = 0.995$（几乎平），$\angle H = -0.0997$ rad，而直线 $-\omega RC = -0.1$ rad（几乎是直线）。
+所以这个信号几乎无失真地通过，延时约 $RC = 1$ ms。
+
+\begin{recipe}[滤波题]
+\begin{enumerate}
+\item 求 $H(\omega)$：电路用 impedance 写出 $H(s)$，poles 在左半平面就代 $s = j\omega$。
+\item 求输入的 $X(\omega)$（查表，或用第 \ref{sec:ft-recipe} 节的步骤）。
+\item 相乘：$Y(\omega) = H(\omega)X(\omega)$；理想 filter 就是“窗口里的留下，窗口外的变 0”。
+\item 要 $y(t)$：用部分分式或查表做逆变换。
+\item 要某一段频率里的能量：$E_{\omega_1<|\omega|<\omega_2} = \frac{1}{\pi}\int_{\omega_1}^{\omega_2}|Y(\omega)|^2\,d\omega$（实信号，正负两段合起来）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[指数脉冲通过 RC lowpass]\label{ex:ft-rc-filter}
+图中 $R = 500\ohm$，$C = 1$ mF，输入 $x(t) = e^{-t}u(t)$ V。
+(a) 求 $y(t)$。(b) 求输入和输出的能量。(c) 输入、输出各有多少比例的能量在 $|\omega| < 1$ rad/s 里？
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$x(t)$, invert] (0,2.4) to[R, l=$500\,\Omega$] (3,2.4) to[short, -o] (4.4,2.4);
+\draw (3,2.4) to[C, l_=$1\,\mathrm{mF}$] (3,0);
+\draw (0,0) -- (3,0) to[short, -o] (4.4,0);
+\draw (4.4,2.1) to[open, v^=$y(t)$] (4.4,0.3);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：分压，$H(s) = \frac{1/(sC)}{R + 1/(sC)} = \frac{1}{1 + sRC}$。$RC = 500\times10^{-3} = 0.5$ s，所以 $H(s) = \frac{2}{s + 2}$。pole 在 $-2$，代 $s = j\omega$：$H(\omega) = \frac{2}{2 + j\omega}$。
+
+第 2 步：$X(\omega) = \frac{1}{1 + j\omega}$。
+
+第 3 步：$Y(\omega) = \frac{2}{(1 + j\omega)(2 + j\omega)}$。
+
+第 4 步：部分分式（盖住法，$j\omega = -1$ 得 2，$j\omega = -2$ 得 $-2$）：$Y = \frac{2}{1 + j\omega} - \frac{2}{2 + j\omega}$，所以
+\[
+y(t) = 2\left(e^{-t} - e^{-2t}\right)u(t)\ \text{V}.
+\]
+它从 0 开始（电容电压不能跳），在 $t = \ln2$ 时最大，$y = 2\left(\frac12 - \frac14\right) = 0.5$ V。
+
+(b) 时间上算：$E_x = \int_0^\infty e^{-2t}dt = \frac12$；$E_y = 4\int_0^\infty\left(e^{-t} - e^{-2t}\right)^2dt = 4\left(\frac12 - \frac23 + \frac14\right) = \frac13$。
+
+第 5 步，(c)：输入：$|X|^2 = \frac{1}{1+\omega^2}$，$E = \frac{1}{\pi}\int_0^1\frac{d\omega}{1+\omega^2} = \frac{1}{\pi}\cdot\frac{\pi}{4} = \frac14$，占 $\frac{1/4}{1/2} = 50\%$。
+
+输出：$|Y|^2 = \frac{4}{(1+\omega^2)(4+\omega^2)} = \frac43\left[\frac{1}{1+\omega^2} - \frac{1}{4+\omega^2}\right]$（部分分式，把 $\omega^2$ 当变量）。所以
+\[
+E = \frac{1}{\pi}\cdot\frac43\left[\arctan1 - \frac12\arctan\frac12\right] = \frac{4}{3\pi}(0.7854 - 0.2318) = 0.235,
+\]
+占 $\frac{0.235}{1/3} = 70.5\%$。
+lowpass 削掉了高频，所以输出剩下的能量更集中在低频。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=4.4cm, height=2cm, xmin=-0.5, xmax=5.2, ymin=-0.1, ymax=1.25, xlabel={$t$}, ylabel={}, xtick={0.693,2,4}, xticklabels={$\ln2$,$2$,$4$}, ytick={0.5,1}]
+\addplot[ngray, very thick, domain=0:5] {exp(-x)};
+\addplot[ngray, very thick] coordinates {(-0.4,0) (0,0) (0,1)};
+\addplot[ngreen, very thick, domain=0:5] {2*(exp(-x)-exp(-2*x))};
+\node[ngray, font=\small] at (1.6,0.75) {$x(t)$};
+\node[ngreen, font=\small] at (3.1,0.32) {$y(t)$};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.3cm, scale only axis, width=4.8cm, height=2cm, xmin=-5, xmax=5, ymin=-0.08, ymax=1.25, xlabel={$\omega$}, ylabel={}, xtick={-1,1,3}, ytick={1}]
+\addplot[fill=ngreen!20, draw=none, domain=-1:1] {4/((1+x^2)*(4+x^2))} \closedcycle;
+\addplot[ngray, very thick, domain=-4.9:4.9] {1/(1+x^2)};
+\addplot[ngreen, very thick, domain=-4.9:4.9] {4/((1+x^2)*(4+x^2))};
+\node[ngray, font=\small] at (2.4,0.42) {$|X|^2$};
+\node[ngreen, font=\small] at (-2.6,0.32) {$|Y|^2$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（右图阴影：输出在 $|\omega| < 1$ 里的能量密度。）
+\end{solution}
+\end{example}
+
+\begin{example}[方波通过理想 filter（$\omega$ 域）]\label{ex:ft-square-filter}
+例题 \ref{ex:ft-square-wave} 的方波（$\omega_0 = \pi$）分别通过 (a) 截止频率 5 rad/s 的理想 lowpass；(b) 通带 $2 < |\omega| < 4$ 的理想 bandpass。求输出。
+\begin{solution}
+第 1 步：理想 filter，$H$ 在通带里是 1，外面是 0。
+
+第 2 步：方波的频谱是冲激，在 $0, \pm\pi, \pm3\pi, \pm5\pi, \ldots$（$\pm2\pi$、$\pm4\pi$ 的面积是 0），面积见例题 \ref{ex:ft-square-wave}。
+
+第 3 步：看哪些冲激落在窗口里。
+(a) $|\omega| < 5$：只有 $0$ 和 $\pm\pi = \pm3.14$；$3\pi = 9.42$ 在外面。
+(b) $2 < |\omega| < 4$：只有 $\pm\pi$。
+
+第 4 步：留下的冲激逐个查表回到时间上：面积 $\pi$ 的 $\delta(\omega)$ 是常数 $\frac12$；$\pm\pi$ 处面积 2 的一对是 $\frac{2}{\pi}\cos\pi t$（cos 的一对面积是 $\pi$ 乘振幅）。
+\[
+\text{(a)}\ y(t) = \frac12 + \frac{2}{\pi}\cos\pi t,\qquad \text{(b)}\ y(t) = \frac{2}{\pi}\cos\pi t = 0.637\cos\pi t.
+\]
+(a) 是方波最平滑的近似：平均值加上基波（fundamental）。(b) 去掉了平均值，只剩一个纯正弦。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=6cm, height=2cm, xmin=-2.3, xmax=2.3, ymin=-0.35, ymax=1.35, axis y line=left, xlabel={$t$}, ylabel={}, xtick={-2,-1,0,1,2}, ytick={0,0.5,1}]
+\addplot[ngray, thick, const plot] coordinates {(-2.2,1) (-1.5,0) (-0.5,1) (0.5,0) (1.5,1) (2.2,1)};
+\addplot[ngreen, very thick, domain=-2.2:2.2] {0.5 + 2/pi*cos(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（灰色：方波。绿色：(a) 的输出。）
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[采样]{采样：乘一排冲激，频谱被复制}\label{sec:ft-sampling}
+
+\term{sampling}（采样）：不再记录整条波形，只每隔一段固定时间 $T_s$ 记下一个值。电脑、手机录音、数码相机都是这样存信号的。
+$T_s$ 叫 \term{sampling period}（采样间隔），$\omega_s = \frac{2\pi}{T_s}$ 叫 \term{sampling frequency}（采样频率）。
+第 $n$ 个样本（sample）是 $x(nT_s)$。
+例：$T_s = 1$ ms，$\omega_s = 2000\pi = 6283$ rad/s（课上常用 Hz 写成 $f_s = 1/T_s = 1000$ Hz）。
+
+样本之间的波形丢掉了。这两节要回答：\hot{什么时候能从样本把原来的波形一点不差地找回来？}
+
+\paragraph{采样的数学写法}样本是一串数，不是时间的函数，没法做 FT。办法是把第 $n$ 个样本写成 $t = nT_s$ 处的一根冲激，面积等于样本值：
+\[
+x_s(t) = x(t)\cdot\sum_{n} \delta(t - nT_s) = \sum_n x(nT_s)\,\delta(t - nT_s).
+\]
+第二个等号成立，是因为冲激只在 $t = nT_s$ 那一点不为 0，所以 $x(t)\delta(t - nT_s) = x(nT_s)\delta(t - nT_s)$。
+\hot{采样 = 乘一个冲激串}。乘法在频率上是卷积，这就是整件事的关键。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[>={Stealth[length=6pt]}, thick]
+\node (in) at (0,0) {$x(t)$};
+\node[draw, circle, inner sep=1pt] (m) at (2,0) {$\times$};
+\node[draw, minimum width=1.7cm, minimum height=0.9cm] (h) at (5.2,0) {$H_r(\omega)$};
+\node (out) at (7.8,0) {$y(t)$};
+\node (p) at (2,-1.4) {$p(t) = \sum_n \delta(t - nT_s)$};
+\draw[->] (in) -- (m);
+\draw[->] (m) -- node[above] {$x_s(t)$} (h);
+\draw[->] (h) -- (out);
+\draw[->] (p) -- (m);
+\end{tikzpicture}
+\caption{采样再还原：$x(t)$ 乘冲激串 $p(t)$ 得到 $x_s(t)$，再经过还原用的 lowpass filter $H_r(\omega)$ 得到 $y(t)$。}\label{fig:ft-sampler}
+\end{figure}
+
+\begin{recipe}[采样题的四步]
+\begin{enumerate}
+\item 时间上：$x_s(t) = x(t)\,p(t)$，$p(t) = \sum_n\delta(t - nT_s)$ 是冲激串。
+\item 冲激串的 FT 还是冲激串：$P(\omega) = \omega_s\sum_k\delta(\omega - k\omega_s)$，每根面积 $\omega_s = \frac{2\pi}{T_s}$。
+\item 时间上相乘 = 频率上卷积再除以 $2\pi$；和 $\delta(\omega - k\omega_s)$ 卷积 = 平移 $k\omega_s$。所以 $X_s(\omega) = \frac{1}{T_s}\sum_k X(\omega - k\omega_s)$：把 $X(\omega)$ 复制到每个 $k\omega_s$，高度乘 $\frac{1}{T_s}$，再全部加起来。
+\item 还原：理想 lowpass，截止频率 $\frac{\omega_s}{2}$，增益 $T_s$。\hot{窗口里剩下什么，输出就是什么。}
+\end{enumerate}
+\end{recipe}
+
+第 3 步的系数：$\frac{1}{2\pi}\cdot\omega_s = \frac{1}{2\pi}\cdot\frac{2\pi}{T_s} = \frac{1}{T_s}$。第 4 步的增益 $T_s$ 正好把它抵消。
+每一份叫一个 \term{replica}（复制品）；$k = 0$ 那份待在原来的位置。
+
+\subsection{Nyquist 条件}
+
+\term{bandlimited}（带限）：$X(\omega)$ 在 $|\omega| > \omega_{\max}$ 时全是 0，$\omega_{\max}$ 是信号里的最高频率。
+例：$\cos300t + \cos700t$ 是带限的，$\omega_{\max} = 700$ rad/s。
+
+$k = 0$ 那份占 $[-\omega_{\max}, \omega_{\max}]$；$k = 1$ 那份中心在 $\omega_s$，从 $\omega_s - \omega_{\max}$ 开始。两份不碰到，要 $\omega_s - \omega_{\max} > \omega_{\max}$：
+
+\begin{summary}[sampling theorem（采样定理：$\omega$ 域与 $f$ 域）]
+带限信号满足
+\[
+\omega_s > 2\,\omega_{\max} \qquad \Longleftrightarrow \qquad f_s > 2\,f_{\max} \qquad \left(f_s = \frac{1}{T_s} = \frac{\omega_s}{2\pi}\right),
+\]
+即可由理想低通（截止 $\frac{\omega_s}{2}$ 或 $\frac{f_s}{2}$，增益 $T_s$）无失真还原；$2\omega_{\max}$（或 $2f_{\max}$）称 \term{Nyquist rate}。$f$ 域中冲激串 $P_f(f) = f_s\sum_k\delta(f - k f_s)$，频谱直接复制为 $X_{s,f}(f) = \frac{1}{T_s}\sum_k X_f(f - k f_s)$（无 $\frac{1}{2\pi}$）。
+\end{summary}
+
+找 $\omega_{\max}$ 时要注意，有些操作会让频谱变宽：
+\begin{itemize}
+\item 两个信号相乘：频谱卷积，宽度相加。例：$\cos a t\cos bt = \frac12\cos(a-b)t + \frac12\cos(a+b)t$，出现了 $a + b$。
+\item 平方：宽度加倍。例：$\cos^2 500t = \frac12 + \frac12\cos1000t$。
+\item 时间压缩 $x(2t)$：所有频率加倍。
+\item 延时、过 filter：不会变宽（延时只改相位，filter 只能把某些频率变小）。
+\end{itemize}
+
+\begin{example}[三角形频谱：两种采样频率]\label{ex:ft-sample-triangle}
+$X(\omega) = 1 - \frac{|\omega|}{1000}$（$|\omega| < 1000$），其他为 0。(a) 用 $\omega_s = 3000$ rad/s 采样，按四步画图，求输出。(b) 改用 $\omega_s = 1500$ rad/s，求还原后的 $Y(\omega)$。
+\begin{solution}
+(a) 第 1 步：$T_s = \frac{2\pi}{3000} = 2.09$ ms。$x(t)$ 是图 \ref{fig:ft-four-steps} 第一行的曲线，每 2.09 ms 取一个样本。
+
+第 2 步：$P(\omega)$ 是在 $0, \pm3000, \pm6000,\ldots$ 的冲激，每根面积 $\omega_s = 3000$（第二行）。
+
+第 3 步：$X$ 复制到 $0, \pm3000, \ldots$，高度乘 $\frac{1}{T_s} = \frac{3000}{2\pi} = 477$（第三行）。$k = 1$ 那份从 $3000 - 1000 = 2000$ 开始，原来那份到 1000 结束，中间空 1000 rad/s。$\omega_s = 3000 > 2\times1000$，满足 Nyquist。
+
+第 4 步：窗口 $|\omega| < 1500$ 里只有 $k = 0$ 那份，乘 $T_s$ 后高度回到 1（第四行）。$y(t) = x(t)$。
+
+(b) 第 3 步：$\omega_s = 1500 < 2000$。$k = 1$ 那份占 $[500, 2500]$，和原来那份在 $500 < \omega < 1000$ 重叠（图 \ref{fig:ft-overlap}）。\hot{重叠的地方逐点相加}：在 $500 < \omega < 1000$，
+\[
+X(\omega) + X(\omega - 1500) = \left(1 - \frac{\omega}{1000}\right) + \left(1 - \frac{1500 - \omega}{1000}\right) = 2 - 1.5 = 0.5 .
+\]
+（$\omega - 1500$ 是负数，所以 $|\omega - 1500| = 1500 - \omega$。）一条下降的斜线加一条上升的斜线，斜率抵消，结果是平的 0.5。
+
+第 4 步：窗口 $|\omega| < 750$，增益 $T_s$ 抵消 $\frac{1}{T_s}$：
+\begin{equation*}
+Y(\omega) = \begin{cases} 1 - \frac{|\omega|}{1000}, & |\omega| < 500\\[2pt] 0.5, & 500 < |\omega| < 750 \\[2pt] 0, & |\omega| > 750 \end{cases}
+\end{equation*}
+检查一个点：$\omega = 600$，$X(600) + X(-900) = 0.4 + 0.1 = 0.5$ $\checkmark$。
+原来的三角形尾巴（500 到 750 之间应该从 0.5 降到 0.25）被复制品的尾巴填平了，这就是第 \ref{sec:ft-aliasing} 节要讲的 aliasing。
+
+\begin{circuitsteps}[采样与混叠的频域过程]
+\stepframe[原始基带频谱]{原始基带频谱 $X(\omega) = 1 - |\omega|/1000$ 仅分布在 $|\omega| < 1000$ rad/s（$\omega_{\max} = 1000$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.85,-0.75) rectangle (12.6,4.25);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.5cm, axis x line=bottom, axis y line=left, xmin=-4.6, xmax=4.8, ymin=0, ymax=1.45, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-3,-2,-1,0,1,2,3}, ytick={0.5,1}, clip=false]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.15);
+\fill[nblue!10] (axis cs:-1,0) -- (axis cs:0,1) -- (axis cs:1,0) -- cycle;
+\addplot[nblue, very thick] coordinates {(-4.4,0) (-1,0) (0,1) (1,0) (4.4,0)};
+\node[anchor=south, font=\scriptsize, nblue] at (axis cs:0,1.03) {$X(\omega)$};
+\node[anchor=east, font=\small, nblue] at (axis cs:4.7,1.35) {baseband ($\omega_{\max} = 1000$)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[$\omega_s = 3000$ 无混叠]{采样率 $\omega_s = 3000 > 2\omega_{\max}$ 时，复制品中心在 $0, \pm 3000$，彼此留出空隙；理想低通 $|\omega| < 1500$（绿虚线）无损还原 $X(\omega)$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.85,-0.75) rectangle (12.6,4.25);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.5cm, axis x line=bottom, axis y line=left, xmin=-4.6, xmax=4.8, ymin=0, ymax=1.45, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-3,-2,-1,0,1,2,3}, ytick={0.5,1}, clip=false]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.15);
+\fill[nblue!10] (axis cs:-1,0) -- (axis cs:0,1) -- (axis cs:1,0) -- cycle;
+\fill[nblue!8] (axis cs:2,0) -- (axis cs:3,1) -- (axis cs:4,0) -- cycle;
+\fill[nblue!8] (axis cs:-4,0) -- (axis cs:-3,1) -- (axis cs:-2,0) -- cycle;
+\addplot[nblue, very thick] coordinates {(-4.4,0) (-4,0) (-3,1) (-2,0) (-1,0) (0,1) (1,0) (2,0) (3,1) (4,0) (4.4,0)};
+\addplot[ngreen, dashed, very thick] coordinates {(-1.5,0) (-1.5,1.20) (1.5,1.20) (1.5,0)};
+\node[anchor=south, font=\scriptsize, ngreen] at (axis cs:0,1.23) {LPF $|\omega| < 1.5$};
+\node[anchor=south, font=\scriptsize, nblue] at (axis cs:-3,1.02) {$k=-1$};
+\node[anchor=south, font=\scriptsize, nblue] at (axis cs:0,1.02) {$k=0$};
+\node[anchor=south, font=\scriptsize, nblue] at (axis cs:3,1.02) {$k=+1$};
+\node[anchor=east, font=\small, ngreen] at (axis cs:4.7,1.35) {$\omega_s = 3000$: no aliasing};
+\end{axis}
+\end{tikzpicture}
+\stepframe[$\omega_s = 1500$ 混叠]{采样率降到 $\omega_s = 1500 < 2\omega_{\max}$ 时，复制品向内滑到 $0, \pm 1500$，在 $[500, 1000]$ 与 $[-1000, -500]$ 重叠（红阴影），相加后在低通 $|\omega| < 750$ 内形成 $0.5$ 的平坦台阶。}
+\begin{tikzpicture}
+\useasboundingbox (-0.85,-0.75) rectangle (12.6,4.25);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=10.0cm, height=3.5cm, axis x line=bottom, axis y line=left, xmin=-4.6, xmax=4.8, ymin=0, ymax=1.45, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-3,-2,-1,0,1,2,3}, ytick={0.5,1}, clip=false]
+\draw[ngray!35, thin] (axis cs:0,0) -- (axis cs:0,1.15);
+\fill[nred!25] (axis cs:0.5,0) -- (axis cs:0.5,0.5) -- (axis cs:1,0.5) -- (axis cs:1,0) -- cycle;
+\fill[nred!25] (axis cs:-1,0) -- (axis cs:-1,0.5) -- (axis cs:-0.5,0.5) -- (axis cs:-0.5,0) -- cycle;
+\addplot[nblue!55, dashed, thick] coordinates {(-1,0) (0,1) (1,0)};
+\addplot[norange!75, dashed, thick] coordinates {(0.5,0) (1.5,1) (2.5,0)};
+\addplot[norange!75, dashed, thick] coordinates {(-2.5,0) (-1.5,1) (-0.5,0)};
+\addplot[norange!55, dashed, thick] coordinates {(2,0) (3,1) (4,0)};
+\addplot[norange!55, dashed, thick] coordinates {(-4,0) (-3,1) (-2,0)};
+\addplot[nblue!55, thick] coordinates {(-4.4,0.9) (-4,0.5) (-3.5,0.5) (-3,1) (-2.5,0.5) (-2,0.5) (-1.5,1) (-1,0.5) (-0.5,0.5) (0,1) (0.5,0.5) (1,0.5) (1.5,1) (2,0.5) (2.5,0.5) (3,1) (3.5,0.5) (4,0.5) (4.4,0.9)};
+\addplot[nred, very thick] coordinates {(-0.75,0) (-0.75,0.5) (-0.5,0.5) (0,1) (0.5,0.5) (0.75,0.5) (0.75,0)};
+\addplot[ngreen, dashed, very thick] coordinates {(-0.75,0) (-0.75,1.20) (0.75,1.20) (0.75,0)};
+\node[anchor=south, font=\scriptsize, ngreen] at (axis cs:0,1.23) {LPF $|\omega| < 0.75$};
+\node[anchor=south, font=\scriptsize, norange] at (axis cs:1.5,1.02) {$k=+1$};
+\node[anchor=south, font=\scriptsize, norange] at (axis cs:-1.5,1.02) {$k=-1$};
+\node[anchor=west, font=\scriptsize, nred, fill=white, inner sep=1pt] at (axis cs:0.86,0.74) {flat $0.5$};
+\draw[nred, thin] (axis cs:0.65,0.52) -- (axis cs:0.86,0.70);
+\node[anchor=east, font=\small, nred] at (axis cs:4.7,1.35) {$\omega_s = 1500$: aliasing};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=s1, scale only axis, width=9cm, height=1.5cm, xmin=-13.5, xmax=13.5, ymin=-25, ymax=200, xlabel={$t$ (ms)}, ylabel={}, xtick={-10,-5,5,10}, ytick=\empty, clip=false]
+\addplot[nblue, thick, domain=-13.4:13.4, samples=301] {159.15*(sin(deg(0.5*x))/(0.5*x))^2};
+\addplot[norange, thick, ycomb, samples at={-6,-5,-4,-3,-2,-1,1,2,3,4,5,6}] ({x*2.0944},{159.15*(sin(deg(0.5*x*2.0944))/(0.5*x*2.0944))^2});
+\addplot[norange, only marks, mark=*, mark size=1.5pt, samples at={-6,-5,-4,-3,-2,-1,1,2,3,4,5,6}] ({x*2.0944},{159.15*(sin(deg(0.5*x*2.0944))/(0.5*x*2.0944))^2});
+\addplot[norange, thick, ycomb] coordinates {(0,159.15)};
+\addplot[norange, only marks, mark=*, mark size=1.5pt] coordinates {(0,159.15)};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.85) {(1)};
+\end{axis}
+\begin{axis}[name=s2, at={(s1.south west)}, anchor=north west, yshift=-1cm, scale only axis, width=9cm, height=1.2cm, xmin=-5.2, xmax=5.2, ymin=-0.2, ymax=1.5, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-3,0,3}, clip=false]
+\pgfplotsinvokeforeach{-3,0,3}{\draw[npurple, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,1);}
+\node[npurple, font=\small, anchor=west] at (3,0.8) {$\omega_s$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.85) {(2)};
+\end{axis}
+\begin{axis}[name=s3, at={(s2.south west)}, anchor=north west, yshift=-1.1cm, scale only axis, width=9cm, height=1.5cm, xmin=-5.2, xmax=5.2, ymin=-0.15, ymax=1.4, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-4,-3,-2,-1,1,2,3,4}, clip=false]
+\addplot[nred, very thick, domain=-1.2:1.2, samples=121] {max(0,1-abs(x))};
+\addplot[norange, very thick, domain=1.8:4.2, samples=121] {max(0,1-abs(x-3))};
+\addplot[norange, very thick, domain=-4.2:-1.8, samples=121] {max(0,1-abs(x+3))};
+\node[nred, font=\small, anchor=south west] at (0.05,1) {$\frac{1}{T_s}$};
+\node[norange, font=\small, anchor=south] at (3,1) {$k=1$};
+\node[norange, font=\small, anchor=south] at (-3,1) {$k=-1$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.85) {(3)};
+\end{axis}
+\begin{axis}[name=s4, at={(s3.south west)}, anchor=north west, yshift=-1.1cm, scale only axis, width=9cm, height=1.5cm, xmin=-5.2, xmax=5.2, ymin=-0.15, ymax=1.8, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-1.5,-1,1,1.5}, xticklabels={$-1.5$,,,$1.5$}, clip=false]
+\addplot[ngray, dashed, thick] coordinates {(-1.5,0) (-1.5,1.65) (1.5,1.65) (1.5,0)};
+\addplot[ngreen, very thick, domain=-1.2:1.2, samples=121] {max(0,1-abs(x))};
+\node[ngreen, font=\small, anchor=south west] at (0.05,1) {$1$};
+\node[ngray, font=\small, anchor=west] at (1.5,1.0) {gain $T_s$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.85) {(4)};
+\end{axis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ft-sample-triangle}(a) 的四步（$\omega_s = 3000$ rad/s）。(1) $x(t)$ 和样本。(2) 冲激串的频谱，每根面积 $\omega_s$。(3) 复制品，高度 $\frac{1}{T_s}$。(4) 虚线是还原 filter 的窗口；窗口里只剩原来那份。}\label{fig:ft-four-steps}
+\end{figure}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2cm, xmin=-3.3, xmax=3.3, ymin=-0.12, ymax=1.65, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-1.5,-1,-0.5,0.5,1,1.5}, xticklabels={$-1.5$,$-1$,,$0.5$,$1$,$1.5$}, clip=false]
+\addplot[norange, dashed, domain=-3.2:3.2, samples=401] {max(0,1-abs(x-1.5)) + max(0,1-abs(x+1.5))};
+\addplot[norange, dashed, domain=-3.2:3.2, samples=401] {max(0,1-abs(x-3)) + max(0,1-abs(x+3))};
+\addplot[nred, dashed, domain=-1.1:1.1, samples=121] {max(0,1-abs(x))};
+\addplot[nblue, very thick, domain=-3.2:3.2, samples=401] {max(0,1-abs(x)) + max(0,1-abs(x-1.5)) + max(0,1-abs(x+1.5)) + max(0,1-abs(x-3)) + max(0,1-abs(x+3))};
+\addplot[ngray, dashed, thick] coordinates {(-0.75,0) (-0.75,1.42) (0.75,1.42) (0.75,0)};
+\node[ngray, font=\small, anchor=south] at (0,1.42) {$|\omega| < 0.75$};
+\node[nblue, font=\small, anchor=south] at (0,1.0) {$1$};
+\node[nblue, font=\small, anchor=west] at (3.0,0.6) {$T_sX_s$};
+\end{axis}
+\end{tikzpicture}
+\caption{例题 \ref{ex:ft-sample-triangle}(b)，$\omega_s = 1500$ rad/s。虚线：各个复制品（红色是原来那份）。实线：它们的和，在重叠处是平的。灰色虚线框：还原窗口 $|\omega| < 750$。}\label{fig:ft-overlap}
+\end{figure}
+
+\begin{example}[先拆开乘积，再找最高频率（$f$ 域）]\label{ex:ft-nyquist}
+$x(t) = \cos(2\pi\cdot 200t) + \sin(2\pi\cdot 150t)\,\cos(2\pi\cdot 500t)$。在 $f$ 域（Hz）求 $f_{\max}$、Nyquist rate，以及允许的最大采样间隔 $T_s$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=1.6cm, xmin=-0.78, xmax=0.78, ymin=-0.1, ymax=1.5, axis y line=none, xlabel={$f$ (kHz)}, xtick={-0.65,-0.35,-0.2,0.2,0.35,0.65}, xticklabels={$-0.65$,$-0.35$,$-0.2$,$0.2$,$0.35$,$0.65$}, clip=false]
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0.2,0) -- (0.2,1) node[above, font=\small] {$\frac{1}{2}$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-0.2,0) -- (-0.2,1) node[above, font=\small] {$\frac{1}{2}$};
+\pgfplotsinvokeforeach{-0.65,-0.35,0.35,0.65}{\draw[npurple, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,0.5) node[above, font=\small] {$\frac{1}{4}$};}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（图：$f$ 域每根冲激面积的大小，无 $\pi$ 因子。红色来自 $\cos(2\pi\cdot 200t)$，紫色来自乘积项。）
+\begin{solution}
+先找 $f_{\max}$。第一项频率为 $200$ Hz。第二项用积化和差：
+\[
+\sin(2\pi\cdot 150t)\cos(2\pi\cdot 500t) = \tfrac12\sin(2\pi\cdot 650t) - \tfrac12\sin(2\pi\cdot 350t) .
+\]
+所以频率成分为 $200, 350, 650$ Hz，$f_{\max} = 650$ Hz。
+
+$f$ 域采样后频谱以间隔 $f_s$ 复制，不混叠条件为 $f_s > 2f_{\max} = 1300$ Hz（即 Nyquist rate $= 1300$ Hz，对应 $\omega_s = 2\pi\cdot 1300$ rad/s），最大采样间隔 $T_s < \frac{1}{1300} = 0.769$ ms。
+
+常见错误：看到 $500$ Hz 就以为 $f_{\max} = 500$ Hz；乘积在频域是卷积（调制），把 $150$ Hz 搬到了 $500 \pm 150 = 350, 650$ Hz。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[Aliasing 和还原]{Aliasing 和还原}\label{sec:ft-aliasing}
+
+\term{aliasing}（混叠）：$\omega_s < 2\omega_{\max}$ 时复制品重叠，重叠处相加。加在一起以后，任何 filter 都分不开，原信号找不回来。
+例题 \ref{ex:ft-sample-triangle}(b) 的平台就是这样来的。
+
+\subsection{一个 sinusoid 被采样以后变成什么}
+
+输入是几个 sinusoid 时，不用画整个频谱，只要跟踪冲激。$\cos\omega_0 t$ 的两根冲激在 $\pm\omega_0$；采样后它们被复制到 $\pm\omega_0 + k\omega_s$（所有整数 $k$）。
+还原窗口 $|\omega| < \frac{\omega_s}{2}$ 只留下落在里面的那一对，位置在 $\pm\omega_a$：
+\[
+\omega_a = |\omega_0 - k\omega_s|,\qquad k = \text{离 } \tfrac{\omega_0}{\omega_s} \text{ 最近的整数}.
+\]
+$\omega_a$ 叫 \term{alias}（假频率）：高于 $\frac{\omega_s}{2}$ 的频率，采样后冒充成一个低于 $\frac{\omega_s}{2}$ 的频率。
+例：$\omega_s = 1000$，$\cos700t$：$k = 1$，$\omega_a = |700 - 1000| = 300$，输出 $\cos300t$。
+
+从样本也能直接看出来：$\omega_sT_s = 2\pi$，所以 $\cos(\omega_0 nT_s) = \cos\big((\omega_0 - k\omega_s)nT_s + 2\pi kn\big) = \cos\big((\omega_0 - k\omega_s)nT_s\big)$。两个频率的样本完全一样，只看样本分不出来。
+
+\hot{sin 可能变号。}如果 $\omega_0 - k\omega_s$ 是负数，$\sin\big((\omega_0 - k\omega_s)nT_s\big) = -\sin(\omega_a nT_s)$，所以 $\sin\omega_0t$ 变成 $-\sin\omega_at$。
+同样，$\cos(\omega_0t + \phi)$ 变成 $\cos(\omega_at - \phi)$：相位反号。cos 本身是偶函数，不带相位时看不出来。
+
+\hot{正好在 $\omega_0 = \frac{\omega_s}{2}$ 不行。}$\sin\left(\frac{\omega_s}{2}nT_s\right) = \sin(\pi n) = 0$：每个样本都是 0，信号完全看不见。$\cos(\omega_0t + \phi)$ 的样本是 $\cos\phi\cdot(-1)^n$，只能看到 $A\cos\phi$ 这一个数，分不出振幅和相位。
+在频率上，两根冲激正好落在窗口的边上。所以 Nyquist 条件要的是严格的“大于”。
+
+\begin{recipe}[采样后的 sinusoid]
+\begin{enumerate}
+\item 把输入写成 cos、sin 的和（乘积先积化和差），列出每一项的频率 $\omega_0$。
+\item $\omega_0 < \frac{\omega_s}{2}$ 的项原样通过。
+\item $\omega_0 > \frac{\omega_s}{2}$ 的项：取离 $\frac{\omega_0}{\omega_s}$ 最近的整数 $k$，算 $\omega_0 - k\omega_s$（它在 $-\frac{\omega_s}{2}$ 和 $\frac{\omega_s}{2}$ 之间）。
+\item 结果是正数：只把频率换成它。结果是负数：频率换成它的绝对值，相位反号（$\sin$ 变成 $-\sin$）。
+\item 落在同一个频率上的几项，按 phasor 相加。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[sin 被采样后变号（$\omega$ 域）]\label{ex:ft-alias-sin}
+$x(t) = \sin700t$，$\omega_s = 1000$ rad/s，理想还原（截止 500 rad/s，增益 $T_s$）。用频谱和样本两种方法求输出。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2cm, xmin=-2.1, xmax=2.1, ymin=-1.6, ymax=1.6, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick=\empty, clip=false]
+\addplot[ngray, dashed, thick] coordinates {(-0.5,-1.4) (-0.5,1.4) (0.5,1.4) (0.5,-1.4)};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0.7,0) -- (0.7,-1);
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-0.7,0) -- (-0.7,1);
+\pgfplotsinvokeforeach{-1.3,-0.3,1.7}{\draw[norange, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,-1);}
+\pgfplotsinvokeforeach{-1.7,0.3,1.3}{\draw[norange, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,1);}
+\pgfplotsinvokeforeach{-1.7,-0.7,0.3,1.3}{\node[font=\small, anchor=north] at (#1,0) {$#1$};}
+\pgfplotsinvokeforeach{-1.3,-0.3,0.7,1.7}{\node[font=\small, anchor=south] at (#1,0) {$#1$};}
+\node[ngray, font=\small, anchor=south] at (0,1.4) {window};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（虚部 $\Im X_s(\omega)$。红色：原来的两根（$+0.7$ 向下，$-0.7$ 向上）。橙色：复制品。每根面积的大小都是 $\frac{\pi}{T_s}$。）
+\begin{solution}
+\textbf{频谱法。}$\sin700t \leftrightarrow -j\pi\delta(\omega - 700) + j\pi\delta(\omega + 700)$：$+700$ 处虚部向下，$-700$ 处虚部向上。
+
+四步的第 3 步：每根冲激复制到 $+1000k$，面积乘 $\frac{1}{T_s}$。$-700$ 那根（向上）搬 $k = +1$ 到 $+300$；$+700$ 那根（向下）搬 $k = -1$ 到 $-300$。
+
+第 4 步：窗口 $|\omega| < 500$ 里只有 $\pm300$。现在 $+300$ 处向上、$-300$ 处向下，正好和 $\sin300t$ 的标准图（$+\omega_0$ 向下）相反，所以是 $-\sin300t$。乘 $T_s$ 后面积回到 $\pi$，振幅不变。
+\[
+y(t) = -\sin300t .
+\]
+
+\textbf{按步骤（样本法）。}第 1、2 步：$\omega_0 = 700 > 500$。第 3 步：$\frac{700}{1000} = 0.7$，最近的整数 $k = 1$，$700 - 1000 = -300$。第 4 步：负数，所以 $\sin \to -\sin$，频率 300。
+验算样本：$T_s = \frac{2\pi}{1000}$，$\sin(700nT_s) = \sin(1.4\pi n) = \sin(2\pi n - 0.6\pi n) = -\sin(0.6\pi n) = -\sin(300nT_s)$ $\checkmark$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2cm, xmin=-1, xmax=33, ymin=-1.35, ymax=1.35, axis x line=bottom, axis y line=left, xlabel={$t$}, ylabel={}, xtick={0,6.283,12.566,18.85,25.13,31.42}, xticklabels={$0$,$T_s$,$2T_s$,$3T_s$,$4T_s$,$5T_s$}, ytick={-1,0,1}]
+\addplot[ngray, thin] coordinates {(-1,0) (33,0)};
+\addplot[ngray, thick, domain=0:32.5, samples=400] {sin(deg(0.7*x))};
+\addplot[ngreen, very thick, domain=0:32.5, samples=200] {-sin(deg(0.3*x))};
+\addplot[nblue, only marks, mark=*, mark size=2pt, samples at={0,6.2832,12.5664,18.8496,25.1327,31.4159}] {sin(deg(0.7*x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（灰色：$\sin700t$。绿色：$-\sin300t$。两条曲线在每个采样时刻（蓝点）的值完全一样。）
+\end{solution}
+\end{example}
+
+\begin{example}[两项落在同一个频率上（$f$ 域）]\label{ex:ft-alias-sum}
+$x(t) = \cos(2\pi\cdot 300t) + \sin(2\pi\cdot 700t)$，以 $f_s = 1000$ Hz（$T_s = 1$ ms）采样并理想还原（截止 $500$ Hz）。求输出，写成一个 sinusoid。
+\begin{solution}
+第 1 步：两项频率分别为 $300$ Hz 和 $700$ Hz。
+
+第 2 步：$300 < \frac{f_s}{2} = 500$ Hz，$\cos(2\pi\cdot 300t)$ 原样通过。
+
+第 3、4 步：$700 - 1000 = -300$ Hz（负数），由例题 \ref{ex:ft-alias-sin} 的变号规则，$\sin(2\pi\cdot 700t) \to -\sin(2\pi\cdot 300t)$。
+
+第 5 步：两项均落在 $300$ Hz，用相量（cos 为参考）相加：$\cos(2\pi\cdot 300t) \to 1\angle 0^\circ$，$-\sin(2\pi\cdot 300t) = \cos(2\pi\cdot 300t + 90^\circ) \to 1\angle 90^\circ$：
+\[
+1\angle 0^\circ + 1\angle 90^\circ = 1 + j = \sqrt2\angle 45^\circ \;\Rightarrow\; y(t) = \sqrt2\cos(2\pi\cdot 300t + 45^\circ) = 1.414\cos(2\pi\cdot 300t + 45^\circ).
+\]
+（$f$ 域与 $\omega$ 域的混叠折叠规则完全相同：只需把 $\omega_0, \omega_s$ 换成 $f_0, f_s$。）
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2.2cm, xmin=-0.16, xmax=6.35, ymin=-2.1, ymax=2.1, axis x line=bottom, axis y line=left, xlabel={$t$ (ms)}, ylabel={}, xtick={0,1,2,3,4,5,6}, xticklabels={$0$,$T_s$,$2T_s$,$3T_s$,$4T_s$,$5T_s$,$6T_s$}, ytick={-1.414,0,1.414}, yticklabels={$-\sqrt2$,$0$,$\sqrt2$}]
+\addplot[ngray, thin] coordinates {(-0.16,0) (6.35,0)};
+\addplot[ngray, thick, domain=0:6.28, samples=500] {cos(deg(2*pi*0.3*x)) + sin(deg(2*pi*0.7*x))};
+\addplot[ngreen, very thick, domain=0:6.28, samples=200] {sqrt(2)*cos(deg(2*pi*0.3*x)+45)};
+\addplot[nblue, only marks, mark=*, mark size=2pt, samples at={0,1,2,3,4,5,6}] {cos(deg(2*pi*0.3*x)) + sin(deg(2*pi*0.7*x))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（灰色：$x(t)$。绿色：输出 $\sqrt2\cos(2\pi\cdot 300t + 45^\circ)$，穿过每一个采样点 $t = nT_s$。）
+\end{solution}
+\end{example}
+
+\subsection{还原：理想 lowpass 和 sinc interpolation}
+
+没有重叠时，$X_s$ 里 $k = 0$ 那份完好无损。还原用的 \term{reconstruction filter}（还原滤波器）把它单独挑出来：
+\[
+H_r(\omega) = T_s\ \ (|\omega| < \tfrac{\omega_s}{2}),\qquad H_r(\omega) = 0\ \ (\text{其他}).
+\]
+增益 $T_s$ 抵消复制时乘的 $\frac{1}{T_s}$。截止频率要大于 $\omega_{\max}$（留住 $k=0$ 那份），小于 $\omega_s - \omega_{\max}$（挡住 $k = 1$ 那份）。
+
+在时间上看：$H_r$ 是高 $T_s$、半宽 $\frac{\omega_s}{2}$ 的矩形，查表它的冲激响应是
+\[
+h_r(t) = T_s\,\frac{\sin(\omega_s t/2)}{\pi t} = \frac{\sin(\pi t/T_s)}{\pi t/T_s}.
+\]
+（用了 $\frac{\omega_s}{2} = \frac{\pi}{T_s}$。）它在 $t = 0$ 等于 1，在 $t = \pm T_s, \pm2T_s, \ldots$ 都等于 0。
+$x_s$ 是一串面积 $x(nT_s)$ 的冲激，每一根产生一个移到 $nT_s$ 的 $h_r$，所以
+\[
+y(t) = \sum_n x(nT_s)\,\frac{\sin\big(\pi(t - nT_s)/T_s\big)}{\pi(t - nT_s)/T_s}.
+\]
+这叫 \term{sinc interpolation}（sinc 插值）：每个样本放一个 sinc，全部加起来。
+在每个采样时刻只有一个 sinc 不为 0，\hot{所以 $y(nT_s) = x(nT_s)$ 永远成立}，即使发生了 aliasing（例题 \ref{ex:ft-alias-sum} 的绿线也经过每一个样本）。aliasing 改变的是样本之间的部分。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2.4cm, xmin=-2.6, xmax=6.6, ymin=-0.45, ymax=1.35, xlabel={$t/T_s$}, ylabel={}, xtick={-2,-1,1,2,3,4,5,6}, ytick={1}]
+\addplot[ngray, dashed, domain=-2.5:6.5, samples=311] {0.5*sin(deg(pi*(x+1e-5)))/(pi*(x+1e-5))};
+\addplot[ngray, dashed, domain=-2.5:6.5, samples=311] {1.0*sin(deg(pi*(x-1+1e-5)))/(pi*(x-1+1e-5))};
+\addplot[ngray, dashed, domain=-2.5:6.5, samples=311] {0.8*sin(deg(pi*(x-2+1e-5)))/(pi*(x-2+1e-5))};
+\addplot[ngray, dashed, domain=-2.5:6.5, samples=311] {0.3*sin(deg(pi*(x-3+1e-5)))/(pi*(x-3+1e-5))};
+\addplot[ngray, dashed, domain=-2.5:6.5, samples=311] {0.6*sin(deg(pi*(x-4+1e-5)))/(pi*(x-4+1e-5))};
+\addplot[ngreen, very thick, domain=-2.5:6.5, samples=311] {0.5*sin(deg(pi*(x+1e-5)))/(pi*(x+1e-5)) + 1.0*sin(deg(pi*(x-1+1e-5)))/(pi*(x-1+1e-5)) + 0.8*sin(deg(pi*(x-2+1e-5)))/(pi*(x-2+1e-5)) + 0.3*sin(deg(pi*(x-3+1e-5)))/(pi*(x-3+1e-5)) + 0.6*sin(deg(pi*(x-4+1e-5)))/(pi*(x-4+1e-5))};
+\addplot[nblue, only marks, mark=*, mark size=2pt] coordinates {(0,0.5) (1,1.0) (2,0.8) (3,0.3) (4,0.6)};
+\end{axis}
+\end{tikzpicture}
+\caption{sinc interpolation。蓝点：5 个样本（其余样本为 0）。灰色虚线：每个样本各自的 sinc。绿线：它们的和，经过每一个样本。}\label{fig:ft-sinc-interp}
+\end{figure}
+
+理想 lowpass 是 noncausal 的，做不出来。实际系统先把每个样本“保持”住，再用一个普通的 lowpass 把台阶磨平，下一节（选读）讲。
+
+% =====================================================================
+\section[保持与抗混叠]{zero-order hold 和 anti-aliasing filter}\label{sec:ft-hold}
+\optionalsection
+
+真实电路用 zero-order hold 和 anti-aliasing filter 近似理想采样与还原。
+
+\subsection{zero-order hold}
+
+电路做不出冲激。常见的做法是 \term{zero-order hold}（零阶保持）：每拿到一个样本，就把输出保持在这个值，直到下一个样本，输出是一级一级的台阶。
+例：$x(t) = \cos300t$，$T_s = 6.28$ ms，输出在 $0 \le t < 6.28$ ms 上一直是 $x(0) = 1$，在下一段一直是 $x(6.28\text{ ms}) = \cos(1.885) = -0.31$。
+
+数学上：先理想采样，再和宽 $T_s$ 的方块 $h_0(t) = u(t) - u(t - T_s)$ 卷积（每根冲激变成一级台阶）。所以 zero-order hold 就是一个冲激响应为 $h_0$ 的系统。方块中心在 $\frac{T_s}{2}$，用矩形那一对加时移：
+\[
+H_0(\omega) = T_s\,\frac{\sin(\omega T_s/2)}{\omega T_s/2}\,e^{-j\omega T_s/2}.
+\]
+它对采样后的频谱做两件事：
+\begin{itemize}
+\item 大小乘 $\frac{\sin(\omega T_s/2)}{\omega T_s/2}$，高频被压低，叫 \term{droop}（下垂）。在 $\omega = \frac{\omega_s}{2}$ 处是 $\frac{\sin(\pi/2)}{\pi/2} = \frac{2}{\pi} = 0.637$（$-3.9$ dB）。
+\item 延时 $\frac{T_s}{2}$：台阶的“中心”比样本晚半个间隔。
+\end{itemize}
+复制品被压小了，但没有被去掉，所以 hold 后面还要接一个 lowpass。
+
+\subsection{anti-aliasing filter}
+
+aliasing 一旦发生就救不回来，所以要在采样\textbf{之前}把 $\frac{\omega_s}{2}$ 以上的东西去掉。这个放在采样器前面的 lowpass 叫 \term{anti-aliasing filter}（抗混叠滤波器）。它和还原 filter 是两个东西：一个在采样前，一个在采样后。
+
+\begin{recipe}[带 hold 的采样系统]
+\begin{enumerate}
+\item 在采样前，确认 $\frac{\omega_s}{2}$ 以上的成分已经被 anti-aliasing filter 压得够小。
+\item 照四步算出 $X_s(\omega) = \frac{1}{T_s}\sum_kX(\omega - k\omega_s)$。
+\item 乘 $H_0(\omega)$：每个频率的大小乘 $\frac{\sin(\omega T_s/2)}{\omega T_s/2}$，相位减 $\frac{\omega T_s}{2}$。
+\item 再乘后面 lowpass 的 $H(\omega)$，读出窗口里剩下的成分。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[hold 之后的幅度和相位]\label{ex:ft-zoh}
+$x(t) = \cos300t$，$\omega_s = 1000$ rad/s，经过 zero-order hold，再经过截止 500 rad/s、增益 1 的理想 lowpass。(a) 求输出。(b) lowpass 之前，700 rad/s 处的复制品有多大？(c) 如果输入里还混着一个 1700 rad/s 的干扰，用转折频率 400 rad/s 的一阶 RC 做 anti-aliasing filter 够不够？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ta, scale only axis, width=5cm, height=1.8cm, xmin=-1, xmax=41, ymin=-1.35, ymax=1.35, axis x line=bottom, axis y line=left, xlabel={$t$}, ylabel={}, xtick={0,6.283,12.566,18.85,25.13,31.42,37.70}, xticklabels={$0$,$T_s$,,,,$5T_s$,}, ytick={-1,0,1}]
+\addplot[ngray, thin] coordinates {(-1,0) (41,0)};
+\addplot[ngray, thick, domain=0:40, samples=200] {cos(deg(0.3*x))};
+\addplot[nblue, very thick, const plot] coordinates {(0,1) (6.2832,-0.309) (12.5664,-0.809) (18.8496,0.809) (25.1327,0.309) (31.4159,-1) (37.6991,0.309) (40,0.309)};
+\end{axis}
+\begin{axis}[at={(ta.east)}, anchor=west, xshift=1.6cm, scale only axis, width=5.2cm, height=1.8cm, xmin=0, xmax=3.1, ymin=-0.05, ymax=1.25, axis y line=left, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={0.3,0.5,0.7,1,1.3,1.7,2,2.3,2.7,3}, xticklabels={,,,$1$,,,$2$,,,$3$}, ytick={0.368,0.858}, yticklabels={$0.37$,$0.86$}, clip=false]
+\addplot[npurple, thick, domain=0.001:3.05, samples=300] {abs(sin(deg(pi*x))/(pi*x))};
+\addplot[ngray, dashed] coordinates {(0.5,0) (0.5,1.15)};
+\draw[nred, very thick, -{Stealth[length=4pt]}] (0.3,0) -- (0.3,0.858);
+\pgfplotsinvokeforeach{0.7,1.3,1.7,2.3,2.7}{\draw[norange, very thick, -{Stealth[length=4pt]}] (#1,0) -- (#1,{abs(sin(deg(pi*#1))/(pi*#1))});}
+\node[ngray, font=\small, anchor=south] at (0.5,1.15) {$\frac{\omega_s}{2}$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（左：$\cos300t$ 和 hold 后的台阶。右：紫线是 $|H_0|/T_s$；箭头是 hold 之后各根冲激的相对大小，红色是 300 rad/s，橙色是复制品。）
+\begin{solution}
+第 1 步：$300 < 500$，没有 aliasing。
+
+第 2 步：$T_s = \frac{2\pi}{1000} = 6.28$ ms。$\pm300$ 的冲激面积 $\pi$ 变成 $\frac{\pi}{T_s}$，并复制到 $\pm700, \pm1300, \ldots$。
+
+第 3 步：在 $\omega = 300$：$\frac{\omega T_s}{2} = \frac{300\pi}{1000} = 0.3\pi$。大小乘 $T_s\cdot\frac{\sin0.3\pi}{0.3\pi} = 0.858\,T_s$，相位减 $0.3\pi = 54^\circ$。$T_s$ 正好抵消 $\frac{1}{T_s}$。
+
+第 4 步：lowpass 只留 $\pm300$，增益 1：
+\[
+\text{(a)}\quad y(t) = 0.858\cos(300t - 54^\circ).
+\]
+振幅少了 14\%（droop），还晚了 $\frac{T_s}{2} = 3.14$ ms（$300\times3.14\text{ ms} = 0.94$ rad $= 54^\circ$）。
+
+(b) 在 $\omega = 700$：$\frac{\sin0.7\pi}{0.7\pi} = 0.368$，所以 lowpass 之前复制品的振幅是 0.368，是信号（0.858）的 43\%。hold 只把它压小了一些，后面的 lowpass 必不可少。
+
+(c) $1700$ 的 alias 是 $|1700 - 2\times1000| = 300$，正好落在信号上，混进去就分不开了（第 1 步）。一阶 RC 在 300 处 $|H| = \frac{1}{\sqrt{1 + (300/400)^2}} = 0.80$，在 1700 处 $\frac{1}{\sqrt{1 + (1700/400)^2}} = 0.229$。如果干扰原来和信号一样大，过 filter 后它还有信号的 $\frac{0.229}{0.80} = 29\%$，远远不够。要么用更陡的高阶 filter（比如 Butterworth），要么提高 $\omega_s$。
+\end{solution}
+\end{example}
+
+% =====================================================================
+\section[Hilbert 和 Kramers--Kronig]{Hilbert transform 和 Kramers--Kronig 关系}\label{sec:ft-hilbert}
+\optionalsection
+
+对因果系统（PSet 9 P3），$H(\omega)$ 的实部和虚部并不独立，知道其中一个就能算出另一个。
+
+\subsection{偶函数、奇函数和实部、虚部}
+
+\term{even function}（偶函数）：$g(-t) = g(t)$，例如 $\cos t$、$e^{-|t|}$。\term{odd function}（奇函数）：$g(-t) = -g(t)$，例如 $\sin t$、$\sgn(t)$。
+
+把 $e^{-j\omega t} = \cos\omega t - j\sin\omega t$ 代进定义：
+\[
+G(\omega) = \int g(t)\cos\omega t\,dt - j\int g(t)\sin\omega t\,dt .
+\]
+奇函数乘偶函数还是奇函数，从 $-\infty$ 积到 $\infty$ 时左右正好抵消，积分为 0。所以：
+\begin{itemize}
+\item 实数的偶函数：第二个积分为 0，$G$ 是\textbf{实数}（而且是 $\omega$ 的偶函数）。例：$e^{-|t|} \leftrightarrow \frac{2}{1+\omega^2}$。
+\item 实数的奇函数：第一个积分为 0，$G$ 是\textbf{纯虚数}（而且是 $\omega$ 的奇函数）。例：$\sgn(t) \leftrightarrow \frac{2}{j\omega} = -\frac{2j}{\omega}$。
+\end{itemize}
+任何实函数都能拆成偶部和奇部：$h = h_e + h_o$，$h_e(t) = \frac{h(t) + h(-t)}{2}$，$h_o(t) = \frac{h(t) - h(-t)}{2}$。于是
+\[
+\Re H(\omega) = \Four\{h_e\},\qquad j\,\Im H(\omega) = \Four\{h_o\}.
+\]
+
+\subsection{因果性把两部分绑在一起}
+
+\term{causal}（因果）：$h(t) = 0$（$t < 0$），也就是输入来之前没有输出。所有真实的系统都是因果的。
+对因果的 $h$：$t > 0$ 时 $h(-t) = 0$，所以 $h_e = h_o = \frac{h}{2}$；$t < 0$ 时 $h(t) = 0$，所以 $h_e = -h_o$。两种情况合起来就是
+\[
+h_e(t) = \sgn(t)\,h_o(t),\qquad h_o(t) = \sgn(t)\,h_e(t)\qquad(t \ne 0).
+\]
+两边做 FT。右边是相乘，用“相乘 $\leftrightarrow$ 卷积除以 $2\pi$”和 $\sgn \leftrightarrow \frac{2}{j\omega}$：
+\[
+\Re H = \frac{1}{2\pi}\cdot\frac{2}{j\omega} * \big(j\Im H\big) = \frac{1}{\pi\omega} * \Im H,\qquad
+\Im H = -\frac{1}{\pi\omega} * \Re H .
+\]
+（第二个式子里 $\frac{1}{j}\cdot\frac{1}{j} = -1$。）这就是 \term{Kramers--Kronig relations}（Kramers--Kronig 关系）。和 $\frac{1}{\pi\omega}$ 卷积叫 \term{Hilbert transform}（希尔伯特变换）。写成积分：
+\[
+\Re H(\omega) = \frac{1}{\pi}\int_{-\infty}^{\infty}\frac{\Im H(\lambda)}{\omega - \lambda}\,d\lambda,\qquad
+\Im H(\omega) = -\frac{1}{\pi}\int_{-\infty}^{\infty}\frac{\Re H(\lambda)}{\omega - \lambda}\,d\lambda .
+\]
+被积函数在 $\lambda = \omega$ 处是无穷大，积分要取 principal value（主值）：在 $\lambda = \omega$ 两边挖掉一样宽的一小段，再让它的宽度趋于 0。
+
+\begin{recipe}[检查 Kramers--Kronig]
+\begin{enumerate}
+\item 确认 $h(t)$ 因果，并且 $H(s)$ 的 poles 在左半平面（FT 存在）。
+\item 写出 $H(\omega)$，分出实部 $\Re H$ 和虚部 $\Im H$；需要时把 $h$ 拆成 $h_e$ 和 $h_o$ 检查它们的 FT。
+\item 选一个 $\omega$，用主值积分从一部分算另一部分（通常数值计算）。
+\item 和直接算的值比较。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[$e^{-2t}u(t)$ 的偶部和奇部]\label{ex:ft-even-odd}
+$h(t) = e^{-2t}u(t)$。求 $h_e$、$h_o$ 和它们的 FT，验证 $\Four\{h_e\} = \Re H$、$\Four\{h_o\} = j\Im H$，再在 $\omega = 1$ 检查 Kramers--Kronig。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=a, scale only axis, width=3.4cm, height=1.7cm, xmin=-2.5, xmax=2.5, ymin=-0.65, ymax=1.2, xlabel={$t$}, xtick=\empty, ytick={-0.5,0.5,1}, title={\small $h(t)$}]
+\addplot[nblue, very thick, domain=0:2.4] {exp(-2*x)};
+\addplot[nblue, very thick] coordinates {(-2.4,0) (0,0) (0,1)};
+\end{axis}
+\begin{axis}[name=b, at={(a.east)}, anchor=west, xshift=1cm, scale only axis, width=3.4cm, height=1.7cm, xmin=-2.5, xmax=2.5, ymin=-0.65, ymax=1.2, xlabel={$t$}, xtick=\empty, ytick={-0.5,0.5,1}, title={\small $h_e(t)$}]
+\addplot[ngreen, very thick, domain=-2.4:2.4, samples=201] {0.5*exp(-2*abs(x))};
+\end{axis}
+\begin{axis}[at={(b.east)}, anchor=west, xshift=1cm, scale only axis, width=3.4cm, height=1.7cm, xmin=-2.5, xmax=2.5, ymin=-0.65, ymax=1.2, xlabel={$t$}, xtick=\empty, ytick={-0.5,0.5,1}, title={\small $h_o(t)$}]
+\addplot[nred, very thick, domain=0.001:2.4] {0.5*exp(-2*x)};
+\addplot[nred, very thick, domain=-2.4:-0.001] {-0.5*exp(2*x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+第 1 步：$h$ 在 $t < 0$ 时为 0，因果；pole 在 $-2$。$H(\omega) = \frac{1}{2 + j\omega} = \frac{2 - j\omega}{4 + \omega^2}$（上下乘 $2 - j\omega$）。
+
+第 2 步：$\Re H = \frac{2}{4 + \omega^2}$，$\Im H = -\frac{\omega}{4 + \omega^2}$。
+
+偶部：$h_e = \frac12e^{-2|t|}$，查表 $\leftrightarrow \frac12\cdot\frac{4}{4 + \omega^2} = \frac{2}{4 + \omega^2} = \Re H$ $\checkmark$。
+
+奇部：$h_o = \frac12e^{-2t}$（$t > 0$），$-\frac12e^{2t}$（$t < 0$）。两半分开变换：$\frac12\left[\frac{1}{2 + j\omega} - \frac{1}{2 - j\omega}\right] = \frac12\cdot\frac{-2j\omega}{4 + \omega^2} = \frac{-j\omega}{4 + \omega^2} = j\Im H$ $\checkmark$。
+
+图里也看得出 $h_e = \sgn(t)\,h_o$：$t > 0$ 时两者相同，$t < 0$ 时反号。
+
+第 3、4 步：在 $\omega = 1$，$\Re H(1) = \frac{2}{5} = 0.4$，$\Im H(1) = -0.2$。数值计算主值积分 $\frac{1}{\pi}\int\frac{\Im H(\lambda)}{1 - \lambda}d\lambda$ 得 $0.400$，$-\frac{1}{\pi}\int\frac{\Re H(\lambda)}{1 - \lambda}d\lambda$ 得 $-0.200$，和直接算的一样 $\checkmark$。
+\end{solution}
+\end{example}
+
+\begin{problem}[PSet 9 P3（Kramers--Kronig）]\label{prob:ft-pset9-kk}
+
+(a) 证明实数奇函数的 FT 是纯虚数。
+
+(b) 用 $\sgn(t) = \lim_{a\to0^+}\sgn(t)e^{-a|t|}$ 求 $\Four\{\sgn(t)\}$。
+
+(c) 设 $h(t)$ 因果。证明 $h(t) = 2h_o(t)u(t)$，并说明它确实在 $t < 0$ 时为 0。
+
+(d) 用 (b)、(c) 和“相乘 $\leftrightarrow$ 卷积除以 $2\pi$”，把 $H(\omega)$ 写成 $H_o(\omega) = \Four\{h_o\}$ 的式子。
+
+(e) 对 $h(t) = e^{-t}u(t)$，在 $\omega = 0.8$ 写出 $\Re H$ 和 $\Im H$ 的准确值，说明 Kramers--Kronig 积分应该给出什么。
+\begin{hint}
+(c) 分 $t > 0$ 和 $t < 0$ 两种情况看 $h_o$。(d) $u(t) = \frac12 + \frac12\sgn(t)$。
+\end{hint}
+\begin{solution}
+(a) 用上面的拆法：$G = \int g\cos\omega t\,dt - j\int g\sin\omega t\,dt$。$g$ 奇、$\cos$ 偶，乘积是奇函数，第一个积分左右抵消为 0。剩下 $G = -j\int g(t)\sin\omega t\,dt = -2j\int_0^\infty g(t)\sin\omega t\,dt$（奇乘奇是偶，两半相等）。积分是实数，所以 $G$ 是 $-j$ 乘实数，纯虚数。
+
+(b) 第 \ref{sec:ft-pairs} 节的“两半相加”：$t>0$ 那半是 $e^{-at}$，给 $\frac{1}{a + j\omega}$；$t<0$ 那半是 $-e^{at}$，给 $-\frac{1}{a - j\omega}$。相加：$\frac{(a - j\omega) - (a + j\omega)}{a^2 + \omega^2} = \frac{-2j\omega}{a^2 + \omega^2}$。$a \to 0$：$\frac{-2j}{\omega} = \frac{2}{j\omega}$。$\omega = 0$ 时对任何 $a$ 都是 0，所以没有 $\delta(\omega)$（$\sgn$ 平均值为 0）。
+
+(c) $t > 0$：$h(-t) = 0$，$h_o(t) = \frac{h(t)}{2}$，所以 $2h_o(t)u(t) = h(t)$。$t < 0$：$u(t) = 0$，所以 $2h_ou = 0 = h(t)$。两种情况都对，而且 $u(t)$ 保证了 $t<0$ 时为 0。
+
+(d) $2h_ou = 2h_o\cdot\left[\frac12 + \frac12\sgn\right] = h_o + h_o\sgn$。第一项变换是 $H_o$；第二项是相乘，频率上卷积除以 $2\pi$：
+\[
+H(\omega) = H_o(\omega) + \frac{1}{2\pi}\,\frac{2}{j\omega} * H_o(\omega) = H_o(\omega) + \frac{1}{j\pi}\int_{-\infty}^{\infty}\frac{H_o(\lambda)}{\omega - \lambda}\,d\lambda\quad(\text{主值}).
+\]
+因为 $H_o = j\Im H$ 是纯虚数，右边第二项 $\frac{1}{j\pi}\int\frac{j\Im H}{\omega-\lambda}d\lambda$ 是实数，它就是 $\Re H$：这正是上面的 Kramers--Kronig 关系。
+
+(e) 照“检查 Kramers--Kronig”的步骤。第 1 步：$h = e^{-t}u(t)$ 因果，pole 在 $-1$。第 2 步：$H = \frac{1}{1 + j\omega} = \frac{1}{1 + \omega^2} - j\frac{\omega}{1 + \omega^2}$。在 $\omega = 0.8$：$\Re H = \frac{1}{1.64} = 0.6098$，$\Im H = -\frac{0.8}{1.64} = -0.4878$。第 3、4 步：数值主值积分给出 $0.6097$ 和 $-0.4878$，和直接算的一致。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=7cm, height=2.2cm, xmin=-6, xmax=6, ymin=-0.65, ymax=1.2, axis y line=left, xlabel={$\omega$}, ylabel={}, xtick={-4,4}, ytick={-0.5,0,0.5,1}, clip=false]
+\addplot[nred, thick, domain=-5.9:5.9, samples=200] {1/(1+x^2)};
+\addplot[npurple, thick, domain=-5.9:5.9, samples=200] {-x/(1+x^2)};
+\addplot[ngray, dashed] coordinates {(0.8,-0.4878) (0.8,0.6098)};
+\node[nred, font=\small, anchor=south west] at (1.2,0.45) {$\Re H$};
+\node[npurple, font=\small, anchor=north west] at (1.6,-0.42) {$\Im H$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（红色 $\Re H$ 是偶函数，紫色 $\Im H$ 是奇函数。虚线是 $\omega = 0.8$。）
+
+\begin{circuitsteps}[因果性推出 Kramers--Kronig 关系的四步图解]
+\stepframe[因果冲激响应 $h(t)$]{系统因果意味着 $t < 0$ 时 $h(t) \equiv 0$（灰区）；对 $h(t) = e^{-t}u(t)$（蓝线），全部信息都在 $t > 0$ 一侧。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.2, xmax=4.4, ymin=-0.65, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={-4,-2,0,2,4}, ytick={-0.5,0,0.5,1}, clip=false]
+\fill[ngray!12] (axis cs:-4.2,-0.65) rectangle (axis cs:0,1.18);
+\addplot[ngray!45, thin] coordinates {(-4.2,0) (4.4,0)};
+\addplot[nblue, very thick] coordinates {(-4.0,0) (0,0)};
+\addplot[nblue, very thick, domain=0:4.2, samples=120] {exp(-x)};
+\addplot[nblue, dashed, thick] coordinates {(0,0) (0,1)};
+\node[ngray, font=\scriptsize] at (axis cs:-2.1,0.55) {causal: $h(t) = 0$};
+\node[nblue, font=\scriptsize, anchor=west] at (axis cs:0.45,0.85) {$h(t) = e^{-t}u(t)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[奇部分解与截断 $h(t) = 2h_o(t)u(t)$]{由奇部 $h_o(t) = \frac12\sgn(t)e^{-|t|}$（紫线）乘 $2$ 得 $2h_o(t)$，再乘 $u(t)$ 滤掉 $t < 0$（灰虚线），精确复原 $h(t)$（蓝虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.2, xmax=4.4, ymin=-0.65, ymax=1.22, xlabel={$t$}, ylabel={}, xtick={-4,-2,0,2,4}, ytick={-0.5,0,0.5,1}, clip=false]
+\fill[ngray!12] (axis cs:-4.2,-0.65) rectangle (axis cs:0,1.18);
+\addplot[ngray!45, thin] coordinates {(-4.2,0) (4.4,0)};
+\addplot[ngray!50, dashed, thick, domain=-4.0:0, samples=80] {-exp(x)};
+\addplot[npurple, very thick, domain=-4.0:0, samples=80] {-0.5*exp(x)};
+\addplot[npurple, very thick, domain=0:4.2, samples=80] {0.5*exp(-x)};
+\addplot[nblue, dashed, very thick, domain=0:4.2, samples=80] {exp(-x)};
+\node[npurple, font=\scriptsize, anchor=west] at (axis cs:0.8,0.34) {$h_o(t)$};
+\node[nblue, font=\scriptsize, anchor=west] at (axis cs:0.45,0.88) {$2h_o(t)u(t) = h(t)$};
+\node[ngray, font=\scriptsize, anchor=east] at (axis cs:-0.8,-0.45) {zeroed by $u(t)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[时域乘 $\sgn(t)$ 对应频域 Hilbert 卷积]{写为 $h = h_o + h_o\sgn$：实奇函数 $h_o$ 变换得纯虚 $H_o = j\Im H$（紫线），与 $\frac{2}{j\omega}$ 卷积（除以 $2\pi$）直接生出实部 $\Re H$（红虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-5.8, xmax=5.8, ymin=-0.68, ymax=1.22, xlabel={$\omega$}, ylabel={}, xtick={-4,-2,0,2,4}, ytick={-0.5,0,0.5,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-5.8,0) (5.8,0)};
+\addplot[npurple, very thick, domain=-5.6:5.6, samples=200] {-x/(1+x^2)};
+\addplot[nred, dashed, very thick, domain=-5.6:5.6, samples=200] {1/(1+x^2)};
+\draw[-{Stealth[length=5pt]}, norange, very thick, bend left=22] (axis cs:-1.2,0.52) to (axis cs:-0.35,0.92);
+\node[norange, font=\scriptsize, anchor=south east] at (axis cs:-1.2,0.75) {$\Re H = \frac{1}{\pi\omega} * \Im H$};
+\node[npurple, font=\scriptsize, anchor=west] at (axis cs:1.8,-0.45) {$\Im H(\omega)$ (odd)};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:1.1,0.55) {$\Re H(\omega)$ (even)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[$\omega = 0.8$ 处 Kramers--Kronig 数值验证]{在 $\omega = 0.8$ 处（绿虚线），直接求得 $\Re H(0.8) = 0.610$、$\Im H(0.8) = -0.488$，与主值积分完全吻合。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-5.8, xmax=5.8, ymin=-0.68, ymax=1.22, xlabel={$\omega$}, ylabel={}, xtick={-4,-2,0,0.8,2,4}, xticklabels={$-4$,$-2$,$0$,$0.8$,$2$,$4$}, ytick={-0.5,0,0.5,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-5.8,0) (5.8,0)};
+\addplot[nred, very thick, domain=-5.6:5.6, samples=200] {1/(1+x^2)};
+\addplot[npurple, very thick, domain=-5.6:5.6, samples=200] {-x/(1+x^2)};
+\draw[ngreen, dashed, very thick] (axis cs:0.8,-0.55) -- (axis cs:0.8,0.82);
+\fill[ngreen] (axis cs:0.8,0.6098) circle (2.2pt);
+\fill[ngreen] (axis cs:0.8,-0.4878) circle (2.2pt);
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:1.0,0.68) {$\Re H(0.8) = 0.610$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:1.0,-0.52) {$\Im H(0.8) = -0.488$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(b) $\frac{2}{j\omega}$；(d) $H = H_o + \frac{1}{j\pi}\int\frac{H_o(\lambda)}{\omega-\lambda}d\lambda$；(e) $\Re H = 0.6098$，$\Im H = -0.4878$。
+\end{answer}
+\end{problem}
+
+% =====================================================================
+\section[练习]{本章练习}\label{sec:ft-practice}
+
+\begin{problem}[Davis 14.1-2：一段 cos]\label{prob:ft-davis-14-1-2}
+$x(t) = \cos t$（$0 < t < 2\pi$），其他时间为 0（Davis 14.3-11 是同一个波形）。求 $X(\omega)$，画出 $|X(\omega)|$。$\omega = \pm1$ 处的值是多少？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=7cm, height=2cm, xmin=-2, xmax=9, ymin=-1.4, ymax=1.4, xlabel={$t$}, ylabel={$x(t)$}, xtick={3.1416,6.2832}, xticklabels={$\pi$,$2\pi$}, ytick={-1,1}]
+\addplot[nblue, very thick, domain=-2:0] {0};
+\addplot[nblue, very thick, domain=0:6.2832, samples=120] {cos(deg(x))};
+\addplot[nblue, very thick, domain=6.2832:9] {0};
+\addplot[nblue, thick, dashed] coordinates {(0,0) (0,1)};
+\addplot[nblue, thick, dashed] coordinates {(6.2832,0) (6.2832,1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+用第 \ref{sec:ft-laplace} 节的步骤：$\cos(t - 2\pi) = \cos t$，所以第二段可以写成延时。$s = \pm j$ 处分母为 0，检查分子是不是也为 0。另一种做法：方块乘 $\cos t$。
+\end{hint}
+\begin{solution}
+\textbf{方法一：从 Laplace 出发（第 \ref{sec:ft-laplace} 节的步骤）。}
+
+第 1 步：$t < 0$ 时 $x = 0$，可以直接用。
+
+第 2 步：因为 $\cos$ 的周期是 $2\pi$，$\cos t = \cos(t - 2\pi)$，所以
+\[
+x(t) = \cos t\,u(t) - \cos(t - 2\pi)\,u(t - 2\pi).
+\]
+第二项正好是第一项延时 $2\pi$。查表 $\cos t\,u(t) \leftrightarrow \frac{s}{s^2+1}$，延时乘 $e^{-2\pi s}$：
+\[
+X(s) = \frac{s\,(1 - e^{-2\pi s})}{s^2 + 1}.
+\]
+
+第 3、4 步：分母在 $s = \pm j$ 为 0，看起来有两个 poles 在虚轴上。但分子在这两点也为 0：$1 - e^{\mp j2\pi} = 1 - 1 = 0$。两个 0 抵消，$X(s)$ 在 $\pm j$ 是有限的，并没有 pole。这也说得通：$x(t)$ 只在有限的时间里不为 0，它的 Laplace transform 在整个 $s$ 平面都存在。所以\textbf{不加} $\delta$，直接代 $s = j\omega$：
+\[
+X(\omega) = \frac{j\omega\,(1 - e^{-j2\pi\omega})}{1 - \omega^2}.
+\]
+用第 \ref{sec:ft-from-series} 节“直接用定义”的第 3 步提出一半的延时：$1 - e^{-j2\pi\omega} = e^{-j\pi\omega}\cdot2j\sin(\pi\omega)$。$j\cdot2j = -2$，所以
+\[
+X(\omega) = \frac{2\omega\sin(\pi\omega)}{\omega^2 - 1}\,e^{-j\pi\omega}.
+\]
+
+\textbf{方法二：调制（第 \ref{sec:ft-properties} 节“用一条性质”）。}
+
+第 1 步：已知 0 到 $2\pi$ 的方块 $w(t)$（高 1）$\leftrightarrow W(\omega) = \frac{2\sin(\pi\omega)}{\omega}e^{-j\pi\omega}$（宽 $2\pi$ 的矩形，中心在 $\pi$）。
+
+第 2 步：$x(t) = w(t)\cos t$，操作是乘 $\cos\omega_0t$，$\omega_0 = 1$。
+
+第 3 步：$X(\omega) = \frac12[W(\omega - 1) + W(\omega + 1)]$。因为 $\sin(\pi\omega \mp \pi) = -\sin\pi\omega$，$e^{-j\pi(\omega\mp1)} = -e^{-j\pi\omega}$，两个负号抵消：$W(\omega \mp 1) = \frac{2\sin(\pi\omega)}{\omega \mp 1}e^{-j\pi\omega}$。所以
+\[
+X(\omega) = \sin(\pi\omega)\,e^{-j\pi\omega}\left[\frac{1}{\omega - 1} + \frac{1}{\omega + 1}\right] = \frac{2\omega\sin(\pi\omega)}{\omega^2 - 1}\,e^{-j\pi\omega},
+\]
+和方法一一样。
+
+第 4 步：$X(0) = 0$，等于面积：一个完整周期的 $\cos$ 面积是 0 $\checkmark$。
+
+\textbf{读图。}在 $\omega = 1$ 处式子是 $\frac00$。令 $\omega = 1 + \varepsilon$：$\sin(\pi + \pi\varepsilon) = -\sin(\pi\varepsilon) \approx -\pi\varepsilon$，$\frac{2\omega}{\omega^2 - 1} \approx \frac{2}{2\varepsilon}$，乘起来是 $-\pi$，再乘 $e^{-j\pi} = -1$，得 $X(1) = \pi$。所以 $|X(\pm1)| = \pi$。
+可以这样理解：方块的 $W(0) = 2\pi$（面积），乘 $\cos t$ 后分成两份，各一半，放在 $\pm1$。
+$|X|$ 在 $\sin\pi\omega = 0$ 的整数处为 0，只有 $\pm1$ 例外：$\omega = 0, \pm2, \pm3, \ldots$。
+几个值：$|X(0.5)| = \frac{1\cdot1}{0.75} = 1.333$，$|X(1.5)| = \frac{3\cdot1}{1.25} = 2.4$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=2.3cm, xmin=-5.2, xmax=5.2, ymin=0, ymax=3.6, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-4,-3,-2,-1,1,2,3,4}, ytick={3.1416}, yticklabels={$\pi$}]
+\addplot[nred, thick, domain=-4.95:4.95, samples=400] {abs(2*x*sin(deg(pi*x))/(x^2-1))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{circuitsteps}[截窗余弦的调制视角：方窗频谱搬移与叠加]
+\stepframe[时域截窗 $x(t) = w(t)\cos t$]{把一个周期的余弦（蓝线）看成连续 $\cos t$（灰虚线）乘以 $0$ 到 $2\pi$ 的矩形窗 $w(t)$（橙虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.0, xmax=8.6, ymin=-1.35, ymax=1.45, xlabel={$t$}, ylabel={}, xtick={0,3.1416,6.2832}, xticklabels={$0$,$\pi$,$2\pi$}, ytick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-2.0,0) (8.6,0)};
+\addplot[ngray!45, dashed, thick, domain=-1.8:8.3, samples=200] {cos(deg(x))};
+\addplot[norange, dashed, very thick] coordinates {(-1.8,0) (0,0) (0,1) (6.2832,1) (6.2832,0) (8.3,0)};
+\addplot[nblue, very thick] coordinates {(-1.8,0) (0,0)};
+\addplot[nblue, very thick, domain=0:6.2832, samples=160] {cos(deg(x))};
+\addplot[nblue, very thick] coordinates {(6.2832,0) (8.3,0)};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:3.14,1.06) {window $w(t)$};
+\node[nblue, font=\scriptsize, anchor=north] at (axis cs:3.14,-1.05) {$x(t) = w(t)\cos t$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[矩形窗频谱 $|W(\omega)|$]{宽 $2\pi$ 的矩形窗频谱幅度为 $|W(\omega)| = \left|\frac{2\sin(\pi\omega)}{\omega}\right|$（蓝线）：中心峰值 $2\pi$，零点在所有非零整数 $\pm 1, \pm 2, \ldots$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.95, xmax=4.95, ymin=0, ymax=6.9, xlabel={$\omega$}, ylabel={$|W(\omega)|$}, xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={3.1416,6.2832}, yticklabels={$\pi$,$2\pi$}, clip=false]
+\addplot[fill=nblue!12, draw=none, domain=-4.95:4.95, samples=300] {abs(2*sin(deg(pi*x))/x)} \closedcycle;
+\addplot[nblue, very thick, domain=-4.95:4.95, samples=300] {abs(2*sin(deg(pi*x))/x)};
+\fill[nblue] (axis cs:0,6.2832) circle (2pt);
+\node[nblue, font=\scriptsize, anchor=west] at (axis cs:0.25,6.28) {$|W(0)| = 2\pi$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[乘 $\cos t$ 搬移至 $\omega = \pm 1$]{乘 $\cos t$ 把 $W(\omega)$ 减半后分别搬到 $\omega = +1$（橙线）和 $\omega = -1$（紫虚线），两份峰值均为 $\pi$，且在对方峰值处恰好过零。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.95, xmax=4.95, ymin=0, ymax=3.85, xlabel={$\omega$}, ylabel={}, xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={3.1416}, yticklabels={$\pi$}, clip=false]
+\addplot[norange, very thick, domain=-4.95:0.95, samples=180] {abs(sin(deg(pi*(x-1)))/(x-1))};
+\addplot[norange, very thick, domain=1.05:4.95, samples=140] {abs(sin(deg(pi*(x-1)))/(x-1))};
+\addplot[npurple, dashed, very thick, domain=-4.95:-1.05, samples=140] {abs(sin(deg(pi*(x+1)))/(x+1))};
+\addplot[npurple, dashed, very thick, domain=-0.95:4.95, samples=180] {abs(sin(deg(pi*(x+1)))/(x+1))};
+\fill[norange] (axis cs:1,3.1416) circle (2pt);
+\fill[npurple] (axis cs:-1,3.1416) circle (2pt);
+\draw[-{Stealth[length=5pt]}, norange, thick] (axis cs:0.08,3.45) -- (axis cs:0.95,3.45) node[midway, above, font=\scriptsize] {$+1$};
+\draw[-{Stealth[length=5pt]}, npurple, thick] (axis cs:-0.08,3.45) -- (axis cs:-0.95,3.45) node[midway, above, font=\scriptsize] {$-1$};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:1.2,3.14) {$\frac12|W(\omega - 1)|$};
+\node[npurple, font=\scriptsize, anchor=east] at (axis cs:-1.2,3.14) {$\frac12|W(\omega + 1)|$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[相干叠加得 $|X(\omega)|$]{两份搬移副本相干相加得 $|X(\omega)| = \left|\frac{2\omega\sin(\pi\omega)}{\omega^2 - 1}\right|$（绿线）：$|X(\pm 1)| = \pi$，在 $\omega = 0$（净面积为零）及 $\pm 2, \pm 3, \ldots$ 处严格为零。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-4.95, xmax=4.95, ymin=0, ymax=3.85, xlabel={$\omega$}, ylabel={$|X(\omega)|$}, xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={3.1416}, yticklabels={$\pi$}, clip=false, every axis plot post/.style={}]
+\addplot[ngreen, very thick, domain=-4.95:4.95, samples=400] {abs(2*x*sin(deg(pi*x))/(x^2-1))};
+\fill[ngreen] (axis cs:1,3.1416) circle (2.2pt);
+\fill[ngreen] (axis cs:-1,3.1416) circle (2.2pt);
+\addplot[only marks, nred, mark=o, mark size=2pt] coordinates {(-4,0) (-3,0) (-2,0) (0,0) (2,0) (3,0) (4,0)};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:1.15,3.25) {$|X(\pm 1)| = \pi$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:0,0.22) {$X(0) = 0$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+$X(\omega) = \frac{2\omega\sin(\pi\omega)}{\omega^2 - 1}e^{-j\pi\omega}$；$|X(\pm1)| = \pi$；在 $\omega = 0, \pm2, \pm3, \ldots$ 为 0。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 14.2-5：从频谱求波形]\label{prob:ft-davis-14-2-5}
+$X(\omega)$ 如下图：在 $0 < \omega < 1$ 为 1，在 $-1 < \omega < 0$ 为 $-1$，其他为 0。求 $x(t)$。$x(t)$ 是实数吗？
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=6cm, height=2cm, xmin=-2.2, xmax=2.2, ymin=-1.4, ymax=1.4, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-1,1}, xticklabels={,$1$}, ytick={-1,1}, yticklabels={,}, clip=false]
+\node[font=\small, anchor=south] at (-1,0) {$-1$};
+\node[font=\small, anchor=east] at (0,1) {$1$};
+\node[font=\small, anchor=west] at (0,-1) {$-1$};
+\addplot[nred, very thick] coordinates {(-2.2,0) (-1,0)};
+\addplot[nred, very thick] coordinates {(-1,-1) (0,-1)};
+\addplot[nred, very thick] coordinates {(0,1) (1,1)};
+\addplot[nred, very thick] coordinates {(1,0) (2.2,0)};
+\addplot[nred, dashed] coordinates {(-1,0) (-1,-1)};
+\addplot[nred, dashed] coordinates {(1,0) (1,1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+先用第 \ref{sec:ft-pairs} 节查表步骤的第 4 步预测 $x(t)$ 的样子。然后可以直接做逆变换的积分，也可以把 $X$ 看成两个平移过的方块。
+\end{hint}
+\begin{solution}
+\textbf{先预测。}第 \ref{sec:ft-pairs} 节查表步骤的第 4 步：实数的奇函数 $\leftrightarrow$ 纯虚数的奇频谱。反过来也一样：这里 $X$ 是实数的奇函数，所以 $x(t)$ 是\textbf{纯虚数}的奇函数，不是实数信号。
+
+\textbf{方法一：逆变换的积分。}照第 \ref{sec:ft-from-series} 节“直接用定义”的步骤，只是换成 $\frac{1}{2\pi}\int X(\omega)e^{j\omega t}d\omega$。
+
+第 1 步：$X$ 不为 0 的两段：$(-1, 0)$ 上是 $-1$，$(0, 1)$ 上是 1。
+
+第 2 步：
+\[
+x(t) = \frac{1}{2\pi}\left[\int_0^1 e^{j\omega t}d\omega - \int_{-1}^0 e^{j\omega t}d\omega\right] = \frac{1}{2\pi}\left[\frac{e^{jt} - 1}{jt} - \frac{1 - e^{-jt}}{jt}\right] = \frac{2\cos t - 2}{2\pi\,jt}.
+\]
+$\frac1j = -j$，所以
+\[
+x(t) = j\,\frac{1 - \cos t}{\pi t} = j\,\frac{2\sin^2(t/2)}{\pi t}.
+\]
+（第二个等号用了 $1 - \cos t = 2\sin^2\frac t2$。）
+
+第 4 步检查：$x(0) = \frac{1}{2\pi}\int X\,d\omega = 0$（正负两块面积抵消）。公式在 $t \to 0$ 时 $\frac{2(t/2)^2}{\pi t} = \frac{t}{2\pi} \to 0$ $\checkmark$。
+
+\textbf{方法二：平移两个方块（第 \ref{sec:ft-properties} 节“用一条性质”）。}
+
+第 1 步：已知的对：在 $|\omega| < \frac12$ 为 1 的方块 $\leftrightarrow \frac{\sin(t/2)}{\pi t}$。
+
+第 2 步：$X$ 是这个方块右移 $\frac12$，减去它左移 $\frac12$。操作是频率平移。
+
+第 3 步：频率右移 $\frac12$ $\leftrightarrow$ 时间上乘 $e^{jt/2}$；左移乘 $e^{-jt/2}$：
+\[
+x(t) = \frac{\sin(t/2)}{\pi t}\left(e^{jt/2} - e^{-jt/2}\right) = \frac{\sin(t/2)}{\pi t}\cdot2j\sin\frac t2 = j\,\frac{2\sin^2(t/2)}{\pi t}.
+\]
+和方法一一样。
+
+\textbf{读图。}虚部 $\frac{1 - \cos t}{\pi t}$ 在 $t > 0$ 时不小于 0，最大值 0.231 在 $t = 2.33$；在 $t = \pm2\pi, \pm4\pi, \ldots$ 为 0；像 $\frac1t$ 一样慢慢衰减。
+$x(t)$ 不是实数：实数信号的频谱一定满足 $X(-\omega) = X^*(\omega)$（共轭对称），而这里 $X$ 是实数且 $X(-\omega) = -X(\omega)$，不满足。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=2.2cm, xmin=-16, xmax=16, ymin=-0.3, ymax=0.3, xlabel={$t$}, ylabel={$\Im x(t)$}, xtick={-12.566,-6.2832,6.2832,12.566}, xticklabels={$-4\pi$,$-2\pi$,$2\pi$,$4\pi$}, ytick={-0.231,0.231}, yticklabels={$-0.231$,$0.231$}]
+\addplot[npurple, thick, domain=-15.5:15.5, samples=300] {2*(sin(deg(x/2)))^2/(pi*x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{circuitsteps}[频移差构造奇频谱与纯虚时域波形]
+\stepframe[基准频谱方块 $R(\omega)$]{以原点为中心的单位宽方块 $R(\omega) = 1$（$|\omega| < \frac12$，蓝阴影），逆变换为实偶函数 $r(t) = \frac{\sin(t/2)}{\pi t}$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.0, xmax=2.0, ymin=-1.35, ymax=1.42, xlabel={$\omega$}, ylabel={}, xtick={-1,-0.5,0,0.5,1}, ytick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-2.0,0) (2.0,0)};
+\fill[nblue!15] (axis cs:-0.5,0) rectangle (axis cs:0.5,1);
+\addplot[nblue, very thick] coordinates {(-1.9,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (1.9,0)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,1.06) {$R(\omega) \leftrightarrow r(t) = \frac{\sin(t/2)}{\pi t}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[频移相减拼出 $X(\omega)$]{将 $R(\omega)$ 右移 $\frac12$（绿框）减去左移 $\frac12$（红框）即得实奇频谱 $X(\omega)$；因 $X(-\omega) \ne X^*(\omega)$，时域必非实数。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.0, xmax=2.0, ymin=-1.35, ymax=1.42, xlabel={$\omega$}, ylabel={$X(\omega)$}, xtick={-1,-0.5,0,0.5,1}, ytick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-2.0,0) (2.0,0)};
+\addplot[ngray!45, dashed, thick] coordinates {(-0.5,0) (-0.5,1) (0.5,1) (0.5,0)};
+\fill[ngreen!18] (axis cs:0,0) rectangle (axis cs:1,1);
+\fill[nred!18] (axis cs:-1,0) rectangle (axis cs:0,-1);
+\addplot[ngreen, very thick] coordinates {(0,0) (0,1) (1,1) (1,0)};
+\addplot[nred, very thick] coordinates {(-1,0) (-1,-1) (0,-1) (0,0)};
+\draw[-{Stealth[length=5pt]}, ngreen, thick] (axis cs:0.05,1.18) -- (axis cs:0.55,1.18) node[midway, above, font=\scriptsize] {$+1/2$};
+\draw[-{Stealth[length=5pt]}, nred, thick] (axis cs:-0.05,-1.18) -- (axis cs:-0.55,-1.18) node[midway, below, font=\scriptsize] {$-1/2$ (flip)};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:1.08,0.65) {$+R(\omega - \frac12)$};
+\node[nred, font=\scriptsize, anchor=east] at (axis cs:-1.08,-0.65) {$-R(\omega + \frac12)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[时域乘以 $2j\sin(t/2)$]{频移 $\pm\frac12$ 对应时域乘 $e^{\pm jt/2}$，相减即用 $2j\sin(t/2)$（橙虚线）去乘偶函数 $r(t) = \frac{\sin(t/2)}{\pi t}$（蓝虚线）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-15.5, xmax=15.5, ymin=-0.34, ymax=0.38, xlabel={$t$}, ylabel={}, xtick={-12.566,-6.2832,0,6.2832,12.566}, xticklabels={$-4\pi$,$-2\pi$,$0$,$2\pi$,$4\pi$}, ytick={-0.23,0,0.23}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-15.5,0) (15.5,0)};
+\addplot[nblue, dashed, very thick, domain=-15.5:15.5, samples=300] {sin(deg(x/2))/(pi*x)};
+\addplot[norange, densely dotted, very thick, domain=-15.5:15.5, samples=260] {0.22*sin(deg(x/2))};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,0.18) {$r(t) = \frac{\sin(t/2)}{\pi t}$};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:4.5,0.26) {$\propto \sin(t/2)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[得到纯虚奇信号 $\Im x(t)$]{两项相乘使符号平方，得到纯虚奇信号 $x(t) = j\frac{2\sin^2(t/2)}{\pi t}$（紫线）：$t > 0$ 时虚部恒非负，峰值 $+0.231$ 在 $t = 2.33$，实部恒为零。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-15.5, xmax=15.5, ymin=-0.34, ymax=0.38, xlabel={$t$}, ylabel={$\Im x(t)$}, xtick={-12.566,-6.2832,0,6.2832,12.566}, xticklabels={$-4\pi$,$-2\pi$,$0$,$2\pi$,$4\pi$}, ytick={-0.231,0,0.231}, yticklabels={$-0.231$,$0$,$0.231$}, clip=false, every axis plot post/.style={}]
+\addplot[ngray!45, thin] coordinates {(-15.5,0) (15.5,0)};
+\addplot[npurple, very thick, domain=-15.5:15.5, samples=300] {2*(sin(deg(x/2)))^2/(pi*x)};
+\fill[npurple] (axis cs:2.33,0.231) circle (2pt);
+\fill[npurple] (axis cs:-2.33,-0.231) circle (2pt);
+\addplot[only marks, ngray, mark=o, mark size=1.8pt] coordinates {(-12.566,0) (-6.2832,0) (0,0) (6.2832,0) (12.566,0)};
+\node[npurple, font=\scriptsize, anchor=west] at (axis cs:3.0,0.25) {max $+0.231$ at $t=2.33$};
+\node[npurple, font=\small, anchor=east] at (axis cs:15.2,-0.26) {$\Re x(t) \equiv 0$ (purely imaginary)};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+$x(t) = j\,\frac{1 - \cos t}{\pi t} = j\,\frac{2\sin^2(t/2)}{\pi t}$，纯虚数的奇函数，不是实数信号。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 14.3-9：几根谱线的和]\label{prob:ft-davis-14-3-9}
+$x(t) = 1 + \frac13\cos3t + \frac15\cos5t + \frac17\cos7t + \frac19\cos9t$。
+
+(a) 周期是多少？画两个周期的 $x(t)$，标出最大值、最小值。
+
+(b) 求 $X(\omega)$，画频谱。
+
+(c) $x(t)$ 通过截止 6 rad/s、增益 1 的理想 lowpass，输出 $y(t)$ 是什么？$y(0)$ 是多少？
+\begin{hint}
+(a) 里面最低的频率是 3，但周期由所有频率的最大公约数决定。(b) 每一项查表。
+\end{hint}
+\begin{solution}
+(a) 第 \ref{sec:ft-periodic} 节的第 1 步：频率 3、5、7、9 的最大公约数是 1，所以 $\omega_0 = 1$，$T = 2\pi$。
+（$\cos3t$ 自己的周期是 $\frac{2\pi}{3}$，但 $\cos5t$ 要 $\frac{2\pi}{5}$；所有项同时回到原样，最短要 $2\pi$。）
+几个值：$t = 0$ 时所有 $\cos$ 都是 1，$x(0) = 1 + \frac13 + \frac15 + \frac17 + \frac19 = 1.787$，是最大值。
+$t = \pi$ 时奇数倍的 $\cos$ 都是 $-1$，$x(\pi) = 1 - 0.787 = 0.213$，是最小值。
+$t = \frac\pi2$ 时 $\cos\frac{n\pi}{2} = 0$（$n$ 奇数），$x = 1$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=2.2cm, xmin=-0.5, xmax=13.2, ymin=0, ymax=2.1, xlabel={$t$}, ylabel={$x(t)$}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={0.213,1,1.787}, yticklabels={$0.213$,$1$,$1.787$}]
+\addplot[ngray, dashed, thin] coordinates {(0,1) (12.8,1)};
+\addplot[nblue, thick, domain=0:12.566, samples=500] {1 + cos(deg(3*x))/3 + cos(deg(5*x))/5 + cos(deg(7*x))/7 + cos(deg(9*x))/9};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(b) 第 \ref{sec:ft-pairs} 节的查表步骤。第 1 步：已经是常数加几个 $\cos$。第 2 步：$1 \leftrightarrow 2\pi\delta(\omega)$，$\frac1n\cos nt \leftrightarrow \frac{\pi}{n}[\delta(\omega - n) + \delta(\omega + n)]$：
+\[
+X(\omega) = 2\pi\delta(\omega) + \sum_{n = 3,5,7,9}\frac{\pi}{n}\big[\delta(\omega - n) + \delta(\omega + n)\big].
+\]
+第 3 步：画箭头。面积：$\omega = 0$ 处 $2\pi = 6.28$；$\pm3$ 处 $\frac\pi3 = 1.05$；$\pm5$ 处 0.63；$\pm7$ 处 0.45；$\pm9$ 处 0.35。
+第 4 步：$x$ 是实数的偶函数，$X$ 也是实数的偶函数 $\checkmark$。再用第 \ref{sec:ft-periodic} 节的第 5 步：$\omega = 0$ 的面积 $2\pi c_0$ 给出 $c_0 = 1$，就是 (a) 图里的平均值 $\checkmark$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=2.2cm, xmin=-10.5, xmax=10.5, ymin=-0.1, ymax=2.6, axis y line=none, xlabel={$\omega$}, xtick={-9,-7,-5,-3,3,5,7,9}, clip=false]
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,2.3) node[above] {$2\pi$};
+\pgfplotsinvokeforeach{3,5,7,9}{
+\draw[nred, very thick, -{Stealth[length=5pt]}] (#1,0) -- (#1,{3.1416/#1});
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-#1,0) -- (-#1,{3.1416/#1});
+}
+\node[nred, font=\small, anchor=south] at (3,1.05) {$\frac\pi3$};
+\node[nred, font=\small, anchor=south] at (5,0.63) {$\frac\pi5$};
+\node[nred, font=\small, anchor=south] at (7,0.45) {$\frac\pi7$};
+\node[nred, font=\small, anchor=south] at (9,0.35) {$\frac\pi9$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（箭头旁边是面积。$\omega = 0$ 那根按比例应该有 6.28 高，这里画短了。）
+
+(c) 第 \ref{sec:ft-filtering} 节的滤波步骤。第 1 步：$H = 1$（$|\omega| < 6$）。第 2 步：$X$ 就是 (b)。第 3 步：窗口里只有 $0, \pm3, \pm5$ 的箭头，$\pm7, \pm9$ 被去掉。第 4 步：读回来，
+\[
+y(t) = 1 + \tfrac13\cos3t + \tfrac15\cos5t,\qquad y(0) = 1 + \tfrac13 + \tfrac15 = 1.533 .
+\]
+
+\begin{circuitsteps}[冲激谱通过理想低通 $|\omega| < 6$ 的频域截断与时域平滑]
+\stepframe[输入冲激频谱 $X(\omega)$]{五个余弦（含直流）对应 $9$ 根冲激（蓝箭头），分别位于 $\omega = 0, \pm 3, \pm 5, \pm 7, \pm 9$，面积依次为 $2\pi, \frac\pi3, \frac\pi5, \frac\pi7, \frac\pi9$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-10.5, xmax=10.5, ymin=0, ymax=2.7, xlabel={$\omega$}, xtick={-9,-7,-5,-3,0,3,5,7,9}, clip=false]
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,2.3) node[above, font=\scriptsize] {$2\pi$};
+\pgfplotsinvokeforeach{3,5,7,9}{
+  \draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:#1,0) -- (axis cs:#1,{3.1416/#1});
+  \draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:-#1,0) -- (axis cs:-#1,{3.1416/#1});
+}
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3,1.08) {$\frac\pi3$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:5,0.66) {$\frac\pi5$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:7,0.48) {$\frac\pi7$};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:9,0.38) {$\frac\pi9$};
+\node[nblue, font=\small, anchor=east] at (axis cs:10.3,2.45) {input $X(\omega)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[叠加理想低通 $|\omega| < 6$]{叠上截止频率 $\omega_c = 6$、增益 $1$ 的理想低通窗口（绿阴影）：$0, \pm 3, \pm 5$ 落在通带内，$\pm 7, \pm 9$ 落在阻带外。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-10.5, xmax=10.5, ymin=0, ymax=2.7, xlabel={$\omega$}, xtick={-9,-7,-6,-5,-3,0,3,5,6,7,9}, xticklabels={$-9$,$-7$,,$-5$,$-3$,$0$,$3$,$5$,,$7$,$9$}, clip=false]
+\fill[ngreen!12] (axis cs:-6,0) rectangle (axis cs:6,1.8);
+\draw[ngreen, dashed, very thick] (axis cs:-6,0) -- (axis cs:-6,1.8) -- (axis cs:6,1.8) -- (axis cs:6,0);
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,2.3) node[above, font=\scriptsize] {$2\pi$};
+\pgfplotsinvokeforeach{3,5,7,9}{
+  \draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:#1,0) -- (axis cs:#1,{3.1416/#1});
+  \draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:-#1,0) -- (axis cs:-#1,{3.1416/#1});
+}
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:3.6,1.84) {LPF $|\omega| < 6$ (gain $1$)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[相乘滤除 $\pm 7, \pm 9$]{通带内 $0, \pm 3, \pm 5$ 完整保留（绿箭头），阻带内 $\pm 7, \pm 9$ 被乘 $0$ 滤除（灰化）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-10.5, xmax=10.5, ymin=0, ymax=2.7, xlabel={$\omega$}, xtick={-9,-7,-5,-3,0,3,5,7,9}, clip=false]
+\fill[ngreen!8] (axis cs:-6,0) rectangle (axis cs:6,1.8);
+\draw[ngreen!60, dashed, thick] (axis cs:-6,0) -- (axis cs:-6,1.8) -- (axis cs:6,1.8) -- (axis cs:6,0);
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,2.3) node[above, font=\scriptsize] {$2\pi$};
+\pgfplotsinvokeforeach{3,5}{
+  \draw[ngreen, very thick, -{Stealth[length=5pt]}] (axis cs:#1,0) -- (axis cs:#1,{3.1416/#1});
+  \draw[ngreen, very thick, -{Stealth[length=5pt]}] (axis cs:-#1,0) -- (axis cs:-#1,{3.1416/#1});
+}
+\pgfplotsinvokeforeach{7,9}{
+  \draw[ngray!40, dashed, thick, -{Stealth[length=4pt]}] (axis cs:#1,0) -- (axis cs:#1,{3.1416/#1});
+  \draw[ngray!40, dashed, thick, -{Stealth[length=4pt]}] (axis cs:-#1,0) -- (axis cs:-#1,{3.1416/#1});
+}
+\node[ngray, font=\scriptsize, anchor=south] at (axis cs:8,0.65) {filtered out};
+\node[ngreen, font=\small, anchor=east] at (axis cs:10.3,2.45) {output $Y(\omega)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[时域波形对比 $x(t)$ 与 $y(t)$]{滤掉高频 $\cos 7t$ 和 $\cos 9t$ 后，输出 $y(t) = 1 + \frac13\cos 3t + \frac15\cos 5t$（绿线）更平滑，峰值从 $1.787$ 降为 $1.533$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=6.5, ymin=0, ymax=2.12, xlabel={$t$}, ylabel={}, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\frac\pi2$,$\pi$,$\frac{3\pi}{2}$,$2\pi$}, ytick={0.21,1,1.53,1.79}, clip=false]
+\addplot[ngray!55, dashed, thick, domain=0:6.2832, samples=360] {1 + cos(deg(3*x))/3 + cos(deg(5*x))/5 + cos(deg(7*x))/7 + cos(deg(9*x))/9};
+\addplot[ngreen, very thick, domain=0:6.2832, samples=300] {1 + cos(deg(3*x))/3 + cos(deg(5*x))/5};
+\node[ngray, font=\scriptsize, anchor=west] at (axis cs:0.15,1.88) {$x(0) = 1.787$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:0.15,1.42) {$y(0) = 1.533$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:6.45,1.98) {green: filtered $y(t)$; gray: $x(t)$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $T = 2\pi$，最大 1.787（$t = 0$），最小 0.213（$t = \pi$）。(b) $X = 2\pi\delta(\omega) + \sum_{n=3,5,7,9}\frac\pi n[\delta(\omega - n) + \delta(\omega + n)]$。(c) $y = 1 + \frac13\cos3t + \frac15\cos5t$，$y(0) = 1.533$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 14.3-18 加两问：能量在哪些频率上]\label{prob:ft-energy}
+$x(t) = 4e^{-2|t|}$。
+
+(a) 用 Parseval 定理求总能量，再在时间上算一次核对。
+
+(b) $|\omega| < 2$ rad/s 里有多少能量？占总能量的几成？
+
+(c) $x(t)$ 通过一个只让 $|\omega| > 2$ 通过的理想 highpass（增益 1），输出的能量是多少？
+
+(d) 要包含 90\% 的能量，$|\omega| < W$ 的 $W$ 要多大？列出方程，数值求解。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ea, scale only axis, width=4.6cm, height=2cm, xmin=-2.2, xmax=2.2, ymin=0, ymax=4.8, xlabel={$t$}, ylabel={$x(t)$}, xtick={-1,1}, ytick={4}]
+\addplot[nblue, thick, domain=-2.1:2.1, samples=201] {4*exp(-2*abs(x))};
+\end{axis}
+\begin{axis}[at={(ea.east)}, anchor=west, xshift=1.4cm, scale only axis, width=5cm, height=2cm, xmin=-8.5, xmax=8.5, ymin=0, ymax=3, xlabel={$\omega$}, ylabel={$\frac{|X|^2}{2\pi}$}, xtick={-6,-2,2,6}, ytick={2.546}, yticklabels={$\frac{8}{\pi}$}]
+\addplot[fill=nred!25, draw=none, domain=-2:2, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[nred, thick, domain=-8.4:8.4, samples=201] {256/(2*pi*(4+x^2)^2)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（右图是能量谱密度 $\frac{|X(\omega)|^2}{2\pi}$，阴影是 $|\omega| < 2$ 那一段。）
+\begin{hint}
+$e^{-2|t|} \leftrightarrow \frac{4}{4 + \omega^2}$。积分 $\int\frac{d\omega}{(4 + \omega^2)^2}$ 用 $\omega = 2\tan\theta$ 换元。
+\end{hint}
+\begin{solution}
+用第 \ref{sec:ft-filtering} 节滤波步骤的第 2 步和第 5 步。
+
+第 2 步：查表 $e^{-2|t|} \leftrightarrow \frac{4}{4 + \omega^2}$，乘 4：$X(\omega) = \frac{16}{4 + \omega^2}$。检查：$X(0) = 4$，等于面积 $\int4e^{-2|t|}dt = 2\cdot\frac42 = 4$ $\checkmark$。
+
+(a) Parseval：$E = \frac{1}{2\pi}\int_{-\infty}^{\infty}\frac{256}{(4 + \omega^2)^2}d\omega$。令 $\omega = 2\tan\theta$：$d\omega = 2\sec^2\theta\,d\theta$，$4 + \omega^2 = 4\sec^2\theta$，被积函数变成 $\frac{256\cdot2\sec^2\theta}{16\sec^4\theta} = 32\cos^2\theta$。$\omega$ 从 $-\infty$ 到 $\infty$ 对应 $\theta$ 从 $-\frac\pi2$ 到 $\frac\pi2$：
+\[
+E = \frac{1}{2\pi}\int_{-\pi/2}^{\pi/2}32\cos^2\theta\,d\theta = \frac{1}{2\pi}\cdot32\cdot\frac\pi2 = 8 .
+\]
+时间上：$E = \int16e^{-4|t|}dt = 2\cdot\frac{16}{4} = 8$ $\checkmark$。
+
+(b) 第 5 步：$E_{|\omega|<2} = \frac1\pi\int_0^2\frac{256}{(4 + \omega^2)^2}d\omega$。同样换元，$\omega = 2$ 对应 $\theta = \frac\pi4$：
+\[
+E_{|\omega|<2} = \frac1\pi\int_0^{\pi/4}32\cos^2\theta\,d\theta = \frac{16}{\pi}\Big[\theta + \sin\theta\cos\theta\Big]_0^{\pi/4} = \frac{16}{\pi}\left(\frac\pi4 + \frac12\right) = 4 + \frac8\pi = 6.546 .
+\]
+（用了 $\int\cos^2\theta\,d\theta = \frac12(\theta + \sin\theta\cos\theta)$。）占 $\frac{6.546}{8} = \frac12 + \frac1\pi = 81.8\%$。
+
+(c) 第 3 步：$Y = HX$，$H$ 把 $|\omega| < 2$ 变成 0，留下其余部分。所以输出能量就是剩下的 $8 - 6.546 = 1.454$（18.2\%）。
+
+(d) 把 (b) 的上限换成 $\theta_W = \arctan\frac W2$：
+\[
+\frac{E_{|\omega|<W}}{E} = \frac{1}{8}\cdot\frac{16}{\pi}\cdot2\big(\theta_W + \sin\theta_W\cos\theta_W\big) = \frac{2\theta_W + \sin2\theta_W}{\pi} = 0.9 .
+\]
+数值求解：$\theta_W = 0.937$ rad，$W = 2\tan\theta_W = 2.72$ rad/s。
+可以这样理解：$x(t)$ 在 $|t| = \frac12$ 就降到峰值的 $\frac1e$，变化不算快，所以能量主要集中在几 rad/s 以下。
+
+\begin{circuitsteps}[能量谱密度的频段划分与理想高通滤波]
+\stepframe[总能量 $E = 8$]{由 $X(\omega) = \frac{16}{4+\omega^2}$ 得能量谱密度 $\frac{|X(\omega)|^2}{2\pi} = \frac{128}{\pi(4+\omega^2)^2}$（蓝线），全轴总面积为 $E = 8$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-8.2, xmax=8.2, ymin=0, ymax=3.05, xlabel={$\omega$}, ylabel={$\frac{|X|^2}{2\pi}$}, xtick={-6,-2,0,2,6}, ytick={1,2.546}, yticklabels={$1$,$\frac{8}{\pi}$}, clip=false]
+\addplot[fill=nblue!15, draw=none, domain=-8.0:8.0, samples=160] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[nblue, very thick, domain=-8.0:8.0, samples=160] {256/(2*pi*(4+x^2)^2)};
+\node[nblue, font=\small, anchor=east] at (axis cs:8.0,2.65) {total energy $E = 8$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[低频段 $|\omega| < 2$ 占 $81.8\%$]{换元 $\omega = 2\tan\theta$ 积出 $|\omega| < 2$ 区域（深蓝阴影）能量为 $4 + \frac{8}{\pi} = 6.546$，占总能量的 $81.8\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-8.2, xmax=8.2, ymin=0, ymax=3.05, xlabel={$\omega$}, ylabel={$\frac{|X|^2}{2\pi}$}, xtick={-6,-2,0,2,6}, ytick={1,2.546}, yticklabels={$1$,$\frac{8}{\pi}$}, clip=false]
+\addplot[fill=ngray!22, draw=none, domain=-8.0:-2.0, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[fill=ngray!22, draw=none, domain=2.0:8.0, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[fill=nblue!28, draw=none, domain=-2.0:2.0, samples=80] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[nblue, very thick, domain=-8.0:8.0, samples=160] {256/(2*pi*(4+x^2)^2)};
+\draw[nblue, dashed, thick] (axis cs:-2,0) -- (axis cs:-2,2.7) (axis cs:2,0) -- (axis cs:2,2.7);
+\node[nblue, font=\scriptsize, anchor=west] at (axis cs:2.25,2.25) {$|\omega| < 2:\;E = 6.546\;(81.8\%)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[理想高通 $|\omega| > 2$ 滤波]{高通滤波器把中心 $|\omega| < 2$ 完全抹零（灰化），只保留两侧尾巴 $|\omega| > 2$（绿阴影），输出能量为 $8 - 6.546 = 1.454$（$18.2\%$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-8.2, xmax=8.2, ymin=0, ymax=3.05, xlabel={$\omega$}, ylabel={$\frac{|Y|^2}{2\pi}$}, xtick={-6,-2,0,2,6}, ytick={1,2.546}, yticklabels={$1$,$\frac{8}{\pi}$}, clip=false]
+\addplot[fill=ngray!35, draw=none, domain=-2.0:2.0, samples=80] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[ngray!55, dashed, thick, domain=-2.0:2.0, samples=80] {256/(2*pi*(4+x^2)^2)};
+\addplot[fill=ngreen!35, draw=none, domain=-8.0:-2.0, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[fill=ngreen!35, draw=none, domain=2.0:8.0, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[ngreen, very thick, domain=-8.0:-2.0, samples=60] {256/(2*pi*(4+x^2)^2)};
+\addplot[ngreen, very thick, domain=2.0:8.0, samples=60] {256/(2*pi*(4+x^2)^2)};
+\draw[ngreen, dashed, very thick] (axis cs:-8.0,2.75) -- (axis cs:-2,2.75) -- (axis cs:-2,0) (axis cs:2,0) -- (axis cs:2,2.75) -- (axis cs:8.0,2.75);
+\node[ngray, font=\scriptsize] at (axis cs:0,1.05) {removed};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:2.3,1.85) {HPF kept: $1.454\;(18.2\%)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[$90\%$ 能量带宽 $W = 2.72$]{解 $\frac{2\theta_W + \sin 2\theta_W}{\pi} = 0.9$ 得带宽 $W = 2.72$ rad/s：橙色区 $|\omega| < 2.72$ 包含 $90\%$ 能量（$7.20$），外侧仅剩 $10\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-8.2, xmax=8.2, ymin=0, ymax=3.05, xlabel={$\omega$}, ylabel={$\frac{|X|^2}{2\pi}$}, xtick={-6,-2.72,0,2.72,6}, xticklabels={$-6$,$-2.72$,$0$,$2.72$,$6$}, ytick={1,2.546}, yticklabels={$1$,$\frac{8}{\pi}$}, clip=false]
+\addplot[fill=ngray!22, draw=none, domain=-8.0:-2.72, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[fill=ngray!22, draw=none, domain=2.72:8.0, samples=60] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[fill=norange!25, draw=none, domain=-2.72:2.72, samples=100] {256/(2*pi*(4+x^2)^2)} \closedcycle;
+\addplot[norange, very thick, domain=-8.0:8.0, samples=160] {256/(2*pi*(4+x^2)^2)};
+\draw[norange, dashed, thick] (axis cs:-2.72,0) -- (axis cs:-2.72,2.7) (axis cs:2.72,0) -- (axis cs:2.72,2.7);
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:2.9,2.25) {$|\omega| < 2.72:\;90\%\;(7.20)$};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $E = 8$；(b) $4 + \frac8\pi = 6.546$，81.8\%；(c) 1.454；(d) $W = 2.72$ rad/s。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 9 P1 (e)--(h)：行星的日夜温度]\label{prob:ft-pset9-p1}
+某个行星的一天正好是地球的 $2\pi$ 天。时间的单位用“地球日”（ED），所以 $\omega$ 的单位是 rad/ED。把太阳的热输入（归一化，最大为 1）看成输入 $x(t)$，地表温度（K）看成输出 $y(t)$。这个系统的冲激响应是
+\[
+h(t) = A\,e^{-t/\tau}u(t),\qquad A = 10,\ \ \tau = 60\text{ ED}.
+\]
+取 $t = 0$ 为午夜（热输入 0），$t = \pi$ 为正午（热输入 1），日出日落已经重复了很久，输入是 $x_2(t) = \frac12 - \frac12\cos t$。
+
+(a) 写出 $X_2(\omega)$（用冲激）。
+
+(b) 求 $H(\omega)$ 和 $Y_2(\omega)$。
+
+(c) 求稳态温度 $y_2(t)$、平均温度、最高和最低温度。只看温度，人能住吗？
+
+(d) 最高温度出现在一天中的什么时候，比正午晚多少？这个延迟由哪个参数决定？用 Bode 图的直线近似估计 $|H|$ 和相位，和 (b) 比较。
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=6pt]}, thick]
+\node (in) at (0,0) {$x(t)$};
+\node[draw, minimum width=3.4cm, minimum height=0.9cm] (h) at (3.6,0) {$h(t) = 10\,e^{-t/60}u(t)$};
+\node (out) at (7.4,0) {$y(t)$ (K)};
+\draw[->] (in) -- (h);
+\draw[->] (h) -- (out);
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+常数是 $\omega = 0$ 的冲激，它乘的是 $H(0)$。冲激只在 $0$ 和 $\pm1$，所以 $H(\omega)\delta(\omega - a) = H(a)\delta(\omega - a)$。
+\end{hint}
+\begin{solution}
+按第 \ref{sec:ft-filtering} 节的滤波步骤。
+
+(a) 第 2 步：查表 $\frac12 \leftrightarrow \pi\delta(\omega)$，$-\frac12\cos t \leftrightarrow -\frac\pi2[\delta(\omega - 1) + \delta(\omega + 1)]$：
+\[
+X_2(\omega) = \pi\delta(\omega) - \frac\pi2\delta(\omega - 1) - \frac\pi2\delta(\omega + 1).
+\]
+
+(b) 第 1 步：$H(s) = \frac{A}{s + 1/\tau} = \frac{A\tau}{1 + s\tau} = \frac{600}{1 + 60s}$。pole 在 $s = -\frac1{60}$，左半平面，代 $s = j\omega$：
+\[
+H(\omega) = \frac{600}{1 + j60\omega}.
+\]
+
+第 3 步：$Y_2 = HX_2$，每根冲激乘 $H$ 在那一点的值。$H(0) = 600$；$H(1) = \frac{600}{1 + j60} = 9.999\angle{-89.05^\circ}$；$H(-1) = H^*(1)$。
+\[
+Y_2(\omega) = 600\pi\,\delta(\omega) - \frac\pi2\,(9.999\angle{-89.05^\circ})\,\delta(\omega - 1) - \frac\pi2\,(9.999\angle{89.05^\circ})\,\delta(\omega + 1).
+\]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=pa, scale only axis, width=4.4cm, height=1.8cm, xmin=-2, xmax=2, ymin=-1.5, ymax=1.6, axis y line=none, xlabel={$\omega$}, xtick={-1,1}, xticklabels={,}, clip=false]
+\node[font=\small, anchor=south east] at (-1,0) {$-1$};
+\node[font=\small, anchor=south west] at (1,0) {$1$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,1.2) node[above] {$\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (1,0) -- (1,-0.8) node[below] {$-\frac\pi2$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (-1,0) -- (-1,-0.8) node[below] {$-\frac\pi2$};
+\node[font=\small, anchor=south west] at (rel axis cs:0,0.85) {$X_2$};
+\end{axis}
+\begin{axis}[at={(pa.east)}, anchor=west, xshift=1.2cm, scale only axis, width=4.4cm, height=1.8cm, xmin=-2, xmax=2, ymin=-1.5, ymax=1.6, axis y line=none, xlabel={$\omega$}, xtick={-1,1}, clip=false]
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (0,0) -- (0,1.2) node[above] {$600\pi$};
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (1,0) -- (1,0.6) node[above] {$15.7$};
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (-1,0) -- (-1,0.6) node[above] {$15.7$};
+\node[font=\small, anchor=south west] at (rel axis cs:0,0.85) {$|Y_2|$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（箭头旁边写的是面积（右图是面积的大小），长度不按比例。$\pm1$ 处的面积是 $\frac\pi2\times9.999 = 15.7$。DC 被放大 600 倍，每天一次的变化只被放大约 10 倍。）
+
+(c) 第 4 步：把冲激读回时间（第 \ref{sec:ft-pairs} 节查表步骤反过来用）。$600\pi\delta(\omega) \leftrightarrow 300$。$\pm1$ 那一对是 $-\frac12\cos t$ 的那一对再乘 $9.999\angle{-89.05^\circ}$，所以大小乘 9.999，相位减 $89.05^\circ$：
+\[
+y_2(t) = 300 - \tfrac12\cdot9.999\cos(t - 89.05^\circ) = 300 + 5.00\cos(t + 90.95^\circ)\ \text{K}.
+\]
+（用 phasor 核对：输入的交流部分 phasor 是 $-\frac12$，乘 $H(1)$ 得 $4.999\angle90.95^\circ$，一样。）
+平均 300 K（27\,°C）；最高 305.0 K（32\,°C），最低 295.0 K（22\,°C）。只看温度，可以住。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=ya, scale only axis, width=4.4cm, height=1.8cm, xmin=-0.3, xmax=6.8, ymin=-0.2, ymax=1.3, axis x line=bottom, axis y line=left, xlabel={$t$}, ylabel={$x_2$}, xtick={0,3.1416,6.2832}, xticklabels={$0$,$\pi$,$2\pi$}, ytick={0,1}]
+\addplot[nblue, thick, domain=0:6.2832, samples=100] {0.5-0.5*cos(deg(x))};
+\end{axis}
+\begin{axis}[at={(ya.east)}, anchor=west, xshift=1.8cm, scale only axis, width=4.4cm, height=1.8cm, xmin=-0.3, xmax=6.8, ymin=293, ymax=307, axis x line=bottom, axis y line=left, xlabel={$t$}, ylabel={$y_2$ (K)}, xtick={0,1.554,3.1416,4.696,6.2832}, xticklabels={$0$,$1.55$,$\pi$,$4.70$,$2\pi$}, ytick={295,300,305}]
+\addplot[ngray, dashed, thin] coordinates {(0,300) (6.5,300)};
+\addplot[ngreen, thick, domain=0:6.2832, samples=100] {300+4.9993*cos(deg(x)+90.95)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（左：一天里的热输入 $x_2$。右：稳态温度 $y_2$。$t$ 的单位是 ED，一天从 0 到 $2\pi$。）
+
+(d) 最高温度在 $t + 90.95^\circ = 360^\circ$，即 $t = 269.05^\circ = 4.70$ ED，是一天的 $\frac{4.70}{2\pi} = 0.747$。把一天分成 24 小时，大约在下午 6 点（17.9 小时）。正午在 $t = \pi$（一天的 0.5），所以最高温度比正午晚 $89.05^\circ$，也就是 1.55 ED，约 6 小时。最低温度 295 K 在 $t = 1.55$ ED，约早上 6 点。
+
+延迟就是 $-\angle H(1) = \arctan(\omega\tau) = \arctan60 = 89.05^\circ$，由 $\tau$ 决定；$A$ 只改变大小，不改变相位。
+
+Bode 直线近似：转折频率 $\frac1\tau = \frac1{60}$ rad/ED。$\omega = 1$ 是转折频率的 60 倍，远在它上面，这时 $|H| \approx \frac{A\tau}{\omega\tau} = \frac{A}{\omega} = 10$，相位 $\approx -90^\circ$。精确值 $9.999\angle{-89.05^\circ}$，几乎一样。
+物理上：$\tau = 60$ 天的“热惯性”远大于一天，把每天的变化平均掉了。慢变化（DC）的增益是 600，每天一次的变化增益只有 10，所以温度只在 $300 \pm 5$ K 之间摆动。
+
+\begin{circuitsteps}[冲激频谱滤波：热惯性如何把昼夜温差压成 $\pm 5$ K]
+\stepframe[输入冲激频谱 $X_2(\omega)$]{太阳加热 $x_2(t) = \frac12 - \frac12\cos t$ 的频谱有三根冲激：$\omega = 0$ 面积 $\pi$（蓝），$\omega = \pm 1$ 面积 $-\frac\pi2$（红）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-1.8, xmax=1.8, ymin=-1.05, ymax=1.55, xlabel={$\omega$ (rad/ED)}, xtick={-1,0,1}, clip=false]
+\addplot[ngray!45, thin] coordinates {(-1.8,0) (1.8,0)};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,1.25) node[above, font=\scriptsize] {$\pi$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (axis cs:1,0) -- (axis cs:1,-0.78) node[below, font=\scriptsize] {$-\frac\pi2$};
+\draw[nred, very thick, -{Stealth[length=5pt]}] (axis cs:-1,0) -- (axis cs:-1,-0.78) node[below, font=\scriptsize] {$-\frac\pi2$};
+\node[nblue, font=\small, anchor=east] at (axis cs:1.75,1.35) {input $X_2(\omega)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[一阶低通频响 $H(\omega)$]{系统 $H(\omega) = \frac{600}{1+j60\omega}$ 的转折频率仅 $1/60$ rad/ED：直流增益 $H(0) = 600$（绿点），而 $\omega = \pm 1$ 处落到 $|H(\pm 1)| = 10.0$、相位 $\mp 89.05^\circ$（红点）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, ymode=log, xmin=-1.5, xmax=1.5, ymin=4, ymax=1400, xlabel={$\omega$ (rad/ED)}, ylabel={$|H(\omega)|$}, xtick={-1,0,1}, ytick={10,100,600}, yticklabels={$10$,$100$,$600$}, clip=false]
+\addplot[norange, very thick, domain=-1.45:-0.05, samples=80] {600/sqrt(1 + (60*x)^2)};
+\addplot[norange, very thick, domain=-0.05:0.05, samples=80] {600/sqrt(1 + (60*x)^2)};
+\addplot[norange, very thick, domain=0.05:1.45, samples=80] {600/sqrt(1 + (60*x)^2)};
+\fill[ngreen] (axis cs:0,600) circle (2.4pt);
+\fill[nred] (axis cs:1,10) circle (2.4pt);
+\fill[nred] (axis cs:-1,10) circle (2.4pt);
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:0.06,660) {$H(0) = 600$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:1,14) {$10.0\angle{-89.05^\circ}$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[输出冲激频谱 $|Y_2(\omega)|$]{每根冲激乘以对应频率的 $H(\omega)$：直流面积放大 $600\times$ 得 $600\pi$（绿），$\pm 1$ 面积仅 $15.7$（橙），相对直流被压低 $60$ 倍。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=none, xmin=-1.8, xmax=1.8, ymin=0, ymax=1.55, xlabel={$\omega$ (rad/ED)}, xtick={-1,0,1}, clip=false]
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (axis cs:0,0) -- (axis cs:0,1.25) node[above, font=\scriptsize] {$600\pi\;(\to 300\,\mathrm{K})$};
+\draw[norange, very thick, -{Stealth[length=5pt]}] (axis cs:1,0) -- (axis cs:1,0.52) node[above, font=\scriptsize] {$15.7\;(\angle -89^\circ)$};
+\draw[norange, very thick, -{Stealth[length=5pt]}] (axis cs:-1,0) -- (axis cs:-1,0.52) node[above, font=\scriptsize] {$15.7\;(\angle +89^\circ)$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:1.75,1.35) {output $|Y_2(\omega)|$ (not to scale)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[还原时域温度与 6 小时滞后]{读回时域得 $y_2(t) = 300 + 5.00\cos(t + 90.95^\circ)$ K（绿线）：昼夜仅波动 $\pm 5$ K，最高温 $t = 4.70$ ED 比正午 $\pi$ 晚 $1.55$ ED（约 6 小时）。}
+\begin{tikzpicture}
+\useasboundingbox (-1.0,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=0, xmax=6.5, ymin=293, ymax=307.5, xlabel={$t$ (ED)}, ylabel={$y_2(t)$ (K)}, xtick={0,1.554,3.1416,4.696,6.2832}, xticklabels={$0$,$1.55$,$\pi$,$4.70$,$2\pi$}, ytick={295,300,305}, clip=false]
+\addplot[ngray!50, dashed, thin, domain=0:6.2832] {300};
+\draw[nblue, dashed, thick] (axis cs:3.1416,293) -- (axis cs:3.1416,306.5);
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:3.1416,306.6) {noon ($\pi$)};
+\addplot[ngreen, very thick, domain=0:6.2832, samples=180] {300 + 4.9993*cos(deg(x) + 90.95)};
+\fill[ngreen] (axis cs:4.696,305) circle (2.2pt);
+\draw[<->, norange, thick] (axis cs:3.1416,305) -- (axis cs:4.696,305) node[midway, below, font=\scriptsize] {$+1.55\,\mathrm{ED}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:4.82,305.2) {$305\,\mathrm{K}$ ($\approx$ 6 pm)};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $X_2 = \pi\delta(\omega) - \frac\pi2[\delta(\omega - 1) + \delta(\omega + 1)]$。(b) $H = \frac{600}{1 + j60\omega}$，$H(1) = 9.999\angle{-89.05^\circ}$。(c) $y_2 = 300 + 5.00\cos(t + 90.95^\circ)$ K，平均 300 K，最高 305 K，最低 295 K。(d) $t = 4.70$ ED（一天的 0.747，约下午 6 点），比正午晚 $89.05^\circ$，由 $\tau$ 决定。
+\end{answer}
+\end{problem}
+
+\begin{problem}[AM 调制和解调]\label{prob:ft-am}
+信号 $m(t)$ 的频谱是三角形：$M(\omega) = 1 - \frac{|\omega|}{100}$（$|\omega| < 100$），其他为 0。发送端送出 $x(t) = m(t)\cos1000t$。接收端把收到的 $x(t)$ 再乘 $\cos(1000t + \varphi)$ 得到 $r(t)$，然后通过增益 2、截止频率 $\omega_c$ 的理想 lowpass 得到 $y(t)$。从 $x$ 取回 $m$ 的过程叫 \term{demodulation}（解调）。
+
+(a) 画出 $X(\omega)$。
+
+(b) 设 $\varphi = 0$。画出 $R(\omega)$。$\omega_c$ 可以取在什么范围？求 $y(t)$。
+
+(c) 接收端的 $\cos$ 和发送端差一个相位 $\varphi$。求 $y(t)$。$\varphi = 60^\circ$ 和 $90^\circ$ 时输出是什么？
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=6pt]}, thick]
+\node (in) at (0,0) {$m(t)$};
+\node[draw, circle, inner sep=1pt] (m1) at (1.6,0) {$\times$};
+\node[draw, circle, inner sep=1pt] (m2) at (4.2,0) {$\times$};
+\node[draw, minimum width=1.5cm, minimum height=0.9cm] (h) at (6.6,0) {$H_{LP}$};
+\node (out) at (8.6,0) {$y(t)$};
+\node (c1) at (1.6,-1.3) {$\cos1000t$};
+\node (c2) at (4.2,-1.3) {$\cos(1000t + \varphi)$};
+\draw[->] (in) -- (m1);
+\draw[->] (m1) -- node[above] {$x(t)$} (m2);
+\draw[->] (m2) -- node[above] {$r(t)$} (h);
+\draw[->] (h) -- (out);
+\draw[->] (c1) -- (m1);
+\draw[->] (c2) -- (m2);
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+乘 $\cos\omega_0t$ 就是把频谱复制到 $\pm\omega_0$、高度减半。(c) 用 $\cos A\cos B = \frac12[\cos(A - B) + \cos(A + B)]$。
+\end{hint}
+\begin{solution}
+(a) 第 \ref{sec:ft-properties} 节“用一条性质”。第 1 步：已知 $m \leftrightarrow M$。第 2 步：操作是乘 $\cos\omega_0t$，$\omega_0 = 1000$。第 3 步：
+\[
+X(\omega) = \tfrac12\big[M(\omega - 1000) + M(\omega + 1000)\big].
+\]
+两个高 $\frac12$ 的三角形，分别占 $900 < |\omega| < 1100$。第 4 步：$X(0) = \frac12[M(-1000) + M(1000)] = 0$，所以 $x(t)$ 的面积是 0（正负半周抵消）。
+
+(b) 再乘一次 $\cos1000t$，同样的性质再用一次：把 $X$ 的两个三角形各自复制到 $\pm1000$、高度减半。
+$+1000$ 那个搬到 $0$ 和 $2000$；$-1000$ 那个搬到 $-2000$ 和 $0$。在 $0$ 处两份相加：
+\[
+R(\omega) = \tfrac12M(\omega) + \tfrac14\big[M(\omega - 2000) + M(\omega + 2000)\big].
+\]
+时间上核对：$r = m\cos^21000t = \frac12m + \frac12m\cos2000t$，结果一样。
+
+接着用第 \ref{sec:ft-filtering} 节的滤波步骤。第 3 步：窗口 $|\omega| < \omega_c$ 要包住 $|\omega| < 100$ 的那份，又要挡住从 1900 开始的复制品，所以 $100 < \omega_c < 1900$。
+窗口里只剩 $\frac12M$，乘增益 2 得 $M$。第 4 步：$y(t) = m(t)$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=am1, scale only axis, width=9cm, height=1.1cm, xmin=-2.3, xmax=2.3, ymin=-0.1, ymax=1.3, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-1,0,1}, clip=false]
+\addplot[nblue, very thick, domain=-0.2:0.2, samples=41] {max(0,1-abs(x)/0.2)};
+\node[nblue, font=\small, anchor=south] at (0,1) {$1$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.7) {$M$};
+\end{axis}
+\begin{axis}[name=am2, at={(am1.south west)}, anchor=north west, yshift=-0.9cm, scale only axis, width=9cm, height=1.1cm, xmin=-2.3, xmax=2.3, ymin=-0.1, ymax=1.3, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-1,0,1}, clip=false]
+\addplot[nred, very thick, domain=0.8:1.2, samples=41] {0.5*max(0,1-abs(x-1)/0.2)};
+\addplot[nred, very thick, domain=-1.2:-0.8, samples=41] {0.5*max(0,1-abs(x+1)/0.2)};
+\node[nred, font=\small, anchor=south] at (1,0.5) {$\frac12$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.7) {$X$};
+\end{axis}
+\begin{axis}[name=am3, at={(am2.south west)}, anchor=north west, yshift=-0.9cm, scale only axis, width=9cm, height=1.1cm, xmin=-2.3, xmax=2.3, ymin=-0.1, ymax=1.3, axis y line=none, xlabel={$\omega$ ($10^3$ rad/s)}, xtick={-2,-1,0,1,2}, clip=false]
+\addplot[ngray, dashed, thick] coordinates {(-1,0) (-1,1) (1,1) (1,0)};
+\addplot[npurple, very thick, domain=-0.2:0.2, samples=41] {0.5*max(0,1-abs(x)/0.2)};
+\addplot[npurple, very thick, domain=1.8:2.2, samples=41] {0.25*max(0,1-abs(x-2)/0.2)};
+\addplot[npurple, very thick, domain=-2.2:-1.8, samples=41] {0.25*max(0,1-abs(x+2)/0.2)};
+\node[npurple, font=\small, anchor=south] at (0,0.5) {$\frac12$};
+\node[npurple, font=\small, anchor=south] at (2,0.25) {$\frac14$};
+\node[ngray, font=\small, anchor=south] at (1,1) {$\omega_c$};
+\node[font=\small, anchor=east] at (rel axis cs:0,0.7) {$R$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（三角形画得比实际宽一倍，方便看。灰色虚线是 lowpass 的截止频率，可以放在 100 到 1900 之间的任何地方，这里画在 1000。）
+
+(c) $\cos1000t\cos(1000t + \varphi) = \frac12[\cos\varphi + \cos(2000t + \varphi)]$，所以
+\[
+r(t) = \tfrac12\cos\varphi\cdot m(t) + \tfrac12m(t)\cos(2000t + \varphi).
+\]
+第二项的频谱在 $\pm2000$ 附近，被 lowpass 去掉。第一项留下，乘增益 2：
+\[
+y(t) = m(t)\cos\varphi .
+\]
+$\varphi = 60^\circ$：$y = \frac12m(t)$，只剩一半。$\varphi = 90^\circ$：$y = 0$，什么都收不到。
+频谱上看：乘 $\cos(1000t + \varphi) = \frac12[e^{j\varphi}e^{j1000t} + e^{-j\varphi}e^{-j1000t}]$，搬回 0 的两份分别带 $e^{-j\varphi}$ 和 $e^{j\varphi}$，相加得 $\frac14\cdot2\cos\varphi\,M = \frac12\cos\varphi\,M$。$\varphi = 90^\circ$ 时两份正好抵消。所以接收端的 $\cos$ 必须和载波同相。
+
+\begin{circuitsteps}[AM 调制、同步解调与本地载波相偏的频谱演进]
+\stepframe[基带频谱 $M(\omega)$]{原始基带信号 $m(t)$ 的三角形频谱 $M(\omega)$（蓝阴影）集中在 $|\omega| < 100$ rad/s，高度为 $1$（为清晰起见三角形加宽绘制）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.28, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-2,-1,0,1,2}, ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$}, clip=false]
+\fill[nblue!18] (axis cs:-0.22,0) -- (axis cs:0,1) -- (axis cs:0.22,0) -- cycle;
+\addplot[nblue, very thick] coordinates {(-2.4,0) (-0.22,0) (0,1) (0.22,0) (2.4,0)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,1.03) {$M(\omega)$};
+\node[nblue, font=\small, anchor=east] at (axis cs:2.45,1.15) {baseband ($|\omega| < 100$)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[AM 调制 $X(\omega)$]{发送端乘 $\cos 1000t$ 将基带频谱（灰虚线）拆成两份半高副本（橙阴影），分别搬移至载频 $\omega = \pm 1000$ rad/s。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.28, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-2,-1,0,1,2}, ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$}, clip=false]
+\addplot[ngray!40, dashed, thick] coordinates {(-0.22,0) (0,1) (0.22,0)};
+\fill[norange!22] (axis cs:0.78,0) -- (axis cs:1,0.5) -- (axis cs:1.22,0) -- cycle;
+\fill[norange!22] (axis cs:-1.22,0) -- (axis cs:-1,0.5) -- (axis cs:-0.78,0) -- cycle;
+\addplot[norange, very thick] coordinates {(-2.4,0) (-1.22,0) (-1,0.5) (-0.78,0) (0.78,0) (1,0.5) (1.22,0) (2.4,0)};
+\draw[-{Stealth[length=5pt]}, norange, thick] (axis cs:0.12,0.82) -- (axis cs:0.95,0.82) node[midway, above, font=\scriptsize] {$+1000$};
+\draw[-{Stealth[length=5pt]}, norange, thick] (axis cs:-0.12,0.82) -- (axis cs:-0.95,0.82) node[midway, above, font=\scriptsize] {$-1000$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:1,0.53) {$\frac12 M(\omega - 1000)$};
+\node[norange, font=\small, anchor=east] at (axis cs:2.45,1.15) {modulated $X(\omega)$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[接收混频 $R(\omega)$ 与低通窗口]{接收端再乘 $\cos 1000t$（$\varphi = 0$）：两份副本搬回基带叠加得 $\frac12 M(\omega)$（蓝），另两份外移至 $\pm 2000$（橙，高 $\frac14$）；绿虚线为低通 $|\omega| < \omega_c$（$100 < \omega_c < 1900$）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.28, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-2,-1,0,1,2}, ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$}, clip=false]
+\fill[ngreen!8] (axis cs:-1.0,0) rectangle (axis cs:1.0,0.92);
+\draw[ngreen, dashed, very thick] (axis cs:-1.0,0) -- (axis cs:-1.0,0.92) -- (axis cs:1.0,0.92) -- (axis cs:1.0,0);
+\fill[nblue!22] (axis cs:-0.22,0) -- (axis cs:0,0.5) -- (axis cs:0.22,0) -- cycle;
+\fill[norange!22] (axis cs:1.78,0) -- (axis cs:2,0.25) -- (axis cs:2.22,0) -- cycle;
+\fill[norange!22] (axis cs:-2.22,0) -- (axis cs:-2,0.25) -- (axis cs:-1.78,0) -- cycle;
+\addplot[nblue, very thick] coordinates {(-0.22,0) (0,0.5) (0.22,0)};
+\addplot[norange, very thick] coordinates {(-2.22,0) (-2,0.25) (-1.78,0)};
+\addplot[norange, very thick] coordinates {(1.78,0) (2,0.25) (2.22,0)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0,0.95) {LPF $|\omega| < \omega_c$ (gain $2$)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,0.53) {$\frac12 M$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:2,0.28) {$\frac14$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[低通滤波还原 $Y(\omega) = M(\omega)$]{增益 $2$ 的理想低通滤除 $\pm 2000$ 处的高频镜像（灰化），并将基带放大 $2$ 倍完整还原 $Y(\omega) = M(\omega)$（绿阴影）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.28, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={}, xtick={-2,-1,0,1,2}, ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$}, clip=false]
+\fill[ngray!30] (axis cs:1.78,0) -- (axis cs:2,0.25) -- (axis cs:2.22,0) -- cycle;
+\fill[ngray!30] (axis cs:-2.22,0) -- (axis cs:-2,0.25) -- (axis cs:-1.78,0) -- cycle;
+\addplot[ngray!45, dashed, thick] coordinates {(-2.22,0) (-2,0.25) (-1.78,0)};
+\addplot[ngray!45, dashed, thick] coordinates {(1.78,0) (2,0.25) (2.22,0)};
+\fill[ngreen!20] (axis cs:-0.22,0) -- (axis cs:0,1) -- (axis cs:0.22,0) -- cycle;
+\addplot[ngreen, very thick] coordinates {(-2.4,0) (-0.22,0) (0,1) (0.22,0) (2.4,0)};
+\node[ngray, font=\scriptsize, anchor=south] at (axis cs:2,0.28) {filtered};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0,1.03) {$Y(\omega) = M(\omega)$};
+\node[ngreen, font=\small, anchor=east] at (axis cs:2.45,1.15) {$y(t) = m(t)$ restored};
+\end{axis}
+\end{tikzpicture}
+\stepframe[本地载波相偏 $\varphi$ 的影响]{接收相偏 $\varphi$ 使输出乘以 $\cos\varphi$：$\varphi = 0^\circ$ 满幅（绿），$\varphi = 60^\circ$ 减半（橙），$\varphi = 90^\circ$ 两份反相完全抵消为零（红）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.28, xlabel={$\omega$ ($10^3$ rad/s)}, ylabel={$Y(\omega)$}, xtick={-2,-1,0,1,2}, ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$}, clip=false]
+\fill[ngreen!14] (axis cs:-0.22,0) -- (axis cs:0,1) -- (axis cs:0.22,0) -- cycle;
+\fill[norange!22] (axis cs:-0.22,0) -- (axis cs:0,0.5) -- (axis cs:0.22,0) -- cycle;
+\addplot[ngreen, very thick] coordinates {(-0.22,0) (0,1) (0.22,0)};
+\addplot[norange, very thick] coordinates {(-0.22,0) (0,0.5) (0.22,0)};
+\addplot[nred, line width=2.2pt] coordinates {(-0.6,0) (0.6,0)};
+\node[ngreen, font=\scriptsize, anchor=west] at (axis cs:0.28,0.96) {$\varphi = 0^\circ:\;M(\omega)$};
+\node[norange, font=\scriptsize, anchor=west] at (axis cs:0.28,0.52) {$\varphi = 60^\circ:\;\frac12 M(\omega)$};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:0.65,0.12) {$\varphi = 90^\circ:\;0$ (null)};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $X = \frac12[M(\omega - 1000) + M(\omega + 1000)]$。(b) $R = \frac12M + \frac14[M(\omega - 2000) + M(\omega + 2000)]$，$100 < \omega_c < 1900$，$y = m(t)$。(c) $y = m(t)\cos\varphi$；$60^\circ$ 时 $\frac12m(t)$，$90^\circ$ 时 0。
+\end{answer}
+\end{problem}
+
+\begin{problem}[采样 $\left(\frac{\sin100t}{\pi t}\right)^2$：aliasing 和 anti-aliasing]\label{prob:ft-sample-sinc2}
+$x(t) = \left(\frac{\sin100t}{\pi t}\right)^2$。
+
+(a) 求 $X(\omega)$，画出来。Nyquist rate 是多少？
+
+(b) 用 $\omega_s = 300$ rad/s 采样，再用截止 150 rad/s、增益 $T_s$ 的理想 lowpass 还原，得到 $y(t)$。按四步求 $Y(\omega)$。
+
+(c) 比较 $y$ 和 $x$ 在 $t = 0$ 和 $t = \frac{T_s}{2}$ 的值，解释为什么一个相等、一个不等。
+
+(d)（用到第 \ref{sec:ft-hold} 节，选读）在采样器前加一个截止 150 rad/s、增益 1 的理想 anti-aliasing filter，其他不变。新的输出频谱 $Y_{AA}$ 是什么？用误差能量 $E_{\text{err}} = \frac{1}{2\pi}\int|Y - X|^2d\omega$ 比较两种做法。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=8cm, height=2.2cm, xmin=-75, xmax=75, ymin=-80, ymax=1150, axis x line=bottom, axis y line=left, xlabel={$t$ (ms)}, ylabel={$x(t)$}, xtick={-62.83,-41.89,-20.94,0,20.94,41.89,62.83}, xticklabels={$-3T_s$,$-2T_s$,$-T_s$,$0$,$T_s$,$2T_s$,$3T_s$}, ytick={0,1013}, yticklabels={$0$,$1013$}]
+\addplot[ngray, thin] coordinates {(-75,0) (75,0)};
+\addplot[nblue, thick, domain=-74:74, samples=301] {(sin(deg(0.1*(x+1e-5)))/(pi*0.001*(x+1e-5)))^2};
+\addplot[norange, thick, ycomb, samples at={-62.83,-41.89,-20.94,20.94,41.89,62.83}] {(sin(deg(0.1*x))/(pi*0.001*x))^2};
+\addplot[norange, thick, ycomb] coordinates {(0,1013.2)};
+\addplot[norange, only marks, mark=*, mark size=1.6pt] coordinates {(-62.83,0) (-41.89,43.3) (-20.94,173.2) (0,1013.2) (20.94,173.2) (41.89,43.3) (62.83,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（蓝线：$x(t)$。橙色：$\omega_s = 300$ rad/s 的样本，$T_s = 20.9$ ms。）
+\begin{hint}
+(a) $x$ 是两个 $\frac{\sin100t}{\pi t}$ 相乘，时间上相乘 $=$ 频率上卷积再除以 $2\pi$。两个一样宽的方块卷积是三角形。
+\end{hint}
+\begin{solution}
+(a) 第 \ref{sec:ft-recipe} 节的步骤。第 2 步：$x = g\cdot g$，$g(t) = \frac{\sin100t}{\pi t} \leftrightarrow G(\omega) = 1$（$|\omega| < 100$）。
+第 3 步：相乘 $\leftrightarrow$ 卷积除以 $2\pi$：$X = \frac{1}{2\pi}G * G$。两个宽 200、高 1 的方块卷积：错开 $\omega$ 时重叠的长度是 $200 - |\omega|$，所以是底宽 400 的三角形：
+\[
+X(\omega) = \frac{200 - |\omega|}{2\pi}\quad(|\omega| < 200),\qquad 0\ \ (\text{其他}).
+\]
+第 5 步检查：$x(0) = \left(\frac{100}{\pi}\right)^2 = 1013.2$；用逆变换算 $x(0) = \frac{1}{2\pi}\int X\,d\omega = \frac{1}{2\pi}\cdot\frac{1}{2\pi}\cdot\frac12\cdot400\cdot200 = \frac{10^4}{\pi^2} = 1013.2$ $\checkmark$。
+$\omega_{\max} = 200$，Nyquist rate $= 400$ rad/s。$\omega_s = 300$ 不够。
+
+(b) 四步。第 1 步：$T_s = \frac{2\pi}{300} = 20.9$ ms。第 2 步：$P(\omega)$ 是 $0, \pm300, \pm600, \ldots$ 处面积 300 的冲激。
+第 3 步：$X$ 复制到 $300k$，高度乘 $\frac1{T_s}$。$k = 1$ 那份占 $100 < \omega < 500$，和原来那份在 $100 < \omega < 200$ 重叠。在窗口里的那段 $100 < \omega < 150$ 逐点相加（$\omega - 300$ 是负数，$|\omega - 300| = 300 - \omega$）：
+\[
+X(\omega) + X(\omega - 300) = \frac{(200 - \omega) + (200 - 300 + \omega)}{2\pi} = \frac{100}{2\pi} = 15.9 .
+\]
+$k = 2$ 那份从 400 开始，碰不到窗口。
+第 4 步：窗口 $|\omega| < 150$，增益 $T_s$ 抵消 $\frac1{T_s}$：
+\begin{equation*}
+Y(\omega) = \begin{cases} \dfrac{200 - |\omega|}{2\pi}, & |\omega| < 100\\[6pt] \dfrac{100}{2\pi}, & 100 < |\omega| < 150\\[6pt] 0, & |\omega| > 150 \end{cases}
+\end{equation*}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=9cm, height=2.4cm, xmin=-520, xmax=520, ymin=-0.1, ymax=1.75, axis y line=none, xlabel={$\omega$ (rad/s)}, xtick={-300,-200,-150,-100,100,150,200,300}, xticklabels={$-300$,,,$-100$,$100$,,$200$,$300$}, clip=false]
+\addplot[norange, dashed, domain=100:500, samples=81] {max(0,1-abs(x-300)/200)};
+\addplot[norange, dashed, domain=-500:-100, samples=81] {max(0,1-abs(x+300)/200)};
+\addplot[nred, dashed, domain=-200:200, samples=81] {max(0,1-abs(x)/200)};
+\addplot[ngray, thick, dashed] coordinates {(-150,0) (-150,1.45) (150,1.45) (150,0)};
+\addplot[nblue, very thick] coordinates {(-150,0) (-150,0.5) (-100,0.5) (0,1) (100,0.5) (150,0.5) (150,0)};
+\node[nblue, font=\small, anchor=south] at (0,1) {$\frac{200}{2\pi}$};
+\node[nblue, font=\small, anchor=south] at (125,0.5) {$\frac{100}{2\pi}$};
+\node[ngray, font=\small, anchor=south] at (0,1.45) {$|\omega| < 150$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（红色虚线：$X$。橙色虚线：$k = \pm1$ 的复制品（都乘了 $T_s$）。灰色框：还原窗口。蓝色：$Y$。）
+
+(c) $t = 0$：
+\[
+y(0) = \frac{1}{2\pi}\int Y\,d\omega = \frac{1}{4\pi^2}\Big[\underbrace{2\cdot\tfrac12(200 + 100)\cdot100}_{|\omega|<100} + \underbrace{2\cdot50\cdot100}_{100<|\omega|<150}\Big] = \frac{40000}{4\pi^2} = 1013.2 = x(0).
+\]
+$t = \frac{T_s}{2} = 10.5$ ms：数值积分 $\frac{1}{2\pi}\int Y(\omega)\cos(\omega t)\,d\omega$ 得 $y = 714.8$，而 $x = 693.0$，差 3\%。
+解释（第 \ref{sec:ft-aliasing} 节）：还原就是 sinc interpolation，每个采样时刻只有一个 sinc 不为 0，所以 $y(nT_s) = x(nT_s)$ 一定成立，$t = 0$ 正是一个采样时刻。aliasing 改变的是样本之间的值，$\frac{T_s}2$ 正好在两个样本中间。
+
+(d) anti-aliasing filter 先把 $|\omega| > 150$ 去掉，采样前的频谱是 $X$ 截到 $|\omega| < 150$。复制到 $\pm300$ 后，$k = 1$ 那份占 $150 < \omega < 450$，和原来那份只在 150 这一点相碰，没有重叠（第 3 步）。第 4 步：
+\[
+Y_{AA}(\omega) = \frac{200 - |\omega|}{2\pi}\quad(|\omega| < 150),\qquad 0\ \ (\text{其他}).
+\]
+误差能量（对正负频率各算一半再乘 2，用 $u$ 表示到边界的距离）：
+\begin{itemize}
+\item 不加 filter：$100 < |\omega| < 150$ 多了 $\frac{|\omega| - 100}{2\pi}$，$150 < |\omega| < 200$ 少了 $\frac{200 - |\omega|}{2\pi}$。$E_{\text{err}} = \frac{1}{\pi}\cdot\frac{1}{4\pi^2}\left[\int_0^{50}u^2du + \int_0^{50}u^2du\right] = 671.9$。
+\item 加 filter：只少了 $150 < |\omega| < 200$ 那段，$E_{\text{err}} = 335.9$。
+\end{itemize}
+总能量 $E_x = \frac1\pi\cdot\frac{1}{4\pi^2}\int_0^{200}u^2du = 21501$。所以误差分别是 $\frac{2\cdot50^3}{200^3} = 3.1\%$ 和 $\frac{50^3}{200^3} = 1.6\%$：加 anti-aliasing filter，误差能量减半。
+代价是：$Y_{AA}$ 不再经过原来的样本。$y_{AA}(0) = \frac{1}{4\pi^2}\cdot2\cdot\frac12(200 + 50)\cdot150 = 949.9$，不等于 $x(0) = 1013.2$，因为被采样的是滤波之后的信号。
+
+\begin{circuitsteps}[$\sinc^2$ 欠采样混叠与抗混叠滤波对比]
+\stepframe[自卷积得三角形频谱 $X(\omega)$]{$g(t) = \frac{\sin 100t}{\pi t}$ 对应方块 $G(\omega)$（$|\omega| < 100$，灰虚线）；时域平方即频域自卷积（除以 $2\pi$），得到宽 $400$ 的三角形 $X(\omega)$（蓝，Nyquist 率 $400$ rad/s）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-500, xmax=500, ymin=0, ymax=1.42, xlabel={$\omega$ (rad/s)}, ylabel={}, xtick={-300,-200,-100,0,100,200,300}, ytick={0.5,1}, yticklabels={$\frac{100}{2\pi}$,$\frac{200}{2\pi}$}, clip=false]
+\addplot[ngray!55, dashed, thick] coordinates {(-100,0) (-100,0.6) (100,0.6) (100,0)};
+\fill[nblue!16] (axis cs:-200,0) -- (axis cs:0,1) -- (axis cs:200,0) -- cycle;
+\addplot[nblue, very thick] coordinates {(-480,0) (-200,0) (0,1) (200,0) (480,0)};
+\node[nblue, font=\scriptsize, anchor=south] at (axis cs:0,1.03) {$X(\omega) = \frac{1}{2\pi}(G * G)$};
+\node[ngray, font=\scriptsize, anchor=west] at (axis cs:108,0.58) {$G(\omega)$};
+\node[nblue, font=\small, anchor=east] at (axis cs:490,1.30) {$\omega_{\max} = 200,\;\omega_{\mathrm{Nyq}} = 400$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[欠采样 $\omega_s = 300$ 产生混叠]{以 $\omega_s = 300 < 400$ 采样，$k = \pm 1$ 复制品（橙虚线）滑入 $\pm 300$，与基带（蓝虚线）在 $100 < |\omega| < 200$ 重叠（红阴影）。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-500, xmax=500, ymin=0, ymax=1.42, xlabel={$\omega$ (rad/s)}, ylabel={}, xtick={-300,-200,-100,0,100,200,300}, ytick={0.5,1}, yticklabels={$\frac{100}{2\pi}$,$\frac{200}{2\pi}$}, clip=false]
+\fill[nred!22] (axis cs:100,0) -- (axis cs:150,0.25) -- (axis cs:200,0) -- cycle;
+\fill[nred!22] (axis cs:-200,0) -- (axis cs:-150,0.25) -- (axis cs:-100,0) -- cycle;
+\addplot[nblue, dashed, thick] coordinates {(-200,0) (0,1) (200,0)};
+\addplot[norange, dashed, thick] coordinates {(100,0) (300,1) (500,0)};
+\addplot[norange, dashed, thick] coordinates {(-500,0) (-300,1) (-100,0)};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:300,1.02) {$k=+1$};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:-300,1.02) {$k=-1$};
+\node[nred, font=\scriptsize, anchor=south] at (axis cs:150,0.32) {overlap};
+\node[nred, font=\small, anchor=east] at (axis cs:490,1.30) {$\omega_s = 300 < 400$: aliasing};
+\end{axis}
+\end{tikzpicture}
+\stepframe[无抗混叠还原 $Y(\omega)$（误差 $3.1\%$）]{低通 $|\omega| < 150$（绿虚线）外被滤除（灰化），窗内 $100 < |\omega| < 150$ 因混叠被抬平为 $\frac{100}{2\pi}$（红实线），误差能量 $3.1\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-500, xmax=500, ymin=0, ymax=1.42, xlabel={$\omega$ (rad/s)}, ylabel={}, xtick={-300,-150,-100,0,100,150,300}, ytick={0.5,1}, yticklabels={$\frac{100}{2\pi}$,$\frac{200}{2\pi}$}, clip=false]
+\addplot[ngray!40, dashed, thick] coordinates {(-500,0) (-300,1) (-150,0.5) (150,0.5) (300,1) (500,0)};
+\addplot[nblue!45, dashed, thick] coordinates {(-200,0) (0,1) (200,0)};
+\addplot[nred, very thick] coordinates {(-150,0) (-150,0.5) (-100,0.5) (0,1) (100,0.5) (150,0.5) (150,0)};
+\addplot[ngreen, dashed, very thick] coordinates {(-150,0) (-150,1.22) (150,1.22) (150,0)};
+\node[ngreen, font=\scriptsize, anchor=south] at (axis cs:0,1.24) {LPF $|\omega| < 150$};
+\node[nred, font=\scriptsize, anchor=west] at (axis cs:162,0.55) {aliased flat $\frac{100}{2\pi}$};
+\node[nred, font=\small, anchor=east] at (axis cs:490,1.30) {$E_{\mathrm{err}} = 3.1\%$ (no AA)};
+\end{axis}
+\end{tikzpicture}
+\stepframe[采样前加抗混叠滤波 $|\omega| < 150$]{在采样前先用抗混叠低通切掉 $|\omega| > 150$ 的两角（灰化），仅保留 $|\omega| < 150$ 的梯形（绿阴影），消除超出 $\omega_s/2$ 的成分。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-500, xmax=500, ymin=0, ymax=1.42, xlabel={$\omega$ (rad/s)}, ylabel={}, xtick={-300,-200,-150,0,150,200,300}, ytick={0.5,1}, yticklabels={$\frac{100}{2\pi}$,$\frac{200}{2\pi}$}, clip=false]
+\fill[ngray!35] (axis cs:150,0) -- (axis cs:150,0.25) -- (axis cs:200,0) -- cycle;
+\fill[ngray!35] (axis cs:-200,0) -- (axis cs:-150,0.25) -- (axis cs:-150,0) -- cycle;
+\fill[ngreen!18] (axis cs:-150,0) -- (axis cs:-150,0.25) -- (axis cs:0,1) -- (axis cs:150,0.25) -- (axis cs:150,0) -- cycle;
+\addplot[ngray!50, dashed, thick] coordinates {(-200,0) (-150,0.25) (150,0.25) (200,0)};
+\addplot[ngreen, very thick] coordinates {(-480,0) (-150,0) (-150,0.25) (0,1) (150,0.25) (150,0) (480,0)};
+\addplot[ngreen, dashed, thick] coordinates {(-150,0) (-150,1.22) (150,1.22) (150,0)};
+\node[ngray, font=\scriptsize, anchor=west] at (axis cs:185,0.26) {clipped before sampling};
+\node[ngreen, font=\small, anchor=east] at (axis cs:490,1.30) {AA filter $|\omega| < 150$};
+\end{axis}
+\end{tikzpicture}
+\stepframe[抗混叠后还原 $Y_{AA}(\omega)$（误差减半）]{截断后的梯形复制到 $\pm 300$（橙虚线）恰好在 $\pm 150$ 相切而零混叠；低通还原得无失真 $Y_{AA}(\omega)$（绿），误差能量减半至 $1.6\%$。}
+\begin{tikzpicture}
+\useasboundingbox (-0.9,-0.8) rectangle (11.2,4.35);
+\begin{axis}[at={(0,0)}, anchor=south west, scale only axis, width=9.6cm, height=3.45cm, axis x line=bottom, axis y line=left, xmin=-500, xmax=500, ymin=0, ymax=1.42, xlabel={$\omega$ (rad/s)}, ylabel={}, xtick={-300,-150,0,150,300}, ytick={0.5,1}, yticklabels={$\frac{100}{2\pi}$,$\frac{200}{2\pi}$}, clip=false]
+\addplot[norange!65, dashed, thick] coordinates {(150,0) (150,0.25) (300,1) (450,0.25) (450,0)};
+\addplot[norange!65, dashed, thick] coordinates {(-450,0) (-450,0.25) (-300,1) (-150,0.25) (-150,0)};
+\fill[ngreen!18] (axis cs:-150,0) -- (axis cs:-150,0.25) -- (axis cs:0,1) -- (axis cs:150,0.25) -- (axis cs:150,0) -- cycle;
+\addplot[ngreen, very thick] coordinates {(-150,0) (-150,0.25) (0,1) (150,0.25) (150,0)};
+\addplot[ngreen, dashed, thick] coordinates {(-150,0) (-150,1.22) (150,1.22) (150,0)};
+\node[norange, font=\scriptsize, anchor=south] at (axis cs:300,1.02) {no overlap};
+\node[ngreen, font=\small, anchor=east] at (axis cs:490,1.30) {$Y_{AA}(\omega)$: $E_{\mathrm{err}} = 1.6\%$ (halved)};
+\end{axis}
+\end{tikzpicture}
+\end{circuitsteps}
+\end{solution}
+\begin{answer}
+(a) $X = \frac{200 - |\omega|}{2\pi}$（$|\omega| < 200$），Nyquist rate 400 rad/s。(b) $|\omega| < 100$ 时 $Y = X$，$100 < |\omega| < 150$ 时 $Y = \frac{100}{2\pi}$，其他为 0。(c) $y(0) = x(0) = 1013.2$；$y(\frac{T_s}2) = 714.8$，$x(\frac{T_s}2) = 693.0$。(d) $Y_{AA} = X$（$|\omega| < 150$）；误差能量 3.1\% 降到 1.6\%。
+\end{answer}
+\end{problem}

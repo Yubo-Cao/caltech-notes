@@ -1,0 +1,2275 @@
+\chapter[运算放大器]{运算放大器 op amp}
+\chapterlede{先用一个小电路回忆 VCVS，再和 op amp 逐条对比，看出 op amp 可以画成一个增益极大的受控源。加上负反馈以后，两条简单的规则就能解出所有理想 op amp 电路；非理想的情况仍然当受控源电路来解。最后用这些积木设计加减运算、DAC 和 ADC。}
+\chapterwhen{第 3 周 · 10/15 · Davis 第 5 章 §5.4–5.6（设计部分参考 §7.5、§10.5 和课堂内容）}
+
+本章把 op amp 建模为\hot{受控源（VCVS）}：理想 op amp 取增益 $A \to \infty$，非理想 op amp 保留有限增益与输入、输出电阻，全部用前面几章的节点法、分压、叠加和 Thévenin 等效求解。
+
+\section[从 VCVS 到 op amp]{先回忆 VCVS，再看 op amp}\label{sec:opamp-vcvs}
+
+\subsection{VCVS 是什么}
+
+\term{受控源} (dependent source) 是数值由电路里另一个电压或电流决定的源，画成菱形。\term{VCVS} (voltage-controlled voltage source，电压控制电压源) 是其中一种：它是一个电压源，电压等于 $\mu\, v_x$，$v_x$ 是电路里某两点之间的电压，$\mu$ 是一个常数，叫电压增益 (voltage gain)。例如 $\mu = 10$、$v_x = 0.2$ V 时，它就是一个 2 V 的电压源。
+
+\begin{example}[一个最小的 VCVS 电路]\label{ex:opamp-vcvs-demo}
+图 \ref{fig:opamp-vcvs-demo} 左边是 1 V 电源和 $4\kohm$、$1\kohm$ 组成的分压器，$1\kohm$ 两端的电压叫 $v_x$。右边是一个 $\mu = 10$ 的 VCVS，接 $2\kohm$ 负载。两边只共用地线。求 $v_x$、$v_o$ 和负载电流。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\begin{scope}[on background layer]
+  \draw[norange, thick, dashed, rounded corners=6pt, fill=norange!6] (-1.0,-0.45) rectangle (3.35,3.15);
+  \node[norange, font=\scriptsize\bfseries, above] at (1.15,3.15) {KCL box ($i_{\mathrm{gnd}} = 0$)};
+\end{scope}
+\draw (0,0) to[V, l=$1\,\mathrm{V}$, invert] (0,2.5) to[R, l=$4\kohm$] (2.5,2.5) to[R, l_=$1\kohm$, v^=$v_x$] (2.5,0) -- (0,0);
+\draw (2.5,0) -- (4.8,0) to[cV, l=$10\,v_x$, invert] (4.8,2.5) -- (6.8,2.5) to[R, l=$2\kohm$] (6.8,0) -- (4.8,0);
+\draw (6.8,2.5) node[circ]{} node[above]{$v_o$};
+\draw (3.6,0) node[ground]{};
+\end{circuitikz}
+\keycaption{左：分压器产生 $v_x$；右：VCVS 读 $v_x$ 输出 $10\,v_x$。橙色虚线 KCL 闭合框只穿过底线一根导线，故左右两半之间没有电流流动。}\label{fig:opamp-vcvs-demo}
+\end{figure}
+\begin{solution}
+\begin{itemize}
+\item \textbf{为什么左右之间没有电流}：把左半边用一个 KCL 闭合框包起来（图 \ref{fig:opamp-vcvs-demo} 橙色虚线），穿过框边界的只有底部一根地线，由广义 KCL 可知该导线电流必为 $0$，因此左右两半互不干扰。
+\item \textbf{左边}：VCVS 只感应 $v_x$、不取电流，直接分压得 $v_x = 1 \times \frac{1}{4 + 1} = 0.2$ V。
+\item \textbf{右边}：VCVS 输出 $v_o = 10 \times 0.2 = 2$ V，负载电流 $2/2 = 1$ mA，全部由 VCVS 提供。
+\end{itemize}
+\end{solution}
+\end{example}
+
+从这个例子记住 VCVS 的两个特点：
+\begin{itemize}
+\item \textbf{输入端只读不取}：被读的两点之间没有电流流进受控源。
+\item \textbf{输出端是真正的电压源}：不管接什么负载，它都维持 $\mu\, v_x$，负载要多少电流就给多少。能量来自图上没画出来的电源。
+\end{itemize}
+
+\subsection{op amp 和 VCVS 逐条对比}
+
+\term{运算放大器} (operational amplifier，简称 op amp) 是一个有三个信号端子的器件：\term{同相输入端} (non-inverting input，+ 端)、\term{反相输入端} (inverting input，− 端) 和输出端。三个端子的电压 $v_+$、$v_-$、$v_o$ 都是对地的节点电压。op amp 把两个输入端的电压差放大 $A$ 倍：
+\[
+v_o = A\,(v_+ - v_-) .
+\]
+$A$ 叫\term{开环增益} (open-loop gain)，非常大，常见的是 $10^5$ 左右。例如 $v_+ - v_- = 20\ \mu$V、$A = 10^5$ 时，$v_o = 2$ V。
+
+把 op amp 和上面的 VCVS 逐条对比：
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+ & 例题 \ref{ex:opamp-vcvs-demo} 的 VCVS & op amp \\
+\midrule
+读哪个电压 & $v_x$（$1\kohm$ 两端） & $v_+ - v_-$（两个输入端之间） \\
+输出多少 & $\mu\, v_x = 10\, v_x$ & $A(v_+ - v_-)$，$A$ 约 $10^5$ \\
+被读的两点之间 & 没有电流 & 没有电流 \\
+输出端 & 一端接地的电压源 & 一端接地的电压源 \\
+能量从哪来 & 图上没画的电源 & op amp 的电源引脚（图上通常不画） \\
+\bottomrule
+\end{tabular}
+\caption{VCVS 和 op amp 逐条对应。}\label{tab:opamp-vcvs-compare}
+\end{table}
+
+每一行都对得上。所以 op amp 可以画成一个 VCVS（图 \ref{fig:opamp-model}）：两个输入端之间什么都不接（断开），输出端到地是一个电压为 $A(v_+ - v_-)$ 的 VCVS。Davis §5.4 就是这样定义 op amp 的：“一个接地的、增益无穷大的 VCVS”。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) to[short, -o] ++(-0.8,0) node[left]{$v_+$};
+\draw (A.-) to[short, -o] ++(-0.8,0) node[left]{$v_-$};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (A.center) node{$A$};
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,1.6) node[left]{$v_+$} to[short, o-*] (0.8,1.6);
+\draw (0,0.6) node[left]{$v_-$} to[short, o-*] (0.8,0.6);
+\draw (3,-0.8) node[ground]{} to[cV, l_=$A(v_+-v_-)$, invert] (3,1.1) to[short, -o] (4.2,1.1) node[right]{$v_o$};
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{circuitikz}
+\caption{(a) op amp 符号，+ 端在上。(b) 它的受控源模型。两个输入端之间断开，不取电流；输出端到地是一个 VCVS。}\label{fig:opamp-model}
+\end{figure}
+
+\begin{example}[没有反馈的 op amp]\label{ex:opamp-open-loop}
+一个 $A = 10^5$ 的 op amp，电源是 $\pm 12$ V，所以输出只能在 $-12$ V 到 $+12$ V 之间。(a) $v_+ = 2.00003$ V、$v_- = 2$ V 时 $v_o$ 是多少？(b) $v_+ = 2.001$ V、$v_- = 2$ V 呢？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-1.2,0) coordinate (p);
+\draw (A.-) -- ++(-0.4,0) coordinate (m);
+\draw (p) to[V, l_=$v_+$] ++(0,-2.2) coordinate (g1);
+\draw (m) to[V, l=$v_-$] (m |- g1);
+\draw (g1) -- (m |- g1);
+\draw (g1) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (A.center) node{$A$};
+\end{circuitikz}
+\caption{两个输入端各接一个对地的电压源，输出端没有接回输入端。}\label{fig:opamp-open-loop}
+\end{figure}
+\begin{solution}
+(a) $v_+ - v_- = 30\ \mu$V，$v_o = 10^5 \times 30 \times 10^{-6} = 3$ V。两个输入各自是 2 V 左右，但只有它们的\emph{差}起作用。
+
+(b) $v_+ - v_- = 1$ mV，公式给 $v_o = 10^5 \times 10^{-3} = 100$ V。op amp 给不出比电源还高的电压，输出停在 $+12$ V。这叫饱和 (saturation)，第 \ref{sec:opamp-saturation} 节细讲。
+\end{solution}
+\end{example}
+
+单独一个 op amp 几乎没法当放大器用：输入差 0.12 mV 就把输出推到 12 V，而 $A$ 本身随温度、批次还会差几倍。
+
+\section[负反馈和两条规则]{负反馈和两条规则}\label{sec:opamp-feedback}
+
+把输出接回 − 输入端，叫\term{负反馈} (negative feedback)。直觉是：如果 $v_o$ 偏高，$v_-$ 跟着变高，$v_+ - v_-$ 变小，$v_o$ 就被拉下来；$v_o$ 偏低时反过来。电路自己纠正自己。下面用最简单的负反馈电路算一下 $A$ 有限时会发生什么。
+
+\begin{example}[有限增益的电压跟随器]\label{ex:opamp-follower-finite}
+图 \ref{fig:opamp-follower-finite} 中输出直接接回 − 端，$v_{in} = 2$ V。把 op amp 换成 VCVS，求 $v_o$ 和 $v_+ - v_-$。分别取 $A = 10$、$100$、$10^5$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-1,0) coordinate (p) to[V, l_=$v_{in}$] ++(0,-2) node[ground]{};
+\draw (A.-) -- ++(-0.3,0) |- ++(0,-1) -| (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (A.center) node{$A$};
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,2) to[short, -o] (0.8,2) node[above]{$v_+$};
+\draw (1.6,2) node[above]{$v_-$} to[short, o-] (2.4,2);
+\draw (3.4,0) to[cV, l_=$A(v_+-v_-)$, invert] (3.4,2) -- (2.4,2);
+\draw (3.4,2) to[short, -o] (4.4,2) node[right]{$v_o$};
+\draw (0,0) -- (3.4,0);
+\draw (1.7,0) node[ground]{};
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{circuitikz}
+\caption{(a) 电压跟随器，− 端用导线接到输出。(b) op amp 换成 VCVS 后。$v_-$ 和 $v_o$ 是同一个节点，两个输入端之间断开。}\label{fig:opamp-follower-finite}
+\end{figure}
+\begin{solution}
+从图 \ref{fig:opamp-follower-finite}(b) 读出：$v_+ = v_{in}$；− 端和输出端用导线连着，所以 $v_- = v_o$。VCVS 的电压就是 $v_o$：
+\[
+v_o = A\,(v_{in} - v_o) .
+\]
+移项：$(1 + A)\, v_o = A\, v_{in}$，所以
+\[
+v_o = \frac{A}{1 + A}\, v_{in}, \qquad v_+ - v_- = v_{in} - v_o = \frac{v_o}{A} .
+\]
+代入 $v_{in} = 2$ V：
+
+\begin{tabular}{lll}
+\toprule
+$A$ & $v_o$ & $v_+ - v_-$ \\
+\midrule
+10 & 1.818 V & 0.182 V \\
+100 & 1.980 V & 0.0198 V \\
+$10^5$ & 1.99998 V & $20\ \mu$V \\
+\bottomrule
+\end{tabular}
+
+$A$ 越大，$v_o$ 越接近 $v_{in}$，两个输入端的电压差越接近 0。
+\end{solution}
+\end{example}
+
+上例的规律对任何负反馈电路都成立。VCVS 的式子可以改写成
+\[
+v_+ - v_- = \frac{v_o}{A} .
+\]
+$v_o$ 被电源限制在几伏之内，而 $A$ 是 $10^5$，所以 $v_+ - v_-$ 只有几十微伏。令 $A \to \infty$，它就是 0。再加上“输入端之间断开”，得到两条规则。
+
+\begin{idea}[理想 op amp 的两条规则（有负反馈时）]
+\begin{enumerate}
+\item $v_+ = v_-$：两个输入端电压相等。
+\item $i_+ = i_- = 0$：没有电流流进两个输入端。
+\end{enumerate}
+两个输入端之间既像短路（电压相等）又像开路（没有电流），所以叫\term{虚短} (virtual short)。+ 端接地时 $v_- = 0$，这时 − 端也叫\term{虚地} (virtual ground)。
+\end{idea}
+
+\begin{warn}
+\begin{itemize}
+\item 规则 1 \hot{只在有负反馈时成立}。它是从“$v_o$ 有限、$A \to \infty$”推出来的。没有反馈或者输出接回 + 端时，$v_o$ 会冲到电源电压，规则 1 不成立（第 \ref{sec:opamp-comparator} 节）。
+\item 规则 1 不是说两个输入端用导线连在一起。它们之间没有电流，但电压相等是 op amp 调节输出的结果。
+\end{itemize}
+\end{warn}
+
+\section[通用步骤]{理想 op amp 电路的通用步骤}\label{sec:opamp-recipe}
+
+有了两条规则，每个理想 op amp 电路都用同一套步骤解。核心是：在 − 端写 KCL，用规则 2 去掉 op amp 的输入电流，用规则 1 把 $v_-$ 换成 $v_+$。
+
+\begin{recipe}[理想 op amp 电路]
+\begin{enumerate}
+\item 检查负反馈：输出经过元件接回 − 端。
+\item 求 $v_+$：+ 端不取电流，只看 + 端那一侧的电路（接地就是 0，接源就是源电压，接分压器就分压）。
+\item 令 $v_- = v_+$。
+\item 在 − 端写 KCL：经过外部元件流出 − 端的电流之和为 0。op amp 的输入电流是 0，不出现在式子里。
+\item 解出 $v_o$。不要在输出节点写 KCL：输出端的电流由 op amp 提供，事先不知道。
+\item 有几个 op amp，就对每个 op amp 重复第 1–5 步。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[反相放大器]\label{ex:opamp-inverting}
+图 \ref{fig:opamp-inverting} 中 $R_1 = 2\kohm$，$R_2 = 10\kohm$，$v_{in} = 0.5$ V，负载 $R_L = 5\kohm$。求 $v_o$、流过 $R_1$ 的电流，以及 op amp 输出端的电流。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) ++(-2.4,0) coordinate (s) to[R, l=$R_1$, i>_=$i_1$] (m);
+\draw (s) to[V, l_=$v_{in}$] ++(0,-2.3) coordinate (g);
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l=$R_2$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) -- ++(1,0) coordinate (o) to[R, l=$R_L$] (o |- g) -- (g);
+\draw (g) ++(1.2,0) node[ground]{};
+\draw (m) node[circ]{} node[above left]{$v_-$};
+\draw (o) node[circ]{} node[above]{$v_o$};
+\end{circuitikz}
+\caption{反相放大器带负载。+ 端接地。}\label{fig:opamp-inverting}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[反相放大器分析步骤]
+\stepframe[原电路]{$R_1 = 2\kohm$，$R_2 = 10\kohm$，$v_{in} = 0.5$ V，负载 $R_L = 5\kohm$。}
+\begin{circuitikz}
+\useasboundingbox (-5.5,-2.6) rectangle (4.8,3.3);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) ++(-2.4,0) coordinate (s) to[R, l={$R_1 = 2\kohm$}] (m);
+\draw (s) to[V, l_={$0.5\,\mathrm{V}$}] ++(0,-2.3) coordinate (g);
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2 = 10\kohm$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) -- ++(1,0) coordinate (o) to[R, l={$R_L = 5\kohm$}] (o |- g) -- (g);
+\draw (g) ++(1.2,0) node[ground]{};
+\draw (m) node[circ]{} node[below left]{$v_-$};
+\draw (o) node[circ]{} node[above]{$v_o$};
+\end{circuitikz}
+\stepframe[负反馈与虚地]{$R_2$ 将输出接回 $-$ 端形成负反馈；$+$ 端接地，故 $v_- = v_+ = 0$ 且 $i_- = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-5.5,-2.6) rectangle (4.8,3.3);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) ++(-2.4,0) coordinate (s) to[R, l={$R_1 = 2\kohm$}] (m);
+\draw (s) to[V, l_={$0.5\,\mathrm{V}$}] ++(0,-2.3) coordinate (g);
+\draw[norange, thick] (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2 = 10\kohm$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) -- ++(1,0) coordinate (o) to[R, l={$R_L = 5\kohm$}] (o |- g) -- (g);
+\draw (g) ++(1.2,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] ($(m)+(-0.25,1.0)$) rectangle ($(t -| A.out)+(0.25,0.9)$);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] ($(m)+(-0.3,-0.65)$) rectangle ($(A.-)+(0.15,0.4)$);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=west] at ($(t -| A.out)+(0.35,0.55)$) {neg. feedback};
+\draw (m) node[circ, color=norange]{};
+\node[norange, font=\scriptsize, below] at ($(m)+(-0.55,-0.55)$) {$v_- = v_+ = 0$};
+\node[norange, font=\scriptsize, below] at ($(m)!0.55!(A.-)+(0,-0.08)$) {$i_- = 0$};
+\draw (o) node[circ]{} node[above]{$v_o$};
+\end{circuitikz}
+\stepframe[电流经 $R_2$ 流出]{$i_1 = (0.5 - 0)/2\kohm = 0.25$ mA 绕过开路输入端全部流经 $R_2$，得 $v_o = -2.5$ V。}
+\begin{circuitikz}
+\useasboundingbox (-5.5,-2.6) rectangle (4.8,3.3);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw[nblue, very thick] (m) ++(-2.4,0) coordinate (s) to[R, l={$2\kohm$}, i>_={$i_1$}] (m);
+\draw (s) to[V, l_={$0.5\,\mathrm{V}$}] ++(0,-2.3) coordinate (g);
+\draw[nblue, very thick] (m) -- ++(0,1.4) coordinate (t) to[R, l={$10\kohm$}, i>_={$i_1$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) -- ++(1,0) coordinate (o) to[R, l={$5\kohm$}] (o |- g) -- (g);
+\draw (g) ++(1.2,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] ($(s)+(-0.2,-0.62)$) rectangle ($(m)+(0.15,0.72)$);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] ($(m)+(-0.25,0.8)$) rectangle ($(t -| A.out)+(0.25,0.92)$);
+\end{scope}
+\node[nblue, font=\scriptsize, anchor=west] at ($(t -| A.out)+(0.35,0.55)$) {$i_1 = 0.25\,\mathrm{mA}$};
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize, below] at ($(m)+(-0.25,-0.58)$) {$v_- = 0$};
+\node[ngray, font=\scriptsize, below] at ($(m)!0.55!(A.-)+(0,-0.08)$) {$i_- = 0$};
+\draw (o) node[circ, color=nblue]{} node[above right, nblue, font=\scriptsize]{$v_o = -2.5\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+$R_2$ 将输出接回 − 端，构成负反馈。+ 端接地，因此 $v_- = v_+ = 0$（虚地）。− 端不取电流，写出 KCL（流出为正，单位 kΩ、mA、V）：
+\[
+\frac{v_- - v_{in}}{R_1} + \frac{v_- - v_o}{R_2} = 0 \quad\Longrightarrow\quad \frac{0 - 0.5}{2} + \frac{0 - v_o}{10} = 0 ,
+\]
+解得 $v_o = -10 \times 0.25 = -2.5$ V，增益 $v_o/v_{in} = -R_2/R_1 = -5$。
+
+流过 $R_1$ 的电流 $i_1 = (0.5 - 0)/2 = 0.25$ mA 从输入流向 − 端，由于输入端开路，该电流全部经 $R_2$ 流向输出端。
+
+在输出节点上，$R_2$ 送来 0.25 mA，$R_L$ 的电流为 $-2.5/5 = -0.5$ mA（从地向上流向输出），故有 $0.25 + 0.5 = 0.75$ mA 流入 op amp 输出端。该电流只能在求完 $v_o$ 后由 KCL 算出，且负载不影响 $v_o$。
+\end{solution}
+\end{example}
+
+\section[三种放大器]{反相、同相和电压跟随器}\label{sec:opamp-amplifiers}
+
+例题 \ref{ex:opamp-inverting} 用字母重做一遍，就得到\term{反相放大器} (inverting amplifier) 的公式：
+\[
+\frac{v_o}{v_{in}} = -\frac{R_2}{R_1} .
+\]
+输出和输入反号，所以叫“反相”。例如 $R_1 = 10\kohm$、$R_2 = 30\kohm$ 时增益是 $-3$，1 V 输入给 $-3$ V 输出。信号源看到的电阻是 $R_1$（它接到虚地上），这个电阻叫\term{输入电阻} (input resistance)。
+
+\subsection{同相放大器}
+
+信号接 + 端，− 端接一个分压器，这叫\term{同相放大器} (non-inverting amplifier)。
+
+\begin{example}[同相放大器]\label{ex:opamp-noninverting}
+图 \ref{fig:opamp-noninverting} 中 $R_1 = 1\kohm$（− 端到地），$R_2 = 4\kohm$（输出到 − 端），$v_{in} = 0.6$ V。求 $v_o$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-1.6,0) coordinate (s) to[V, l_=$v_{in}$] ++(0,-3.2) coordinate (g);
+\draw (A.-) -- ++(-0.4,0) coordinate (m) -- ++(0,-1) coordinate (b);
+\draw (b) to[R, l_=$R_1$] (b |- g) -- (g);
+\draw (b) to[R, l_=$R_2$] (b -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (b) node[circ]{} node[left]{$v_-$};
+\draw (g) ++(0.8,0) node[ground]{};
+\end{circuitikz}
+\caption{同相放大器。$R_2$、$R_1$ 是从输出到地的分压器，中点接 − 端。}\label{fig:opamp-noninverting}
+\end{figure}
+\begin{solution}
+$R_2$ 构成负反馈，+ 端直接接源得 $v_+ = 0.6$ V，由虚短知 $v_- = 0.6$ V。− 端只连着 $R_1$ 和 $R_2$ 且不取电流，KCL 给出：
+\[
+\frac{v_-}{R_1} + \frac{v_- - v_o}{R_2} = 0 \quad\Longrightarrow\quad \frac{0.6}{1} + \frac{0.6 - v_o}{4} = 0 ,
+\]
+解得 $v_o = 3$ V。
+
+用符号形式看：$R_1$ 与 $R_2$ 串联构成对 $v_o$ 的分压器，$v_- = \frac{R_1}{R_1 + R_2} v_o$，令其等于 $v_{in}$ 即得
+\[
+\frac{v_o}{v_{in}} = 1 + \frac{R_2}{R_1} = 1 + \frac{4}{1} = 5 \ \checkmark
+\]
+\end{solution}
+\end{example}
+
+同相放大器的增益至少是 1，输出和输入同号。信号源接在 + 端，+ 端不取电流，所以\hot{同相放大器的输入电阻是无穷大}。
+
+\subsection{电压跟随器}
+
+把同相放大器的 $R_2$ 换成导线、$R_1$ 去掉，增益就是 $1 + 0 = 1$，$v_o = v_{in}$。这叫\term{电压跟随器} (voltage follower)，也叫\term{缓冲器} (buffer)。输出等于输入，看起来什么都没做。它的用处是：输入端不取电流，输出端是理想电压源，所以它把信号源和负载\emph{隔开}。
+
+\begin{example}[为什么要缓冲器]\label{ex:opamp-buffer}
+一个传感器的 Thévenin 等效是 1 V 串 $9\kohm$，要驱动一个 $1\kohm$ 的负载。(a) 直接接上，负载电压是多少？(b) 中间插一个电压跟随器呢？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$1\,\mathrm{V}$, invert] (0,2.2) to[R, l=$9\kohm$] (2.4,2.2) to[R, l=$1\kohm$, v_=$v_L$] (2.4,0) -- (0,0);
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-0.5,0) to[R, l_=$9\kohm$] ++(-2,0) coordinate (s) to[V, l_=$1\,\mathrm{V}$] ++(0,-2.4) coordinate (g);
+\draw (A.-) -- ++(-0.3,0) |- ++(0,-0.9) -| (A.out);
+\draw (A.out) -- ++(1,0) coordinate (o) to[R, l=$1\kohm$, v_=$v_L$] (o |- g) -- (g);
+\draw (g) ++(1.2,0) node[ground]{};
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{circuitikz}
+\caption{(a) 传感器直接驱动负载。(b) 中间插一个电压跟随器。}\label{fig:opamp-buffer}
+\end{figure}
+\begin{solution}
+(a) 分压：$v_L = 1 \times \frac{1}{9 + 1} = 0.1$ V，传感器的 1 V 只剩 10\%。
+
+(b) 输出直接接回 − 端构成负反馈。+ 端不取电流，$9\kohm$ 上无压降，故 $v_+ = 1$ V；由虚短知 $v_- = 1$ V，且 − 端就是输出节点，所以 $v_o = v_L = 1$ V。负载电流 1 mA 由 op amp 提供，不经过传感器。
+\end{solution}
+\end{example}
+
+\section[加法、减法、电流转电压]{加法器、差分放大器和电流转电压}\label{sec:opamp-sum-diff}
+
+\subsection{加法器}
+
+反相放大器的 − 端是虚地，几路输入各经过一个电阻接到 − 端，各路电流互不影响，在 − 端汇合后全部流过反馈电阻。这叫\term{加法器} (summing amplifier)。
+
+\begin{example}[两路加法器]\label{ex:opamp-summing}
+图 \ref{fig:opamp-summing} 中 $v_1 = 0.5$ V 经过 $10\kohm$、$v_2 = 0.25$ V 经过 $5\kohm$ 接到 − 端，反馈电阻 $R_f = 20\kohm$。求 $v_o$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) -- ++(0,0.6) coordinate (m1) to[R, l_=$10\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$v_1$};
+\draw (m) -- ++(0,-0.6) coordinate (m2) to[R, l=$5\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$v_2$};
+\draw (m1) -- ++(0,0.9) coordinate (t) to[R, l=$R_f$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.9) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (m1) node[circ]{};
+\end{circuitikz}
+\caption{两路输入的加法器。输入电压都是对地的电压。}\label{fig:opamp-summing}
+\end{figure}
+\begin{solution}
+$R_f$ 构成负反馈，+ 端接地使 $v_- = 0$。在 − 端写 KCL（单位 kΩ、mA、V）：
+\[
+\frac{0 - 0.5}{10} + \frac{0 - 0.25}{5} + \frac{0 - v_o}{20} = 0 ,
+\]
+解得 $v_o = -20\left(\frac{0.5}{10} + \frac{0.25}{5}\right) = -(2 \times 0.5 + 4 \times 0.25) = -2$ V。
+
+一般式：$v_o = -\left(\frac{R_f}{R_a} v_1 + \frac{R_f}{R_b} v_2\right)$，每路的权重是 $R_f$ 除以该路电阻。
+\end{solution}
+\end{example}
+
+\subsection{差分放大器}
+
+一路接 − 端，一路经过分压器接 + 端，输出正比于两路之差。这叫\term{差分放大器} (difference amplifier)。理想 op amp 电路是线性的，所以可以用第 3 章的叠加：一次只留一个输入。
+
+\begin{example}[差分放大器，用叠加]\label{ex:opamp-difference}
+图 \ref{fig:opamp-difference} 中 $v_1 = 1$ V，$v_2 = 1.25$ V。求 $v_o$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$10\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$v_1$};
+\draw (A.+) -- ++(-0.9,0) coordinate (p) to[R, l=$10\kohm$] ++(-2.1,0) to[short, -o] ++(-0.3,0) node[left]{$v_2$};
+\draw (p) to[R, l=$40\kohm$] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$40\kohm$] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (p) node[circ]{};
+\end{circuitikz}
+\caption{差分放大器。四个电阻满足 $40/10 = 40/10$。}\label{fig:opamp-difference}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[差分放大器叠加分解]
+\stepframe[原电路]{$v_1 = 1$ V 与 $v_2 = 1.25$ V 同时作用，反馈电阻 $40\kohm$ 构成负反馈。}
+\begin{circuitikz}
+\useasboundingbox (-6.3,-3.2) rectangle (4.8,3.0);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$10\kohm$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) coordinate (in1) node[left]{$v_1 = 1\,\mathrm{V}$};
+\draw (A.+) -- ++(-0.9,0) coordinate (p) to[R, l={$10\kohm$}] ++(-2.1,0) to[short, -o] ++(-0.3,0) coordinate (in2) node[left]{$v_2 = 1.25\,\mathrm{V}$};
+\draw (p) to[R, l={$40\kohm$}] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l={$40\kohm$}] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (p) node[circ]{};
+\end{circuitikz}
+\stepframe[置 $v_2 = 0$（反相通路）]{$v_2$ 接地使 $v_+ = 0$，电路退化为反相放大器，$v_o' = -\frac{40}{10}v_1 = -4$ V。}
+\begin{circuitikz}
+\useasboundingbox (-6.3,-3.2) rectangle (4.8,3.0);
+\draw (0,0) node[op amp] (A) {};
+\draw[nblue, very thick] (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$10\kohm$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) coordinate (in1) node[left]{$v_1 = 1\,\mathrm{V}$};
+\draw[ngray] (A.+) -- ++(-0.9,0) coordinate (p) to[R, l={$10\kohm$}] ++(-2.1,0) -- ++(-0.3,0) coordinate (in2);
+\draw[ngray] (p) to[R, l={$40\kohm$}] ++(0,-2) node[ground]{};
+\draw[norange, very thick] (in2) -- ++(0,-0.8) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, fill=norange!8] ($(in2)+(0,-0.45)$) circle[radius=0.85];
+\end{scope}
+\node[norange, font=\scriptsize, left=0.9cm] at ($(in2)+(0,-0.45)$) {$v_2 = 0$};
+\draw[nblue, very thick] (m) -- ++(0,1.3) coordinate (t) to[R, l={$40\kohm$}] (t -| A.out) -- (A.out);
+\draw[nblue, very thick] (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o' = -4\,\mathrm{V}$};
+\draw (m) node[circ, color=nblue]{} node[below left, nblue, font=\scriptsize]{$v_- = 0$};
+\draw (p) node[circ, color=ngray]{} node[below right, ngray, font=\scriptsize]{$v_+ = 0$};
+\end{circuitikz}
+\stepframe[置 $v_1 = 0$（同相通路）]{$v_1$ 接地，$+$ 端分压得 $v_+ = 1$ V，同相增益 $1 + \frac{40}{10} = 5$ 给出 $v_o'' = 5$ V。}
+\begin{circuitikz}
+\useasboundingbox (-6.3,-3.2) rectangle (4.8,3.0);
+\draw (0,0) node[op amp] (A) {};
+\draw[nblue, very thick] (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$10\kohm$}] ++(-2.4,0) -- ++(-0.3,0) coordinate (in1);
+\draw[norange, very thick] (in1) -- ++(0,0.7) -- ++(-0.7,0) -- ++(0,-0.25) node[ground, scale=0.8]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, fill=norange!8] ($(in1)+(-0.38,0.42)$) circle[radius=0.72];
+\end{scope}
+\node[norange, font=\scriptsize, above] at ($(in1)+(-0.38,1.2)$) {$v_1 = 0$};
+\draw[nblue, very thick] (A.+) -- ++(-0.9,0) coordinate (p) to[R, l={$10\kohm$}] ++(-2.1,0) to[short, -o] ++(-0.3,0) coordinate (in2) node[left]{$v_2 = 1.25\,\mathrm{V}$};
+\draw[nblue, very thick] (p) to[R, l={$40\kohm$}] ++(0,-2) node[ground]{};
+\draw[nblue, very thick] (m) -- ++(0,1.3) coordinate (t) to[R, l={$40\kohm$}] (t -| A.out) -- (A.out);
+\draw[nblue, very thick] (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o'' = 5\,\mathrm{V}$};
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize, below] at ($(m)+(-0.22,-0.08)$) {$v_- = 1\,\mathrm{V}$};
+\draw (p) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize, below right, xshift=-2pt] at (p) {$v_+ = 1\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[叠加复原]{两路结果相加：$v_o = v_o' + v_o'' = -4 + 5 = 1$ V。}
+\begin{circuitikz}
+\useasboundingbox (-6.3,-3.2) rectangle (4.8,3.0);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$10\kohm$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) coordinate (in1) node[left]{$v_1 = 1\,\mathrm{V}$};
+\draw (A.+) -- ++(-0.9,0) coordinate (p) to[R, l={$10\kohm$}] ++(-2.1,0) to[short, -o] ++(-0.3,0) coordinate (in2) node[left]{$v_2 = 1.25\,\mathrm{V}$};
+\draw (p) to[R, l={$40\kohm$}] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l={$40\kohm$}] (t -| A.out) -- (A.out);
+\draw[ngreen, very thick] (A.out) to[short, -o] ++(0.8,0) coordinate (o) node[right]{$v_o = 1\,\mathrm{V}$};
+\begin{scope}[on background layer]
+  \draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] ($(o)+(-0.2,-0.55)$) rectangle ($(o)+(2.45,0.55)$);
+\end{scope}
+\node[ngreen, font=\scriptsize, below right] at ($(o)+(0.05,-0.6)$) {$v_o' + v_o'' = -4 + 5$};
+\draw (m) node[circ]{} (p) node[circ]{};
+\end{circuitikz}
+\end{circuitsteps}
+
+$40\kohm$ 从输出接回 − 端，两次叠加均满足负反馈。
+
+\textbf{只留 $v_1$}（$v_2 = 0$）：+ 端经 $10\kohm$、$40\kohm$ 接地且无电流，故 $v_+ = 0$。电路退化为反相放大器（例题 \ref{ex:opamp-inverting}），得 $v_o' = -\frac{40}{10} v_1 = -4$ V。
+
+\textbf{只留 $v_2$}（$v_1 = 0$）：+ 端分压得 $v_+ = \frac{40}{10 + 40} v_2 = 0.8 \times 1.25 = 1$ V，由虚短知 $v_- = 1$ V。− 端经 $10\kohm$ 接地，KCL 给出 $\frac{1 - 0}{10} + \frac{1 - v_o''}{40} = 0$，解得 $v_o'' = 5$ V（同相增益 $1 + \frac{40}{10} = 5$ 乘以 $v_+ = 1$ V）。
+
+\textbf{相加}：$v_o = -4 + 5 = 1$ V。
+
+一般式：$v_o = -4 v_1 + 5 \times 0.8\, v_2 = 4(v_2 - v_1)$。两路输入相同时输出为 0，电路只放大差模分量。
+\end{solution}
+\end{example}
+
+\begin{note}
+上面“两边比值相等”（$40/10$ 和 $40/10$）保证了 $v_1$、$v_2$ 的系数大小一样。比值不相等时，输出是 $a v_2 - b v_1$ 这样的一般组合，第 \ref{sec:opamp-design} 节用它做设计。
+\end{note}
+
+\subsection{电流转电压}
+
+有些传感器给出的是电流，比如光电二极管 (photodiode)：光越强，电流越大。把电流直接送进虚地，再让它流过反馈电阻，输出电压就正比于电流。这叫\term{跨阻放大器} (transimpedance amplifier)，也叫电流–电压转换器。
+
+\begin{example}[跨阻放大器]\label{ex:opamp-transimpedance}
+图 \ref{fig:opamp-transimpedance} 中电流源 $i_s = 50\ \mu$A 代表光电二极管，从地流进 − 端。$R_f = 100\kohm$。求 $v_o$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-1,0) coordinate (m);
+\draw (m) ++(0,-2.4) node[ground]{} to[I, l=$i_s$] (m);
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$R_f$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{};
+\end{circuitikz}
+\caption{电流源直接接到 − 端，反馈电阻把电流变成电压。}\label{fig:opamp-transimpedance}
+\end{figure}
+\begin{solution}
+$R_f$ 构成负反馈，+ 端接地得 $v_- = v_+ = 0$。在 − 端写 KCL（流出为正）：
+\[
+-i_s + \frac{0 - v_o}{R_f} = 0 \quad\Longrightarrow\quad v_o = -i_s R_f = -50\ \mu\mathrm{A} \times 100\kohm = -5\ \mathrm{V}.
+\]
+由于虚地使电流源两端电压为 0，无论传感器自身内阻多大，其电流都全部流经 $R_f$。
+\end{solution}
+\end{example}
+
+\section[级联和负载]{级联和负载}\label{sec:opamp-cascade}
+
+理想 op amp 的输出端是一个理想电压源：它的 Thévenin 电阻是 0。第 3 章说过，$\Rth = 0$ 的一端口接什么负载，端口电压都不变。所以：
+\begin{itemize}
+\item \hot{理想 op amp 的输出电压不受负载影响}。后面接负载电阻、接下一级放大器，都不改变这一级的 $v_o$。
+\item 所以几级放大器串起来（\term{级联}，cascade），总增益就是各级增益相乘。
+\item 但\emph{前面}的信号源如果不是理想源（有内阻），它会被下一级的输入电阻“拉低”。同相放大器的输入电阻无穷大，不拉低；反相放大器的输入电阻是 $R_1$，会拉低。
+\end{itemize}
+
+
+\begin{example}[两级级联：顺序有关系]\label{ex:opamp-cascade}
+传感器的 Thévenin 等效是 $v_s = 0.5$ V 串 $R_s = 5\kohm$。后面接两级：同相放大器（$10\kohm$ 到地，$20\kohm$ 反馈，增益 3）和反相放大器（输入 $10\kohm$，反馈 $40\kohm$，增益 $-4$），最后接负载 $R_L = 2\kohm$（图 \ref{fig:opamp-cascade}）。(a) 求两级的输出。(b) 两级换个顺序，反相的在前，输出变成多少？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-0.4,0) to[R, l_=$5\kohm$] ++(-1.9,0) coordinate (s) to[V, l_=$v_s$] ++(0,-3.2) coordinate (g);
+\draw (A.-) -- ++(-0.3,0) coordinate (m) -- ++(0,-1) coordinate (b);
+\draw (b) to[R, l_=$10\kohm$] (b |- g);
+\draw (b) to[R, l_=$20\kohm$] (b -| A.out) -- (A.out);
+\draw (A.out) -- ++(0.3,0) coordinate (o1) to[R, l=$10\kohm$] ++(2.2,0) coordinate (m2);
+\draw (m2) -- ++(0.4,0) node[op amp, anchor=-] (B) {};
+\draw (m2) -- ++(0,1.3) coordinate (t) to[R, l=$40\kohm$] (t -| B.out) -- (B.out);
+\draw (B.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (B.out) -- ++(0.6,0) coordinate (o2) to[R, l=$R_L$] (o2 |- g) -- (g);
+\draw (o1) node[circ]{} node[above]{$v_1$};
+\draw (o2) node[circ]{} node[above]{$v_o$};
+\draw (m2) node[circ]{};
+\draw (g) ++(1.5,0) node[ground]{};
+\end{circuitikz}
+\caption{同相级在前、反相级在后。$v_1$ 是第一级的输出。}\label{fig:opamp-cascade}
+\end{figure}
+\begin{solution}
+(a) 逐级求解。第一级：+ 端不取电流，$5\kohm$ 上无压降，得 $v_- = v_+ = 0.5$ V；− 端 KCL $\frac{0.5}{10} + \frac{0.5 - v_1}{20} = 0$，解得 $v_1 = 1.5$ V（同相增益 $1 + 20/10 = 3$）。
+
+第二级：+ 端接地得 $v_- = 0$；− 端 KCL $\frac{0 - 1.5}{10} + \frac{0 - v_o}{40} = 0$，解得 $v_o = -6$ V。第二级的 $10\kohm$ 会从 $v_1$ 取电流，但 $v_1$ 是理想 op amp 的电压源输出，不会被拉低；负载 $R_L$ 同样不影响 $v_o$。总增益 $3 \times (-4) = -12$。
+
+(b) 反相级在前时，$v_- = 0$，从 $v_s$ 到虚地的总电阻为 $R_s + 10\kohm = 15\kohm$。− 端 KCL 给出 $\frac{0 - 0.5}{15} + \frac{0 - v_1}{40} = 0$，得 $v_1 = -\frac{40}{15} \times 0.5 = -1.33$ V（增益仅 $-\frac83$）。后接增益 3 的同相级，总输出 $-4$ V。
+
+同样两级、顺序一换，输出从 $-6$ V 降为 $-4$ V。差别全在信号源一端：同相级输入电阻无穷大，不从传感器取电流；反相级会取电流，使 $R_s$ 产生压降。
+\end{solution}
+\end{example}
+
+\begin{warn}
+“op amp 的输出不在乎负载”只对理想 op amp（输出电阻为 0）成立。真实 op amp 有输出电阻，第 \ref{sec:opamp-nonideal} 节说明负反馈把它缩小到几乎为 0。
+\end{warn}
+
+\section[有限增益]{有限增益和回路增益}\label{sec:opamp-finite-gain}
+
+真实 op amp 的 $A$ 很大但有限。这时不能令 $v_+ = v_-$，要回到受控源模型。方法和第 \ref{sec:opamp-feedback} 节的跟随器一样。
+
+\begin{recipe}[有限增益 op amp]
+\begin{enumerate}
+\item 把 op amp 换成 VCVS：两个输入端之间断开，输出端到地是电压 $A(v_+ - v_-)$ 的受控源。
+\item 用 KCL 或分压，把 $v_+$、$v_-$ 写成输入电压和 $v_o$ 的组合。
+\item 代入 $v_o = A(v_+ - v_-)$，解出 $v_o$。
+\item 检查：令 $A \to \infty$，应该回到理想 op amp 的答案。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[有限增益的同相放大器]\label{ex:opamp-finite-noninv}
+同相放大器 $R_1 = 1\kohm$（到地）、$R_2 = 9\kohm$（反馈），$v_{in} = 0.5$ V。求一般的增益 $G = v_o/v_{in}$，再代入 $A = 100$、$1000$、$10^5$，并求 $A = 100$ 时两个输入端的电压差。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,2.5) to[short, -o] (0.9,2.5) node[above]{$v_+$};
+\draw (1.8,2.5) node[above]{$v_-$} to[short, o-] (2.5,2.5) -- (2.5,1.6) coordinate (b);
+\draw (b) to[R, l_=$R_1$] (2.5,0);
+\draw (b) to[R, l_=$R_2$] (4.8,1.6) -- (4.8,2.5);
+\draw (5.8,0) to[cV, l_=$A(v_+-v_-)$, invert] (5.8,2.5) -- (4.8,2.5);
+\draw (5.8,2.5) to[short, -o] (6.8,2.5) node[right]{$v_o$};
+\draw (0,0) -- (5.8,0);
+\draw (2.9,0) node[ground]{};
+\draw (b) node[circ]{};
+\end{circuitikz}
+\caption{同相放大器的 op amp 换成 VCVS。− 端只连着 $R_1$ 和 $R_2$。}\label{fig:opamp-finite-noninv}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[将 op amp 原地替换为受控源 VCVS]
+\stepframe[原电路]{有限增益 $A$ 的同相放大器（$R_1 = 1\kohm$，$R_2 = 9\kohm$），不能假设 $v_+ = v_-$。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.9) rectangle (8.7,4.6);
+\draw (4.2,2.2) node[op amp] (A) {};
+\draw (A.center) node{$A$};
+\draw (0,0) to[R, l={$R_1 = 1\kohm$}] (0,0 |- A.-) -- (2.4,0 |- A.-) coordinate (b) -- (A.-);
+\draw (1.5,0) to[V, l={$v_{in}$}, invert] (1.5,0 |- A.+) -- (A.+);
+\draw (b) -- (2.4,3.8) to[R, l={$R_2 = 9\kohm$}] (6.2,3.8) -- (6.2,2.2);
+\draw (A.out) -- (6.2,2.2) node[circ]{} to[short, -o] (7.8,2.2) node[right]{$v_o$};
+\draw (0,0) -- (5.0,0);
+\draw (2.5,0) node[ground]{};
+\draw (b) node[circ]{} node[above left]{$v_-$};
+\end{circuitikz}
+\stepframe[框出 op amp 准备替换]{将三角形替换为受控源模型：输入端开路，输出端对地接 $A(v_+ - v_-)$。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.9) rectangle (8.7,4.6);
+\draw (4.2,2.2) node[op amp] (A) {};
+\draw (A.center) node{$A$};
+\draw (0,0) to[R, l={$R_1 = 1\kohm$}] (0,0 |- A.-) -- (2.4,0 |- A.-) coordinate (b) -- (A.-);
+\draw (1.5,0) to[V, l={$v_{in}$}, invert] (1.5,0 |- A.+) -- (A.+);
+\draw (b) -- (2.4,3.8) to[R, l={$R_2 = 9\kohm$}] (6.2,3.8) -- (6.2,2.2);
+\draw (A.out) -- (6.2,2.2) node[circ]{} to[short, -o] (7.8,2.2) node[right]{$v_o$};
+\draw (0,0) -- (5.0,0);
+\draw (2.5,0) node[ground]{};
+\draw (b) node[circ]{} node[above left]{$v_-$};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.85,1.15) rectangle (5.6,3.25);
+\end{scope}
+\node[norange, font=\scriptsize] at (4.22,0.85) {Replace with VCVS};
+\end{circuitikz}
+\stepframe[原地替换为开路输入与接地 VCVS]{$v_+ = v_{in}$；受控源驱动 $R_2, R_1$ 分压器，给出 $v_- = \beta v_o$，联立 $v_o = A(v_+ - v_-)$ 求解。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.9) rectangle (8.7,4.6);
+\begin{scope}[opacity=0]
+  \node[op amp] (A) at (4.2,2.2) {};
+\end{scope}
+\draw (0,0) to[R, l={$R_1 = 1\kohm$}] (0,0 |- A.-) -- (2.4,0 |- A.-) coordinate (b);
+\draw (1.5,0) to[V, l={$v_{in}$}, invert] (1.5,0 |- A.+);
+\draw (b) -- (2.4,3.8) to[R, l={$R_2 = 9\kohm$}] (6.2,3.8) -- (6.2,2.2);
+\draw (6.2,2.2) node[circ]{} to[short, -o] (7.8,2.2) node[right]{$v_o$};
+\draw (0,0) -- (5.0,0);
+\draw (2.5,0) node[ground]{};
+\draw (b) node[circ]{} node[above left]{$v_-$};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.85,-0.15) rectangle (7.45,3.15);
+\end{scope}
+\draw[nblue, very thick] (b) to[short, -o] (3.35,0 |- A.-) node[right, font=\scriptsize]{$v_-$};
+\draw[nblue, very thick] (1.5,0 |- A.+) to[short, -o] (3.35,0 |- A.+) node[right, font=\scriptsize]{$v_+$};
+\node[nblue, font=\scriptsize] at (3.65,2.2) {open};
+\draw[nblue, very thick] (5.0,0) to[cV, l_={$A(v_+ - v_-)$}, invert] (5.0,2.2) -- (6.2,2.2);
+\end{circuitikz}
+\end{circuitsteps}
+
+将 op amp 换为受控源模型（图 \ref{fig:opamp-finite-noninv}）。输入端开路，$v_+ = v_{in}$；− 端只连着 $R_1$、$R_2$，构成对 $v_o$ 的分压器：
+\[
+v_- = \beta\, v_o, \qquad \beta = \frac{R_1}{R_1 + R_2} = \frac{1}{1 + 9} = 0.1 .
+\]
+$\beta$ 称为\term{反馈系数} (feedback factor)。代入 $v_o = A(v_{in} - \beta v_o)$，整理得 $(1 + A\beta)\, v_o = A\, v_{in}$，即
+\[
+G = \frac{v_o}{v_{in}} = \frac{A}{1 + A\beta} .
+\]
+检查极限：当 $A \to \infty$ 时，$G = \frac{1}{1/A + \beta} \to \frac{1}{\beta} = 1 + \frac{R_2}{R_1} = 10$，回到理想同相放大器结果 ✓。
+
+代入 $\beta = 0.1$：
+
+\begin{tabular}{llll}
+\toprule
+$A$ & $A\beta$ & $G$ & 比理想值 10 低 \\
+\midrule
+100 & 10 & $100/11 = 9.091$ & 9.1\% \\
+1000 & 100 & $1000/101 = 9.901$ & 0.99\% \\
+$10^5$ & $10^4$ & 9.9990 & 0.01\% \\
+\bottomrule
+\end{tabular}
+
+当 $A = 100$、$v_{in} = 0.5$ V 时，$v_o = 0.5 \times 9.091 = 4.545$ V，$v_- = 0.1 \times 4.545 = 0.4545$ V，$v_+ - v_- = 0.0455$ V，正好等于 $v_o/A$。
+\end{solution}
+\end{example}
+
+\begin{idea}[回路增益]
+分母里的 $A\beta$ 叫\term{回路增益} (loop gain)：信号从 − 端进 op amp（乘 $A$），再经过反馈网络回到 − 端（乘 $\beta$），绕一圈放大 $A\beta$ 倍。
+\[
+G = \frac{A}{1 + A\beta} \approx \frac{1}{\beta} \qquad (A\beta \gg 1) .
+\]
+回路增益大时，增益几乎只由电阻比决定，和 $A$ 无关。例如 $A$ 从 100 变到 1000（变了 10 倍），$G$ 只从 9.09 变到 9.90。对 $A$ 求导可以得到 $\frac{\dd G / G}{\dd A / A} = \frac{1}{1 + A\beta}$：$A$ 的相对变化缩小 $1 + A\beta$ 倍才传到 $G$。用掉大部分的 $A$，换来一个准确、稳定的增益，这就是负反馈的意义。
+\end{idea}
+
+\begin{note}
+Davis 把开环增益写成 $\mu$，反馈系数写成 $F$，并把回路增益定义成带符号的 $LG = -\mu F$（负反馈时为负）。本书用 $A$、$\beta$，回路增益 $A\beta$ 取正值，所以闭环增益写成 $\frac{A}{1 + A\beta}$。两种写法是同一个式子。
+\end{note}
+
+\begin{warn}
+$\frac{A}{1 + A\beta}$ 仅适用于同相放大器。单 op amp 负反馈电路的分母都是 $1 + A\beta$，但分子取决于输入接法（反相放大器见练习 \ref{prob:opamp-pset3-p1}），应直接按受控源模型推导。
+\end{warn}
+
+\section[输入电阻和输出电阻]{非理想 op amp：输入电阻和输出电阻}\label{sec:opamp-nonideal}
+
+更完整的 op amp 模型（图 \ref{fig:opamp-full-model}）还有两个电阻：两个输入端之间的\term{输入电阻} $R_{in}$（几 MΩ），和串在 VCVS 后面的\term{输出电阻} $R_{out}$（几十到几百 Ω）。理想 op amp 是 $R_{in} \to \infty$、$R_{out} \to 0$、$A \to \infty$ 的极限。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.4) node[left]{$v_+$} to[short, o-] (1,2.4) to[R, l_=$R_{in}$, v^=$v_d$] (1,0.4) to[short, -o] (0,0.4) node[left]{$v_-$};
+\draw (3,-0.6) node[ground]{} to[cV, l=$A\,v_d$, invert] (3,1.4) to[R, l=$R_{out}$] (5.2,1.4) to[short, -o] (6,1.4) node[right]{$v_o$};
+\end{circuitikz}
+\caption{非理想 op amp 模型。$v_d = v_+ - v_-$ 是 $R_{in}$ 两端的电压。}\label{fig:opamp-full-model}
+\end{figure}
+
+分析时可先把受控源视为独立电压源 $v_A$，用分压和叠加写出输入端的 $v_d$ 与输出端的 $v_o$，最后再代回 $v_A = A v_d$ 联立求解。
+
+\begin{recipe}[非理想 op amp]
+\begin{enumerate}
+\item 把 op amp 换成图 \ref{fig:opamp-full-model} 的模型。
+\item 先假设受控源和输入端“断开”：把它当成一个值为 $v_A$ 的普通电压源。
+\item 在输入一侧，用分压或叠加写出 $v_d$（它是输入电压和 $v_o$ 的组合）。
+\item 在输出一侧，用分压写出 $v_o$（它是 $v_A$ 经过 $R_{out}$ 和负载、反馈网络分压的结果）。
+\item 接回去：代入 $v_A = A v_d$，解方程。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[输入电阻：反相放大器]\label{ex:opamp-rin}
+反相放大器 $R_1 = 1\kohm$，$R_2 = 10\kohm$，op amp 的 $A = 1000$，$R_{in} = 10\kohm$，$R_{out} = 0$，$v_{in} = 0.5$ V。求 $v_o$，并和 $R_{in} = \infty$ 的结果比较。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,2.5) to[R, l=$R_1$] (2.5,2.5);
+\draw (2.5,2.5) to[R, l_=$R_{in}$] (2.5,0);
+\draw (2.5,2.5) to[R, l=$R_2$] (5,2.5);
+\draw (5,0) to[cV, l_=$-A\,v_-$, invert] (5,2.5);
+\draw (5,2.5) to[short, -o] (6,2.5) node[right]{$v_o$};
+\draw (0,0) -- (5,0);
+\draw (2.5,0) node[ground]{};
+\draw (2.5,2.5) node[circ]{} node[above]{$v_-$};
+\end{circuitikz}
+\caption{+ 端接地，所以 $R_{in}$ 接在 − 端和地之间，$v_d = 0 - v_-$，受控源是 $-A v_-$。}\label{fig:opamp-rin}
+\end{figure}
+\begin{solution}
+等效电路见图 \ref{fig:opamp-rin}。由于 $R_{out} = 0$，受控源直接给出输出电压 $v_o = v_A$。节点 $v_-$ 上连接 $R_1$（接 $v_{in}$）、$R_2$（接 $v_o$）和 $R_{in}$（接地），由叠加或节点方程（单位 kΩ）得
+\[
+v_- = \frac{v_{in}/R_1 + v_o/R_2}{1/R_1 + 1/R_2 + 1/R_{in}} = \frac{0.5 + 0.1\, v_o}{1 + 0.1 + 0.1} = \frac{0.5 + 0.1\, v_o}{1.2} .
+\]
+代回受控源关系 $v_o = -1000\, v_- = -\frac{1000(0.5 + 0.1 v_o)}{1.2}$，整理得 $1.2\, v_o = -500 - 100\, v_o$，
+\[
+v_o = -\frac{500}{101.2} = -4.941\ \mathrm{V}, \qquad v_- = -\frac{v_o}{1000} = 4.94\ \mathrm{mV}.
+\]
+比较：$R_{in} = \infty$ 时上式分母是 1.1，得 $v_o = -500/101.1 = -4.946$ V；理想值是 $-5$ V。$R_{in}$ 仅使输出变化 0.1\%：负反馈把 $v_d$ 压到几毫伏，$R_{in}$ 上的电流只有 $4.94\ \mathrm{mV}/10\kohm = 0.49\ \mu$A，远小于 $R_1$ 上的 0.495 mA。
+\end{solution}
+\end{example}
+
+\begin{example}[输出电阻：跟随器带重负载]\label{ex:opamp-rout}
+电压跟随器，op amp 的 $A = 100$，$R_{out} = 100\ohm$，$R_{in} = \infty$，负载 $R_L = 50\ohm$，$v_{in} = 1$ V。求 $v_o$，再求从输出端看进去的 Thévenin 等效。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,2.5) to[short, -o] (0.9,2.5) node[above]{$v_+$};
+\draw (1.7,2.5) node[above]{$v_-$} to[short, o-] (2.2,2.5) -- (2.2,3.5) -- (6.2,3.5) -- (6.2,2.5);
+\draw (3.2,0) to[cV, l_=$A(v_+-v_-)$, invert] (3.2,2.5) to[R, l=$R_{out}$] (6.2,2.5);
+\draw (6.2,2.5) to[R, l=$R_L$] (6.2,0);
+\draw (0,0) -- (6.2,0);
+\draw (1.6,0) node[ground]{};
+\draw (6.2,2.5) node[circ]{} node[right]{$v_o$};
+\end{circuitikz}
+\caption{跟随器的模型：受控源经过 $R_{out}$ 接到输出节点，输出节点用导线接回 − 端。}\label{fig:opamp-rout}
+\end{figure}
+\begin{solution}
+输入一侧：$v_+ = v_{in} = 1$ V，$v_- = v_o$，故 $v_d = 1 - v_o$。输出一侧：− 端不取电流，受控源 $v_A$ 经 $R_{out}$ 与 $R_L$ 分压：
+\[
+v_o = v_A \frac{R_L}{R_{out} + R_L} = \frac{50}{150}\, v_A = \frac{v_A}{3} .
+\]
+代回 $v_A = 100(1 - v_o)$，得 $v_o = \frac{100(1 - v_o)}{3}$，解出 $103\, v_o = 100$，$v_o = 0.971$ V。
+
+\textbf{Thévenin 等效。}开路（去掉 $R_L$）：$R_{out}$ 上无电流，$v_o = v_A = 100(1 - v_o)$，$v_{oc} = \frac{100}{101} = 0.990$ V。求 $\Rth$：令 $v_{in} = 0$，在输出端注入测试电流 $i$，则 $v_A = -100\, v_o$，$v_o = v_A + R_{out}\, i = -100\, v_o + 100\, i$，得 $v_o = \frac{100}{101} i$，$\Rth = 0.990\ohm$。
+
+从负载看进去，跟随器等效为 0.990 V 串 $0.990\ohm$。核对：$0.990 \times \frac{50}{50 + 0.990} = 0.971$ V ✓。
+\end{solution}
+\end{example}
+
+\begin{idea}[负反馈缩小输出电阻]
+上例中 op amp 自己的 $R_{out} = 100\ohm$，接成跟随器后从输出端看进去只有 $\frac{R_{out}}{1 + A} = 0.99\ohm$。负反馈把输出电阻缩小了 $1 + A$ 倍（一般电路是 $1 + A\beta$ 倍）。$A = 10^5$ 时它就是毫欧级，这就是为什么可以说“op amp 的输出不在乎负载”。同样，同相放大器的输入电流只是 $v_d/R_{in}$，而 $v_d$ 被压得很小，所以输入电阻被放大了。
+\end{idea}
+
+\section[饱和]{输出饱和}\label{sec:opamp-saturation}
+
+op amp 的输出不可能超过它的电源电压。输出被卡在上限或下限，叫\term{饱和} (saturation)。上下限记作 $\pm V_{sat}$，大约等于电源电压（例如电源 $\pm 12$ V 时约 $\pm 12$ V，本书例题里就取电源电压）。饱和时 op amp 已经不能再调节输出，所以\hot{虚短 $v_+ = v_-$ 不再成立}。
+
+\begin{recipe}[检查饱和]
+\begin{enumerate}
+\item 先当理想 op amp 解出 $v_o$。
+\item 如果 $|v_o| \le V_{sat}$，答案就是它。
+\item 如果超出，输出停在同号的那个限上：$v_o = +V_{sat}$ 或 $-V_{sat}$。
+\item 饱和时 $v_-$ 要用 $v_o = \pm V_{sat}$ 重新算（例如用分压），它不再等于 $v_+$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[正弦输入被削顶]\label{ex:opamp-clipping}
+反相放大器 $R_1 = 10\kohm$，$R_2 = 40\kohm$（增益 $-4$），电源 $\pm 10$ V。输入 $v_{in}(t) = 3\sin(\omega t)$ V。(a) 画出 $v_o(t)$。(b) 一个周期里有多大比例的时间在饱和？(c) $v_{in}$ 在峰值 3 V 时，$v_-$ 是多少？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$10\kohm$] ++(-2.2,0) to[short, -o] ++(-0.3,0) node[left]{$v_{in}$};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$40\kohm$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{};
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=5.5cm, xmin=0, xmax=13.8, ymin=-14, ymax=14, xlabel={$\omega t$}, ylabel={$v$ (V)}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-10,-3,3,10}, clip=false]
+\addplot[ngray, dashed, domain=0:12.566, samples=200] {-12*sin(deg(x))};
+\addplot[nblue, very thick, domain=0:12.566, samples=400] {max(-10,min(10,-12*sin(deg(x))))};
+\addplot[nred, thick, domain=0:12.566, samples=200] {3*sin(deg(x))};
+\node[nred, anchor=north, font=\small] at (axis cs:4.71,-3.3) {$v_{in}$};
+\node[nblue, anchor=west, font=\small] at (axis cs:12.7,-9) {$v_o$};
+\end{axis}
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{tikzpicture}
+\caption{(a) 增益 $-4$ 的反相放大器。(b) 输入 $v_{in}$（红），理想输出 $-12\sin\omega t$（灰色虚线），实际输出被削在 $\pm 10$ V（蓝）。}\label{fig:opamp-clipping}
+\end{figure}
+\begin{solution}
+(a) 理想输出为 $v_o = -4 \times 3\sin\omega t = -12\sin\omega t$ V。由于峰值 12 V 超过电源上限 10 V，当 $|12\sin\omega t| > 10$ 时输出停在 $\pm 10$ V，波形顶底被削平（图 \ref{fig:opamp-clipping}）。不饱和条件为 $|v_{in}| \le 10/4 = 2.5$ V。
+
+(b) 饱和条件为 $|\sin\omega t| > 10/12$。在 $[0,\pi]$ 内，$\sin\omega t > 5/6$ 的区间从 $\omega t = \arcsin(5/6) = 0.985$ 到 $\pi - 0.985$，宽 $\pi - 2 \times 0.985 = 1.171$ rad，负半周相同。饱和时间占比 $\frac{2 \times 1.171}{2\pi} = 0.373$，约 37\%。
+
+(c) $v_{in} = 3$ V 时输出饱和在 $v_o = -10$ V。− 端不取电流，由叠加分压得
+\[
+v_- = \frac{3 \times 40 + (-10) \times 10}{10 + 40} = 0.4\ \mathrm{V} \ne 0 ,
+\]
+虚地不再成立。
+\end{solution}
+\end{example}
+
+\section[比较器]{比较器和正反馈}\label{sec:opamp-comparator}
+
+\subsection{比较器}
+
+不加反馈的 op amp，只要 $v_+$ 比 $v_-$ 高一点点，输出就冲到 $+V_{sat}$；低一点点就冲到 $-V_{sat}$（例题 \ref{ex:opamp-open-loop}）。把这个“缺点”直接拿来用，就是\term{比较器} (comparator)：
+\begin{equation*}
+v_o = \begin{cases} +V_{sat}, & v_+ > v_- \\ -V_{sat}, & v_+ < v_- \end{cases}
+\end{equation*}
+输出只有两个值，像一个开关，告诉你哪个输入更大。没有负反馈，所以\hot{虚短在这里不能用}。
+
+\begin{recipe}[没有负反馈的 op amp]
+\begin{enumerate}
+\item 确认没有负反馈：输出没有接回 − 端（不接反馈，或者接回 + 端）。
+\item 输出只能是 $+V_{sat}$ 或 $-V_{sat}$。虚短不能用，但输入端仍然不取电流。
+\item 用分压等写出 $v_+$ 和 $v_-$（如果其中一个和 $v_o$ 有关，先假设 $v_o$ 是哪个值）。
+\item 检查：$v_o = +V_{sat}$ 要求 $v_+ > v_-$，$v_o = -V_{sat}$ 要求 $v_+ < v_-$。和假设一致才成立。
+\item 令 $v_+ = v_-$，解出输入的值，就是输出翻转的阈值。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[阈值比较器]\label{ex:opamp-comparator}
+图 \ref{fig:opamp-comparator} 中 − 端接 $+12$ V 经过 $20\kohm$、$10\kohm$ 的分压，+ 端接 $v_{in}(t) = 6\sin\omega t$ V，$V_{sat} = 12$ V。画出 $v_o(t)$，并求一个周期中输出为高的时间比例。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) to[short, -o] ++(-3.4,0) node[left]{$v_{in}$};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) to[R, l_=$10\kohm$] ++(0,-2.6) node[ground]{};
+\draw (m) to[R, l=$20\kohm$] ++(-2.5,0) to[short, -o] ++(-0.3,0) node[left]{$+12\,\mathrm{V}$};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{};
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=5cm, xmin=0, xmax=13.8, ymin=-14, ymax=14, xlabel={$\omega t$}, ylabel={$v$ (V)}, xtick={3.1416,6.2832,9.4248,12.566}, xticklabels={$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={-12,4,6,12}, clip=false]
+\addplot[nblue, very thick, domain=0:12.566, samples=600] {(6*sin(deg(x))>4) ? 12 : -12};
+\addplot[nred, thick, domain=0:12.566, samples=200] {6*sin(deg(x))};
+\addplot[ngray, dashed, domain=0:12.566] {4};
+\node[nred, anchor=north, font=\small] at (axis cs:4.71,-6.3) {$v_{in}$};
+\node[nblue, anchor=west, font=\small] at (axis cs:12.7,-11) {$v_o$};
+\end{axis}
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{tikzpicture}
+\caption{(a) 比较器，− 端的阈值由分压器给出。(b) $v_{in}$（红）高过阈值（灰色虚线）时 $v_o$（蓝）为 $+12$ V。}\label{fig:opamp-comparator}
+\end{figure}
+\begin{solution}
+输出未接回输入，无负反馈，故 $v_o$ 只能取 $\pm 12$ V。− 端不取电流，分压得 $v_- = 12 \times \frac{10}{20 + 10} = 4$ V，且 $v_+ = v_{in}$。因此翻转阈值为 4 V：$v_{in} > 4$ V 时 $v_o = +12$ V，$v_{in} < 4$ V 时 $v_o = -12$ V。
+
+$6\sin\omega t > 4$ 即 $\sin\omega t > 2/3$，区间从 $\omega t = \arcsin(2/3) = 0.730$ 到 $\pi - 0.730$，长 $\pi - 1.459 = 1.682$ rad。每周期仅此一段为高，占比 $\frac{1.682}{2\pi} = 0.268$，约 27\%。
+\end{solution}
+\end{example}
+
+\subsection{正反馈}
+
+如果把输出接回 \emph{+} 端，叫\term{正反馈} (positive feedback)。这时 $v_o$ 偏高会让 $v_+$ 变高，$v_+ - v_-$ 变大，$v_o$ 更高。偏差越滚越大，直到输出饱和。所以\hot{正反馈电路不能用虚短}，输出总是停在 $+V_{sat}$ 或 $-V_{sat}$。理想规则在这里会给出一个数学上成立、实际上不会出现的答案。
+
+判断方法：把输入置零，看输出经过反馈回到哪个输入端。回到 − 端是负反馈，回到 + 端是正反馈。两个端都有反馈时，要比较哪边更强（Davis §5.5 用回路增益的符号判断）。正反馈的典型应用是 Schmitt 触发器（第 \ref{sec:opamp-schmitt} 节）。
+
+\section[Schmitt 触发器]{Schmitt 触发器}\label{sec:opamp-schmitt}
+\optionalsection
+
+单阈值比较器在 $v_{in}$ 含噪声时会围绕阈值反复翻转。\term{Schmitt 触发器} (Schmitt trigger) 用正反馈引入两个阈值：输入升至较高阈值才翻低，降至较低阈值才翻高。两个阈值之间的区域叫\term{回差} (hysteresis)。
+
+\begin{example}[反相 Schmitt 触发器]\label{ex:opamp-schmitt}
+图 \ref{fig:opamp-schmitt} 中 $v_{in}$ 接 − 端，+ 端接在输出和地之间的分压器上：$R_2 = 20\kohm$（输出到 + 端），$R_1 = 10\kohm$（+ 端到地）。$V_{sat} = 12$ V。求两个阈值，画出 $v_o$ 对 $v_{in}$ 的关系。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) to[short, -o] ++(-1.6,0) node[left]{$v_{in}$};
+\draw (A.+) -- ++(-0.6,0) coordinate (p) -- ++(0,-1.0) coordinate (q);
+\draw (q) to[R, l_=$R_1$] ++(0,-1.8) node[ground]{};
+\draw (A.out) -- ++(0.3,0) coordinate (o);
+\draw (q) to[R, l_=$R_2$] (q -| o) -- (o);
+\draw (A.out) to[short, -o] ++(1,0) node[right]{$v_o$};
+\draw (q) node[circ]{} (o) node[circ]{};
+\node[below=3pt] at (current bounding box.south) {(a)};
+\end{circuitikz}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=5.5cm, xmin=-9, xmax=9, ymin=-15, ymax=15, xlabel={$v_{in}$}, ylabel={$v_o$}, xtick={-4,4}, ytick={-12,12}, xticklabels={,}, yticklabels={,}, clip=false]
+\draw[nblue, very thick] (axis cs:-8,12) -- (axis cs:4,12);
+\draw[nblue, very thick] (axis cs:-4,-12) -- (axis cs:8,-12);
+\draw[nblue, very thick, -{Stealth[length=7pt]}] (axis cs:4,12) -- (axis cs:4,-11.5);
+\draw[nblue, very thick, -{Stealth[length=7pt]}] (axis cs:-4,-12) -- (axis cs:-4,11.5);
+\draw[-{Stealth[length=6pt]}, nred] (axis cs:-7,13.5) -- (axis cs:-4.5,13.5);
+\draw[-{Stealth[length=6pt]}, nred] (axis cs:7,-13.5) -- (axis cs:4.5,-13.5);
+\node[anchor=south west, font=\small] at (axis cs:0.2,12.2) {$12$};
+\node[anchor=north east, font=\small] at (axis cs:-4.2,-0.6) {$-4$};
+\node[anchor=north west, font=\small] at (axis cs:4.2,-0.6) {$4$};
+\node[anchor=north east, font=\small] at (axis cs:-0.2,-12.2) {$-12$};
+\end{axis}
+\node[below=3pt] at (current bounding box.south) {(b)};
+\path (current bounding box.west) ++(-0.8,0);
+\end{tikzpicture}
+\caption{(a) 反相 Schmitt 触发器，反馈接到 + 端。(b) $v_o$ 对 $v_{in}$。上行走上面那条线，到 $+4$ V 翻下来；下行走下面那条线，到 $-4$ V 翻上去。}\label{fig:opamp-schmitt}
+\end{figure}
+\begin{solution}
+反馈接回 + 端，属于正反馈，输出只能取 $\pm 12$ V。输入端不取电流，$v_- = v_{in}$，+ 端由输出分压决定：
+\[
+v_+ = \frac{R_1}{R_1 + R_2}\, v_o = \frac13\, v_o .
+\]
+\textbf{若 $v_o = +12$ V}，则 $v_+ = +4$ V。只要 $v_{in} < 4$ V 就有 $v_+ > v_-$，该状态自洽；$v_{in}$ 升过 $+4$ V 时输出翻至 $-12$ V。
+
+\textbf{若 $v_o = -12$ V}，则 $v_+ = -4$ V。只要 $v_{in} > -4$ V 就有 $v_+ < v_-$，该状态自洽；$v_{in}$ 降至 $-4$ V 以下时输出翻回 $+12$ V。
+
+两个阈值为 $+4$ V 和 $-4$ V，回差宽 8 V。$v_{in}$ 在 $-4$ 到 $+4$ V 之间抖动时，输出保持不变。
+\end{solution}
+\end{example}
+
+\section[设计：加减运算]{设计：做出想要的线性组合}\label{sec:opamp-design}
+
+前面都是“给电路，求输出”。设计反过来：“给要求，选电阻”。最常见的要求是一个线性组合，例如 $v_o = a\, v_1 - b\, v_2$（$a, b > 0$）。
+
+用一个 op amp 的差分放大器形式（例题 \ref{ex:opamp-difference} 的电路，但四个电阻随便取）：$v_2$ 经过 $R_1$ 接 − 端，反馈电阻 $R_2$；$v_1$ 经过分压器（$R_3$ 在上，$R_4$ 到地）接 + 端。用叠加：
+\[
+v_o = -\frac{R_2}{R_1}\, v_2 + \left(1 + \frac{R_2}{R_1}\right) \frac{R_4}{R_3 + R_4}\, v_1 .
+\]
+令 $R_2/R_1 = b$，分压比 $k = \frac{R_4}{R_3 + R_4}$，就是 $v_o = (1 + b) k\, v_1 - b\, v_2$。
+
+\begin{recipe}[设计 $v_o = a v_1 - b v_2$]
+\begin{enumerate}
+\item 带负号的输入 $v_2$ 接 − 端：取一个 $R_1$（例如 $10\kohm$），$R_2 = b R_1$。
+\item 带正号的输入 $v_1$ 经过分压器接 + 端，分压比要 $k = \frac{a}{1 + b}$。
+\item 检查 $k \le 1$，也就是 $a \le 1 + b$。不满足时，在 − 端到地再加一个电阻（把同相增益加大），或者用两个 op amp（先反相，再用加法器）。
+\item 选 $R_3$、$R_4$ 使 $\frac{R_4}{R_3 + R_4} = k$。
+\item 代一组数检查。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[设计 $v_o = 2v_1 - 5v_2$]\label{ex:opamp-design}
+用一个 op amp 设计 $v_o = 2v_1 - 5v_2$。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$R_1$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$v_2$};
+\draw (A.+) -- ++(-0.9,0) coordinate (p) to[R, l=$R_3$] ++(-2.1,0) to[short, -o] ++(-0.3,0) node[left]{$v_1$};
+\draw (p) to[R, l=$R_4$] ++(0,-2) node[ground]{};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$R_2$] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (p) node[circ]{};
+\end{circuitikz}
+\caption{要设计的电路：四个电阻待定。}\label{fig:opamp-design}
+\end{figure}
+\begin{solution}
+由 $b = 5$ 取 $R_1 = 10\kohm$、$R_2 = 50\kohm$。由 $a = 2$ 得所需分压比 $k = \frac{2}{1 + 5} = \frac13 \le 1$，单 op amp 方案可行。令 $\frac{R_4}{R_3 + R_4} = \frac13$，取 $R_4 = 10\kohm$、$R_3 = 20\kohm$。
+
+检验：取 $v_1 = 1$ V、$v_2 = 0.2$ V，目标输出为 $2 - 1 = 1$ V。电路给出 $v_- = v_+ = \frac13$ V，− 端 KCL $\frac{1/3 - 0.2}{10} + \frac{1/3 - v_o}{50} = 0$，解得 $v_o = \frac13 + 5 \times \frac{0.4}{3} = 1$ V ✓。
+\end{solution}
+\end{example}
+
+\section[DAC 和 ADC]{数模转换 DAC 和模数转换 ADC}\label{sec:opamp-dac-adc}
+
+\term{数模转换器} (DAC, digital-to-analog converter) 把一串二进制位 $b_{n-1} \cdots b_1 b_0$（每位是 0 或 1）变成一个正比于整数 $N = \sum b_k 2^k$ 的电压。\term{模数转换器} (ADC, analog-to-digital converter) 反过来，把一个电压变成一串位。例如 4 位数 1011 表示 $N = 8 + 2 + 1 = 11$。
+
+\subsection{二进制加权 DAC}
+
+DAC 就是一个加法器（第 \ref{sec:opamp-sum-diff} 节），权重是 $1, \tfrac12, \tfrac14, \ldots$。每一位控制一个开关：位为 1 时这一路接参考电压 $V_{\mathrm{ref}}$，为 0 时接地。
+
+\begin{example}[4 位二进制加权 DAC]\label{ex:opamp-dac-binary}
+图 \ref{fig:opamp-dac-binary} 中四路输入电压是 $b_k V_{\mathrm{ref}}$，$V_{\mathrm{ref}} = -8$ V；输入电阻是 $10, 20, 40, 80\kohm$（最高位 $b_3$ 用 $10\kohm$），$R_f = 5\kohm$。求 $v_o$ 和 $N$ 的关系，以及输入 1011 时的输出。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw (m) -- ++(0,1.8) coordinate (r3);
+\draw (r3) to[R, l_=$10\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$b_3V_{\mathrm{ref}}$};
+\draw (m) -- ++(0,0.6) coordinate (r2) to[R, l_=$20\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$b_2V_{\mathrm{ref}}$};
+\draw (m) -- ++(0,-0.6) coordinate (r1) to[R, l_=$40\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$b_1V_{\mathrm{ref}}$};
+\draw (m) -- ++(0,-1.8) coordinate (r0) to[R, l_=$80\kohm$] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$b_0V_{\mathrm{ref}}$};
+\draw (r3) -- ++(0,0.9) coordinate (t) to[R, l=$5\kohm$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.4) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (r2) node[circ]{} (r1) node[circ]{} (r3) node[circ]{};
+\end{circuitikz}
+\caption{4 位二进制加权 DAC。每一路输入是 $V_{\mathrm{ref}}$（位为 1）或 0（位为 0）。}\label{fig:opamp-dac-binary}
+\end{figure}
+\begin{solution}
+这是一个四路加法器（例题 \ref{ex:opamp-summing}）。$5\kohm$ 构成负反馈，+ 端接地得 $v_- = 0$，在 − 端写 KCL 得 $\sum_k \frac{0 - b_k V_{\mathrm{ref}}}{R_k} + \frac{0 - v_o}{5} = 0$，解出
+\[
+v_o = -5\left(\frac{b_3}{10} + \frac{b_2}{20} + \frac{b_1}{40} + \frac{b_0}{80}\right) V_{\mathrm{ref}} = -\frac{V_{\mathrm{ref}}}{16}\,(8b_3 + 4b_2 + 2b_1 + b_0) = 0.5\, N\ \mathrm{V}.
+\]
+参考电压取负值，输出为正。最低位（LSB）每增加 1，输出增加 0.5 V。输入 1011 时 $N = 11$，$v_o = 5.5$ V；最大输入 1111 时 $N = 15$，$v_o = 7.5$ V。
+\end{solution}
+\end{example}
+
+二进制加权的缺点是电阻跨度大：8 位要从 $R$ 一直到 $128R$，很难做得都准。
+
+\subsection{R-2R 梯形 DAC}
+
+R-2R 梯形网络只用两种阻值 $R$ 和 $2R$。第 3 章的练习（PSet 2 P2）已经证明：这种梯形网络从输出端看进去的 Thévenin 电阻永远是 $R$，开路电压是每一位按 $\tfrac12$ 递减加权的和。所以只要在输出端接一个电压跟随器，读出开路电压而不拉低它，就是一个 DAC。
+
+\begin{example}[3 位 R-2R DAC 加跟随器]\label{ex:opamp-dac-r2r}
+图 \ref{fig:opamp-dac-r2r} 中每一位经过 $2R$ 接电压 $b_k V_{\mathrm{ref}}$，$V_{\mathrm{ref}} = 8$ V，$R = 1\kohm$；最末端 $2R$ 接地。求 $v_o$，以及输入 101 时的输出。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.4) to[R, l_=$2R$] (0,0) node[ground]{};
+\draw (0,2.4) -- (1.6,2.4) coordinate (n0);
+\draw (n0) to[R, l=$R$] (4,2.4) coordinate (n1) to[R, l=$R$] (6.4,2.4) coordinate (n2);
+\draw (n0) to[R, l_=$2R$] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_0V_{\mathrm{ref}}$};
+\draw (n1) to[R, l_=$2R$] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_1V_{\mathrm{ref}}$};
+\draw (n2) to[R, l_=$2R$] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_2V_{\mathrm{ref}}$};
+\draw (n2) -- ++(1.0,0) node[op amp, noinv input up, anchor=+] (A) {};
+\draw (A.-) -- ++(-0.3,0) -- ++(0,-0.9) -| (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (n0) node[circ]{} node[above]{$n_0$} (n1) node[circ]{} node[above]{$n_1$} (n2) node[circ]{} node[above]{$n_2$};
+\end{circuitikz}
+\caption{3 位 R-2R 梯形网络（电压型），输出 $n_2$ 接电压跟随器。}\label{fig:opamp-dac-r2r}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[R-2R 梯形网络自左向右 Thévenin 化简]
+\stepframe[原始 3 位 R-2R 梯形网络]{每位经 $2R$ 接 $b_k V_{\mathrm{ref}}$，末端 $2R$ 接地，输出 $n_2$ 接电压跟随器。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-1.5) rectangle (12.8,3.9);
+\draw (0,2.4) to[R, l_={$2R$}] (0,0) node[ground]{};
+\draw (0,2.4) -- (1.6,2.4) coordinate (n0);
+\draw (n0) to[R, l={$R$}] (4,2.4) coordinate (n1) to[R, l={$R$}] (6.4,2.4) coordinate (n2);
+\draw (n0) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_0 V_{\mathrm{ref}}$};
+\draw (n1) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_1 V_{\mathrm{ref}}$};
+\draw (n2) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_2 V_{\mathrm{ref}}$};
+\draw (n2) -- ++(1.0,0) node[op amp, noinv input up, anchor=+] (A) {};
+\draw (A.-) -- ++(-0.3,0) -- ++(0,-0.9) -| (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (n0) node[circ]{} node[above]{$n_0$} (n1) node[circ]{} node[above]{$n_1$} (n2) node[circ]{} node[above]{$n_2$};
+\end{circuitikz}
+\stepframe[圈出最左端 $b_0$ 支路]{从 $n_0$ 向左看：两只 $2R$ 并联得 $\Rth = 2R \parallel 2R = R$，开路电压 $V_{\mathrm{th},0} = \frac{1}{2}b_0 V_{\mathrm{ref}}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-1.5) rectangle (12.8,3.9);
+\draw (0,2.4) to[R, l_={$2R$}] (0,0) node[ground]{};
+\draw (0,2.4) -- (1.6,2.4) coordinate (n0);
+\draw (n0) to[R, l={$R$}] (4,2.4) coordinate (n1) to[R, l={$R$}] (6.4,2.4) coordinate (n2);
+\draw (n0) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_0 V_{\mathrm{ref}}$};
+\draw (n1) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_1 V_{\mathrm{ref}}$};
+\draw (n2) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_2 V_{\mathrm{ref}}$};
+\draw (n2) -- ++(1.0,0) node[op amp, noinv input up, anchor=+] (A) {};
+\draw (A.-) -- ++(-0.3,0) -- ++(0,-0.9) -| (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (n0) node[circ]{} node[above]{$n_0$} (n1) node[circ]{} node[above]{$n_1$} (n2) node[circ]{} node[above]{$n_2$};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.9,-1.25) rectangle (2.35,2.95);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=west] at (-0.9,3.35) {$2R \parallel 2R = R,\; V_{\mathrm{th},0} = \frac{1}{2}b_0 V_{\mathrm{ref}}$};
+\end{circuitikz}
+\stepframe[合并 $n_0$ 并右推至 $n_1$]{$R + R = 2R$ 再与 $n_1$ 的 $2R$ 并联仍得 $R$，$V_{\mathrm{th},1} = \frac{1}{2}\!\left(\frac{b_0}{2} + b_1\right)V_{\mathrm{ref}}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-1.5) rectangle (12.8,3.9);
+\draw[nblue, very thick] (1.3,0) node[ground]{} to[V, l={$\frac{1}{2}b_0 V_{\mathrm{ref}}$}, invert] (1.3,2.4) to[R, l={$R+R=2R$}] (4,2.4) coordinate (n1);
+\draw (n1) to[R, l={$R$}] (6.4,2.4) coordinate (n2);
+\draw (n1) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_1 V_{\mathrm{ref}}$};
+\draw (n2) to[R, l_={$2R$}] ++(0,-2.4) to[short, -o] ++(0,-0.3) node[below]{$b_2 V_{\mathrm{ref}}$};
+\draw (n2) -- ++(1.0,0) node[op amp, noinv input up, anchor=+] (A) {};
+\draw (A.-) -- ++(-0.3,0) -- ++(0,-0.9) -| (A.out);
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (n1) node[circ]{} node[above right]{$n_1$} (n2) node[circ]{} node[above]{$n_2$};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.55,-1.25) rectangle (4.75,3.15);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=west] at (-0.55,3.52) {$2R \parallel 2R = R,\; V_{\mathrm{th},1} = \frac{1}{2}\left(\frac{b_0}{2}+b_1\right)V_{\mathrm{ref}}$};
+\end{circuitikz}
+\stepframe[最终 Thévenin 接电压跟随器]{右推至 $n_2$ 得 $\Vth = \frac{N}{8}V_{\mathrm{ref}}$、$\Rth = R$；跟随器输入 $i_+ = 0$，故 $v_o = \Vth$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-1.5) rectangle (12.8,3.9);
+\draw[nblue, very thick] (3.8,0) node[ground]{} to[V, l={$\frac{N}{8}V_{\mathrm{ref}}$}, invert] (3.8,2.4) to[R, l={$\Rth = R$}] (6.4,2.4) coordinate (n2);
+\draw (n2) -- ++(1.0,0) node[op amp, noinv input up, anchor=+] (A) {};
+\draw (A.-) -- ++(-0.3,0) -- ++(0,-0.9) -| (A.out);
+\draw[ngreen, very thick] (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o = \frac{N}{8}V_{\mathrm{ref}}$};
+\draw (n2) node[circ, color=nblue]{} node[above]{$n_2$};
+\node[ngreen, font=\scriptsize, below] at ($(n2)+(0.5,-0.08)$) {$i_+ = 0$};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.1,-0.8) rectangle (6.65,3.15);
+\end{scope}
+\end{circuitikz}
+\end{circuitsteps}
+
+从左往右逐步做 Thévenin 等效：$n_0$ 左下方两只 $2R$ 分压，给出开路电压 $\frac{b_0 V_{\mathrm{ref}}}{2}$、等效电阻 $2R \parallel 2R = R$。串上 $R$ 到 $n_1$ 后又成 $2R$，与 $n_1$ 的 $2R$（接 $b_1 V_{\mathrm{ref}}$）分压，得开路电压 $\frac12\left(\frac{b_0}{2} + b_1\right) V_{\mathrm{ref}}$、等效电阻仍为 $R$。同理右推到 $n_2$：
+\[
+v_{n_2} = V_{\mathrm{ref}}\left(\frac{b_2}{2} + \frac{b_1}{4} + \frac{b_0}{8}\right) = \frac{V_{\mathrm{ref}}}{8} N, \qquad \Rth = R .
+\]
+接上电压跟随器后，+ 端不取电流（$i_+ = 0$），梯形网络等效开路，因此 $v_o = v_- = v_+ = v_{n_2}$。$V_{\mathrm{ref}} = 8$ V 时 $v_o = N$ 伏；输入 101 对应 $N = 5$，$v_o = 5$ V。
+
+若省略跟随器直接接 $1\kohm$ 负载，输出会与 $\Rth = R = 1\kohm$ 分压而减半。
+\end{solution}
+\end{example}
+
+\subsection{Flash ADC}
+
+最直接的 ADC 用一排比较器（第 \ref{sec:opamp-comparator} 节）。一串相等的电阻把 $V_{\mathrm{ref}}$ 分成等间隔的阈值，每个比较器把 $v_{in}$ 和一个阈值比较。$v_{in}$ 越大，输出为高的比较器越多。这叫\term{flash ADC}（并行 ADC）。$n$ 位需要 $2^n - 1$ 个比较器。
+
+\begin{example}[2 位 flash ADC]\label{ex:opamp-flash}
+图 \ref{fig:opamp-flash} 中 $V_{\mathrm{ref}} = 4$ V 经过四个相等的电阻接地，三个抽头接三个比较器的 − 端，$v_{in}$ 接所有比较器的 + 端。求三个阈值，以及 $v_{in} = 2.6$ V 时的输出和对应的 2 位数。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,7.7) node[ocirc]{} node[above=2pt]{$V_{\mathrm{ref}}$};
+\draw (0,7.7) to[R, l_=$R$] (0,5.3) to[R, l_=$R$] (0,2.9) to[R, l_=$R$] (0,0.5) to[R, l_=$R$] (0,-1.9) node[ground]{};
+\foreach \y/\n in {5.3/3, 2.9/2, 0.5/1} {
+  \draw (0,\y) node[circ]{} -- (2.8,\y) node[op amp, anchor=-] (C\n) {};
+  \draw (C\n.+) -- (C\n.+ -| 1.8,0) coordinate (q\n);
+  \draw (C\n.out) to[short, -o] ++(0.6,0) node[right]{$c_\n$};
+}
+\draw (q3) -- (q1) to[short, -o] ++(0,-0.9) node[below]{$v_{in}$};
+\draw (q2) node[circ]{} (q1) node[circ]{};
+\end{circuitikz}
+\caption{2 位 flash ADC。电阻串给出三个阈值，比较器 $c_k$ 在 $v_{in}$ 高于它的阈值时输出为高。}\label{fig:opamp-flash}
+\end{figure}
+\begin{solution}
+三个比较器均无反馈，输出只有高低两态。由于输入端不取电流，电阻串构成均匀分压器，每个电阻分得 1 V，三个抽头自上而下为 3 V、2 V、1 V，即为 $c_3, c_2, c_1$ 的翻转阈值。
+
+$v_{in} = 2.6$ V 高于 2 V 和 1 V、低于 3 V，故 $c_1 = 1$，$c_2 = 1$，$c_3 = 0$。
+
+输出为高的比较器共 2 个，对应 $N = 2$（二进制 10）；将这种温度计码转为二进制由后续数字编码电路完成。
+\end{solution}
+\end{example}
+
+\section[积分器和微分器]{积分器和微分器}\label{sec:opamp-integrator}
+\optionalsection
+
+把反相放大器的电阻换成电容，即可实现积分和微分运算；电容与这类电路的完整分析见第 7 章。
+
+\term{电容} (capacitor) 的电流正比于它两端电压的变化率：$i = C\,\frac{\dd v}{\dd t}$。例如 $C = 1\ \mu$F 的电容，电压每秒升高 10 V，电流就是 $10\ \mu$A。
+
+\begin{example}[反相积分器]\label{ex:opamp-integrator}
+图 \ref{fig:opamp-integrator} 中 $R = 10\kohm$，$C = 1\ \mu$F，电源 $\pm 10$ V。$t < 0$ 时电容不带电（$v_o = 0$），$t = 0$ 时输入从 0 跳到 0.5 V 并保持。求 $v_o(t)$，以及输出什么时候饱和。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$R$] ++(-2.2,0) to[short, -o] ++(-0.3,0) node[left]{$v_{in}$};
+\draw (m) -- ++(0,1.3) coordinate (t) to[C, l=$C$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{};
+\end{circuitikz}
+\caption{反相积分器：反馈元件是电容。}\label{fig:opamp-integrator}
+\end{figure}
+\begin{solution}
+电容接在输出与 − 端之间构成负反馈，+ 端接地得 $v_- = 0$。在 − 端写 KCL：输入经 $R$ 流入的电流 $v_{in}/R$ 全部经电容流向输出。电容两端电压为 $v_- - v_o = -v_o$，电流为 $C\frac{\dd(-v_o)}{\dd t}$：
+\[
+\frac{v_{in}}{R} = -C\,\frac{\dd v_o}{\dd t} \quad\Longrightarrow\quad v_o(t) = -\frac{1}{RC}\int_0^t v_{in}\, \dd t' .
+\]
+$RC = 10^4 \times 10^{-6} = 0.01$ s。输入是常数 0.5 V，所以 $v_o(t) = -\frac{0.5}{0.01}\, t = -50\, t$ V，一条向下的直线。它在 $t = 10/50 = 0.2$ s 时到达 $-10$ V，之后停在 $-10$ V（饱和）。
+\end{solution}
+\end{example}
+
+把电阻和电容对调，得到\term{微分器} (differentiator)：$v_o = -RC\,\frac{\dd v_{in}}{\dd t}$。例如 $RC = 0.01$ s、$v_{in} = 2\sin(100t)$ V 时，$v_o = -0.01 \times 200\cos(100t) = -2\cos(100t)$ V。用 Davis 的算子写法 $p = \frac{\dd}{\dd t}$，积分器是 $v_o = -\frac{1}{RCp}\, v_{in}$，微分器是 $v_o = -RCp\, v_{in}$：都是“反馈阻抗除以输入阻抗”再加负号。第 7 章会用这个看法设计滤波器和解微分方程。
+
+\section[练习]{本章练习}\label{sec:opamp-practice}
+
+\begin{problem}[PSet 3 P1：有限增益的反相放大器]\label{prob:opamp-pset3-p1}
+图 \ref{fig:opamp-p-pset3} 是反相放大器，op amp 的 $R_{in} = \infty$，$R_{out} = 0$，增益为 $A_v$（有限）。− 端的电压叫 $V_1$。(a) 用 $R_1$、$R_2$、$A_v$ 写出 $G = V_{out}/V_{in}$。(b) $R_1 = 1\kohm$、$A_v = 100$，要 $|G| = 5$，$R_2$ 取多少？(c) 如果按 $A_v \to \infty$ 设计，$R_2$ 取多少？(d) 对 (b)、(c) 的两个设计，$V_{in} = 1$ V 时 $V_1$ 各是多少？（(c) 的电阻接在 $A_v = 100$ 的 op amp 上。）(e) 用 (c) 的电阻，求 $A_v = 1, 10, 100, 10^4, 10^6$ 时的 $G$，并说明 $G$ 对 $A_v$ 的敏感程度。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$R_1$] ++(-2.2,0) to[short, -o] ++(-0.3,0) node[left]{$V_{in}$};
+\draw (m) -- ++(0,1.3) coordinate (t) to[R, l=$R_2$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$V_{out}$};
+\draw (m) node[circ]{} node[below left]{$V_1$};
+\draw (A.center) node{$A_v$};
+\end{circuitikz}
+\caption{PSet 3 P1 的反相放大器。op amp 增益 $A_v$ 有限。}\label{fig:opamp-p-pset3}
+\end{figure}
+\begin{hint}
+按第 \ref{sec:opamp-finite-gain} 节的四步：先把 op amp 换成 VCVS，+ 端接地，所以受控源是 $-A_v V_1$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[有限增益反相放大器：受控源替换与灵敏度]
+\stepframe[原电路：有限增益 $A_v$]{标出节点 $V_1$（蓝）、接地 $+$ 端（绿）与输出 $V_{out}$（橙）；增益 $A_v$ 有限，不能套用虚短 $V_1 = 0$（红框）。}
+\begin{circuitikz}
+\useasboundingbox (-5.3,-2.55) rectangle (4.5,3.05);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R_1$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$V_{in}$};
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.9,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] ($(m)+(-0.3,0)$) -- (A.-) (m) -- ($(m)+(0,0.4)$);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] (A.+) -- ++(-0.3,0) -- ++(0,-0.55);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (A.out) -- (o) (A.out) -- ($(A.out)+(0,0.4)$);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!7] (-1.3,-1.05) rectangle (1.35,1.05);
+\end{scope}
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below left] at (m) {$V_1$};
+\node[norange, font=\small\bfseries, right] at (o) {$V_{out}$};
+\draw (A.center) node{$A_v$};
+\node[nred, font=\scriptsize\bfseries, below] at (0.05,-1.1) {finite $A_v$: $V_1 \neq 0$};
+\end{circuitikz}
+
+\stepframe[原地替换为 VCVS 模型]{将运放换为受控源模型（紫框）：输入端开路（$i_- = 0$），$+$ 端接地，故输出为接地 VCVS $-A_v V_1$。}
+\begin{circuitikz}
+\useasboundingbox (-5.3,-2.55) rectangle (4.5,3.05);
+\begin{scope}[opacity=0]
+  \node[op amp] (A) at (0,0) {};
+\end{scope}
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R_1$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$V_{in}$};
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2$}] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.9,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] ($(m)+(-0.3,0)$) -- (A.-) (m) -- ($(m)+(0,0.4)$);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (0.55,0) -- (o) (A.out) -- ($(A.out)+(0,0.4)$);
+  \draw[npurple, very thick, dashed, rounded corners=6pt, fill=npurple!7] (-1.4,-1.85) rectangle (1.65,1.0);
+\end{scope}
+\draw[nblue, thick] (m) to[short, -o] (A.-);
+\draw[ngreen, thick] (A.+) node[ocirc]{} -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\node[ngray, font=\scriptsize\bfseries] at (-0.85,0) {open ($i_-=0$)};
+\draw[npurple, very thick] (0.55,-1.55) node[ground]{} to[cV, l_={$-A_v V_1$}, invert] (0.55,0) -- (A.out);
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below left] at (m) {$V_1$};
+\node[norange, font=\small\bfseries, right] at (o) {$V_{out}$};
+\node[npurple, font=\scriptsize\bfseries, below right] at (1.7,-0.8) {$V_1 = -V_{out}/A_v$};
+\end{circuitikz}
+
+\stepframe[在节点 $V_1$ 列 KCL]{$i_- = 0$，流离蓝色节点 $V_1$ 的两支路电流之和为 0；代入 $V_1 = -V_{out}/A_v$ 立即解得闭环增益 $G$。}
+\begin{circuitikz}
+\useasboundingbox (-5.3,-2.55) rectangle (4.5,3.05);
+\begin{scope}[opacity=0]
+  \node[op amp] (A) at (0,0) {};
+\end{scope}
+\draw[nblue, very thick] (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R_1$}, i>_={}] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$V_{in}$};
+\draw[nblue, very thick] (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2$}, i>_={}] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.9,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] ($(m)+(-0.3,0)$) -- (A.-) (m) -- ($(m)+(0,0.4)$);
+  \draw[norange!30, line width=6pt, line cap=round] (0.55,0) -- (o);
+\end{scope}
+\draw[nblue, thick] (m) to[short, -o] (A.-);
+\draw[ngreen, opacity=0.35] (A.+) node[ocirc]{} -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw[npurple, thick] (0.55,-1.55) node[ground]{} to[cV, l_={$-A_v V_1$}, invert] (0.55,0) -- (A.out);
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below left] at (m) {$V_1$};
+\node[norange, font=\small\bfseries, right] at (o) {$V_{out}$};
+\node[nblue, font=\scriptsize\bfseries, above] at ($(m)+(-1.3,0.42)$) {$\frac{V_1-V_{in}}{R_1}$};
+\node[nblue, font=\scriptsize\bfseries, above] at ($(t)!0.5!(t -| A.out)+(0,0.42)$) {$\frac{V_1-V_{out}}{R_2}$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (-1.1,-2.05) {$G = \dfrac{V_{out}}{V_{in}} = -\dfrac{A_v R_2}{R_1 + R_2 + A_v R_1}$};
+\end{circuitikz}
+
+\stepframe[有限 $A_v$ 与理想极限对比]{$A_v = 100$ 时 $V_1 \approx 0.05\text{ V}$ 略偏离虚地，需增大 $R_2$ 至 $5.316\kohm$ 才达 $|G|=5$；$A_v \to \infty$ 时 $V_1 \to 0$、$G \to -R_2/R_1$。}
+\begin{circuitikz}
+\useasboundingbox (-5.3,-2.55) rectangle (4.5,3.05);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$1\kohm$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$1\,\mathrm{V}$};
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw[ngreen, very thick] (A.out) to[short, -o] ++(0.9,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] ($(m)+(-0.3,0)$) -- (A.-);
+  \draw[ngreen!30, line width=6pt, line cap=round] (A.out) -- (o);
+\end{scope}
+\draw (m) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, below left] at (m) {$V_1$};
+\node[ngreen, font=\scriptsize\bfseries, right] at (o) {$V_{out}$};
+\draw (A.center) node{$A_v$};
+\node[ngreen, font=\scriptsize\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt, align=left] at (-0.4,-1.95) {$A_v=100,\;R_2=5.316\kohm:\; V_{out}=-5\,\mathrm{V},\; V_1=0.05\,\mathrm{V}$\\$A_v=100,\;R_2=5\kohm:\; V_{out}=-4.717\,\mathrm{V},\; V_1=0.047\,\mathrm{V}\;\;(\to -5\,\mathrm{V}\text{ as }A_v\to\infty)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 将 op amp 换为 VCVS，+ 端接地得 $V_{out} = A_v(0 - V_1) = -A_v V_1$。在 − 端写 KCL：
+\[
+\frac{V_1 - V_{in}}{R_1} + \frac{V_1 - V_{out}}{R_2} = 0 .
+\]
+代入 $V_1 = -V_{out}/A_v$，两边乘 $R_1 R_2$：
+\[
+-\frac{V_{out}}{A_v}(R_1 + R_2) - V_{in} R_2 - V_{out} R_1 = 0 \quad\Longrightarrow\quad G = \frac{V_{out}}{V_{in}} = -\frac{A_v R_2}{R_1 + R_2 + A_v R_1} .
+\]
+检验：$A_v \to \infty$ 时 $G \to -R_2/R_1$ ✓。
+
+(b) $\frac{100 R_2}{1 + R_2 + 100} = 5$（kΩ）：$100 R_2 = 505 + 5 R_2$，$R_2 = 505/95 = 5.316\kohm$。
+
+(c) $R_2/R_1 = 5$，$R_2 = 5\kohm$。
+
+(d) $V_1 = -V_{out}/A_v$。设计 (b)：$V_{out} = -5$ V，$V_1 = 0.05$ V。设计 (c) 接在 $A_v = 100$ 上：$G = -\frac{500}{6 + 100} = -4.717$，$V_{out} = -4.717$ V，$V_1 = 0.0472$ V。（理想 op amp 下 (c) 的 $V_1 = 0$。）
+
+(e) $R_1 = 1$，$R_2 = 5$：$G = -\frac{5A_v}{6 + A_v}$。
+
+\begin{tabular}{ll}
+\toprule
+$A_v$ & $G$ \\
+\midrule
+1 & $-0.714$ \\
+10 & $-3.125$ \\
+100 & $-4.717$ \\
+$10^4$ & $-4.997$ \\
+$10^6$ & $-4.99997$ \\
+\bottomrule
+\end{tabular}
+
+$A_v$ 小时 $G$ 跟着 $A_v$ 剧烈变化；$A_v$ 大了以后，$A_v$ 从 $10^4$ 变到 $10^6$（100 倍），$G$ 只变了 0.06\%。$A_v$ 越大，$G$ 对 $A_v$ 的误差越不敏感，最后只由 $R_2/R_1$ 决定。
+\end{solution}
+\begin{answer}
+(a) $G = -\dfrac{A_v R_2}{R_1 + R_2 + A_v R_1}$；(b) $5.316\kohm$；(c) $5\kohm$；(d) 0.05 V 和 0.0472 V
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 5.4-2]\label{prob:opamp-davis-5-4-2}
+图 \ref{fig:opamp-p-5-4-2} 中 $v_i(t) = 3\sin\omega t$ V。(a) 求 $v_o(t)$（理想 op amp）。(b) 如果两个 op amp 的电源都是 $\pm 12$ V，一个周期里第二级输出有多大比例的时间在饱和？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-1.4,0) coordinate (s) to[V, l_=$v_i$] ++(0,-3.2) coordinate (g);
+\draw (A.-) -- ++(-0.4,0) coordinate (m) -- ++(0,-1) coordinate (b);
+\draw (b) to[R, l_=$1\kohm$] (b |- g);
+\draw (b) to[R, l_=$2\kohm$] (b -| A.out) -- (A.out);
+\draw (A.out) -- ++(0.3,0) to[R, l=$1\kohm$] ++(2,0) coordinate (m2);
+\draw (m2) -- ++(0.4,0) node[op amp, anchor=-] (B) {};
+\draw (m2) -- ++(0,1.3) coordinate (t) to[R, l=$2\kohm$] (t -| B.out) -- (B.out);
+\draw (B.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (B.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (s |- g) -- (b |- g);
+\draw (g) ++(0.5,0) node[ground]{};
+\draw (m2) node[circ]{};
+\end{circuitikz}
+\caption{Davis 图 P5.4-2：同相级后接反相级。}\label{fig:opamp-p-5-4-2}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[两级级联求解与输出饱和分析]
+\stepframe[原两级级联电路]{标出输入 $v_i$（蓝）、级间节点 $v_1$（橙）、第二级虚地 $v_{-,2}$（绿）与输出 $v_o$（紫），两级用虚线框分开。}
+\begin{circuitikz}
+\useasboundingbox (-3.7,-3.55) rectangle (8.7,2.45);
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw (A.+) -- ++(-1.4,0) coordinate (s) to[V, l_={$v_i$}] ++(0,-3.1) coordinate (g);
+\draw (A.-) -- ++(-0.4,0) coordinate (m) -- ++(0,-1) coordinate (b);
+\draw (b) to[R, l_={$1\kohm$}] (b |- g);
+\draw (b) to[R, l_={$2\kohm$}] (b -| A.out) -- (A.out);
+\draw (A.out) -- ++(0.3,0) coordinate (o1) to[R, l={$1\kohm$}] ++(2.0,0) coordinate (m2);
+\draw (m2) -- ++(0.4,0) node[op amp, anchor=-] (B) {};
+\draw (m2) -- ++(0,1.3) coordinate (t) to[R, l={$2\kohm$}] (t -| B.out) -- (B.out);
+\draw (B.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (B.out) to[short, -o] ++(0.8,0) coordinate (o2);
+\draw (s |- g) -- (b |- g);
+\draw (g) ++(0.5,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (s) -- (A.+);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (A.out) -- (o1) (A.out) -- ($(A.out)+(0,-0.45)$);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] ($(m2)+(-0.3,0)$) -- (B.-) (m2) -- ($(m2)+(0,0.4)$);
+  \draw[npurple!30, line width=6pt, line cap=round] (B.out) -- (o2);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!5] (-3.4,-3.05) rectangle (1.65,1.3);
+  \node[nblue, font=\scriptsize\bfseries, above] at (-0.88,1.3) {Stage 1 (non-inv., $\times 3$)};
+  \draw[npurple, thick, dashed, rounded corners=6pt, fill=npurple!5] (2.0,-2.35) rectangle (7.45,2.05);
+  \node[npurple, font=\scriptsize\bfseries, above] at (4.72,2.05) {Stage 2 (inv., $\times(-2)$)};
+\end{scope}
+\draw (o1) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above] at (o1) {$v_1$};
+\draw (m2) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize\bfseries, below] at ($(m2)+(0,-0.15)$) {$v_{-,2}$};
+\node[npurple, font=\small\bfseries, right] at (o2) {$v_o$};
+\end{circuitikz}
+
+\stepframe[第一级：同相放大 ×3]{理想运放输出等效理想电压源，不受第二级负载影响（灰显第二级）；由虚短 $v_{-,1}=v_i$ 得 $v_1 = 3v_i = 9\sin\omega t\text{ V}$（峰值 $9\text{ V} < 12\text{ V}$，不饱和）。}
+\begin{circuitikz}
+\useasboundingbox (-3.7,-3.55) rectangle (8.7,2.45);
+\draw (0,0) node[op amp, noinv input up] (A) {};
+\draw[nblue, very thick] (A.+) -- ++(-1.4,0) coordinate (s) to[V, l_={$3\sin\omega t$}] ++(0,-3.1) coordinate (g);
+\draw[nblue, thick] (A.-) -- ++(-0.4,0) coordinate (m) -- ++(0,-1) coordinate (b);
+\draw[nblue, thick] (b) to[R, l_={$1\kohm$}] (b |- g);
+\draw[nblue, thick] (b) to[R, l_={$2\kohm$}] (b -| A.out) -- (A.out);
+\draw[norange, very thick] (A.out) -- ++(0.3,0) coordinate (o1);
+\draw (s |- g) -- (b |- g);
+\draw (g) ++(0.5,0) node[ground]{};
+\begin{scope}[opacity=0.22]
+  \draw (o1) to[R, l={$1\kohm$}] ++(2.0,0) coordinate (m2);
+  \draw (m2) -- ++(0.4,0) node[op amp, anchor=-] (B) {};
+  \draw (m2) -- ++(0,1.3) coordinate (t) to[R, l={$2\kohm$}] (t -| B.out) -- (B.out);
+  \draw (B.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+  \draw (B.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (s) -- (A.+);
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (A.-) -- (m) -- (b);
+  \draw[norange!30, line width=6pt, line cap=round] (A.out) -- (o1);
+\end{scope}
+\draw (b) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, left] at ($(m)+(-0.05,-0.3)$) {$v_{-,1}=v_i$};
+\draw (o1) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, above] at ($(o1)+(0.25,0.2)$) {$v_1 = 9\sin\omega t\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (5.1,-2.75) {Stage 1 unloaded; $|v_1|_{\max}=9\,\mathrm{V} < 12\,\mathrm{V}$ (OK)};
+\end{circuitikz}
+
+\stepframe[第二级：反相放大 ×(−2)]{将第一级视作理想源 $v_1$（灰显前级）；第二级 $+$ 端接地形成虚地 $v_{-,2}=0$（绿），理想输出 $v_o = -2v_1 = -18\sin\omega t\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-3.7,-3.55) rectangle (8.7,2.45);
+\begin{scope}[opacity=0.22]
+  \draw (0,0) node[op amp, noinv input up] (A) {};
+  \draw (A.+) -- ++(-1.4,0) coordinate (s) to[V, l_={$v_i$}] ++(0,-3.1) coordinate (g);
+  \draw (A.-) -- ++(-0.4,0) coordinate (m) -- ++(0,-1) coordinate (b);
+  \draw (b) to[R, l_={$1\kohm$}] (b |- g);
+  \draw (b) to[R, l_={$2\kohm$}] (b -| A.out) -- (A.out);
+  \draw (s |- g) -- (b |- g);
+  \draw (g) ++(0.5,0) node[ground]{};
+\end{scope}
+\draw[norange, very thick] (A.out) -- ++(0.3,0) coordinate (o1);
+\draw[npurple, very thick] (o1) to[R, l={$1\kohm$}] ++(2.0,0) coordinate (m2);
+\draw (m2) -- ++(0.4,0) node[op amp, anchor=-] (B) {};
+\draw[npurple, very thick] (m2) -- ++(0,1.3) coordinate (t) to[R, l={$2\kohm$}] (t -| B.out) -- (B.out);
+\draw[ngreen, thick] (B.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw[npurple, very thick] (B.out) to[short, -o] ++(0.8,0) coordinate (o2);
+\begin{scope}[on background layer]
+  \draw[norange!30, line width=6pt, line cap=round] (A.out) -- (o1);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] ($(m2)+(-0.3,0)$) -- (B.-) (m2) -- ($(m2)+(0,0.4)$);
+  \draw[npurple!30, line width=6pt, line cap=round] (B.out) -- (o2);
+\end{scope}
+\draw (o1) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, above left] at ($(o1)+(0.2,0.2)$) {$v_1 = 9\sin\omega t$};
+\draw (m2) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize\bfseries, below] at ($(m2)+(0,-0.15)$) {$v_{-,2}=0$};
+\node[npurple, font=\small\bfseries, right] at (o2) {$v_o$};
+\node[npurple, font=\small\bfseries, fill=npurple!8, draw=npurple, rounded corners=4pt, inner sep=4pt] at (5.0,-2.85) {$v_o = -2v_1 = -18\sin\omega t\,\mathrm{V}$ (ideal)};
+\end{circuitikz}
+
+\stepframe[±12 V 饱和削顶]{第二级理想峰值 $18\text{ V}$ 超过电源 $\pm 12\text{ V}$（红虚线），在 $|\sin\omega t| > \frac{2}{3}$ 区间（红阴影）被削平，占周期 $53.5\%$。}
+\begin{circuitikz}
+\useasboundingbox (-3.7,-3.55) rectangle (8.7,2.45);
+% Saturated intervals: 41.81..138.19 deg and 221.81..318.19 deg on x in [-2.4, 6.4]
+\begin{scope}[on background layer]
+  \fill[nred!10] (-1.378,-2.55) rectangle (0.978,1.75);
+  \fill[nred!10] (3.022,-2.55) rectangle (5.378,1.75);
+\end{scope}
+% Axes
+\draw[-{Stealth[length=5pt]}, thick] (-2.4,-0.45) -- (7.0,-0.45) node[right, font=\small]{$\omega t$};
+\draw[-{Stealth[length=5pt]}, thick] (-2.4,-2.65) -- (-2.4,2.05) node[above, font=\small]{$v\,(\mathrm{V})$};
+% +-12 V rails
+\draw[nred, dashed, thick] (-2.4,0.883) -- (6.5,0.883) node[right, nred, font=\scriptsize\bfseries]{$+12\,\mathrm{V}$};
+\draw[nred, dashed, thick] (-2.4,-1.783) -- (6.5,-1.783) node[right, nred, font=\scriptsize\bfseries]{$-12\,\mathrm{V}$};
+% Ticks
+\node[left, font=\scriptsize] at (-2.45,0.883) {$+12$};
+\node[left, font=\scriptsize] at (-2.45,-1.783) {$-12$};
+\node[left, font=\scriptsize, ngray] at (-2.45,1.55) {$+18$};
+\node[left, font=\scriptsize, ngray] at (-2.45,-2.45) {$-18$};
+\node[below, font=\scriptsize] at (2.0,-0.5) {$\pi$};
+\node[below, font=\scriptsize] at (6.4,-0.5) {$2\pi$};
+% Stage 1 v1 = 9 sin(wt) (green)
+\draw[ngreen, thick, domain=0:360, samples=120] plot ({-2.4 + \x*8.8/360}, {-0.45 + 1.0*sin(\x)});
+\node[ngreen, font=\scriptsize\bfseries, above] at (-0.2,0.58) {$v_1 = 9\sin\omega t$};
+% Ideal vo = -18 sin(wt) (dashed gray)
+\draw[ngray, dashed, thick, domain=0:360, samples=120] plot ({-2.4 + \x*8.8/360}, {-0.45 - 2.0*sin(\x)});
+% Clipped vo (thick blue)
+\draw[nblue, very thick, domain=0:360, samples=200] plot ({-2.4 + \x*8.8/360}, {-0.45 + max(-1.333, min(1.333, -2.0*sin(\x)))});
+\node[nblue, font=\scriptsize\bfseries, above right] at (5.38,0.92) {$v_o$ (clipped)};
+\node[nred, font=\scriptsize\bfseries] at (-0.2,-2.22) {saturated};
+\node[nred, font=\scriptsize\bfseries] at (4.2,1.32) {saturated};
+\node[nred, font=\small\bfseries, fill=nred!8, draw=nred, rounded corners=4pt, inner sep=4pt] at (2.4,-3.12) {$|\sin\omega t| > \tfrac{2}{3} \;\Rightarrow\; 53.5\%\text{ of period saturated}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 第一级为同相放大器：$v_- = v_+ = v_i$，− 端 KCL $\frac{v_i}{1} + \frac{v_i - v_1}{2} = 0$，得 $v_1 = 3 v_i = 9\sin\omega t$ V。第二级为反相放大器：$v_- = 0$，− 端 KCL $\frac{0 - v_1}{1} + \frac{0 - v_o}{2} = 0$，得 $v_o = -2 v_1$。第一级输出为理想电压源，不受第二级 $1\kohm$ 输入电阻影响（第 \ref{sec:opamp-cascade} 节），故 $v_o(t) = -18\sin\omega t$ V。
+
+(b) 第一级峰值 9 V 不饱和；第二级理想输出峰值 18 V 超过 12 V，超出部分被削平在 $\pm 12$ V。饱和条件为 $|\sin\omega t| > 12/18 = 2/3$。半周期内 $\sin\omega t > 2/3$ 的宽度为 $\pi - 2\arcsin(2/3) = \pi - 1.459 = 1.682$ rad，负半周相同，故饱和时间占比为 $\frac{2 \times 1.682}{2\pi} = 0.535$（约 53.5\%）。
+\end{solution}
+\begin{answer}
+(a) $v_o = -18\sin\omega t$ V；(b) 约 53.5\%
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 5.4-4：三个 op amp 的仪表放大器]\label{prob:opamp-davis-5-4-4}
+求图 \ref{fig:opamp-p-5-4-4} 中 $v_o$ 作为 $v_1$、$v_2$ 的函数。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.4) node[op amp, noinv input up] (A) {};
+\draw (0,-2.4) node[op amp] (B) {};
+\draw (A.+) to[short, -o] ++(-1.6,0) node[left]{$v_1$};
+\draw (B.+) to[short, -o] ++(-1.6,0) node[left]{$v_2$};
+\draw (A.-) -- ++(-0.5,0) coordinate (a);
+\draw (B.-) -- ++(-0.5,0) coordinate (bb);
+\draw (a) -- ++(0,-0.9) coordinate (af) to[R, l_=$2\kohm$] (bb |- 0,-1.0) coordinate (bf) -- (bb);
+\draw (af) to[R, l_=$4\kohm$] (af -| A.out) -- (A.out);
+\draw (bf) to[R, l=$4\kohm$] (bf -| B.out) -- (B.out);
+\draw (5.4,0) node[op amp] (C) {};
+\draw (A.out) -- ++(0.4,0) coordinate (o1) to[R, l=$2\kohm$] (3.4,2.4) coordinate (t);
+\draw (t) -- (t |- C.-) -- (C.-);
+\draw (t) to[R, l=$2\kohm$] (t -| C.out) -- (C.out);
+\draw (B.out) -- ++(0.4,0) coordinate (o2) to[R, l=$2\kohm$] (3.4,-2.4) coordinate (u);
+\draw (u) -- (u |- C.+) -- (C.+);
+\draw (u) to[R, l=$2\kohm$] ++(0,-1.8) node[ground]{};
+\draw (C.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (o1) node[circ]{} node[above]{$v_{o1}$};
+\draw (o2) node[circ]{} node[above]{$v_{o2}$};
+\draw (af) node[circ]{} (bf) node[circ]{} (t) node[circ]{} (u) node[circ]{};
+\end{circuitikz}
+\caption{Davis 图 P5.4-4。左边两个同相级共用中间的 $2\kohm$，右边是差分放大器。}\label{fig:opamp-p-5-4-4}
+\end{figure}
+\begin{hint}
+左边两个 op amp 各自满足虚短，所以中间 $2\kohm$ 两端的电压就是 $v_1 - v_2$。它的电流不能进 op amp，只能流过两个 $4\kohm$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[仪表放大器两级分步分析]
+\stepframe[原电路：两级结构]{标出两路输入 $v_1$（蓝）、$v_2$（橙），级间输出 $v_{o1}, v_{o2}$ 与总输出 $v_o$（绿）；全电路分为左级双同相输入级与右级差分放大器。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-5.15) rectangle (8.7,3.95);
+\draw (0,2.4) node[op amp, noinv input up] (A) {};
+\draw (0,-2.4) node[op amp] (B) {};
+\draw (A.+) to[short, -o] ++(-1.5,0) coordinate (in1);
+\draw (B.+) to[short, -o] ++(-1.5,0) coordinate (in2);
+\draw (A.-) -- ++(-0.5,0) coordinate (a);
+\draw (B.-) -- ++(-0.5,0) coordinate (bb);
+\draw (a) -- ++(0,-0.9) coordinate (af) to[R, l_={$2\kohm$}] (bb |- 0,-1.0) coordinate (bf) -- (bb);
+\draw (af) to[R, l_={$4\kohm$}] (af -| A.out) -- (A.out);
+\draw (bf) to[R, l={$4\kohm$}] (bf -| B.out) -- (B.out);
+\draw (5.4,0) node[op amp] (C) {};
+\draw (A.out) -- ++(0.4,0) coordinate (o1) to[R, l={$2\kohm$}] (3.4,2.4) coordinate (t);
+\draw (t) -- (t |- C.-) -- (C.-);
+\draw (t) to[R, l={$2\kohm$}] (t -| C.out) -- (C.out);
+\draw (B.out) -- ++(0.4,0) coordinate (o2) to[R, l={$2\kohm$}] (3.4,-2.4) coordinate (u);
+\draw (u) -- (u |- C.+) -- (C.+);
+\draw (u) to[R, l={$2\kohm$}] ++(0,-1.8) node[ground]{};
+\draw (C.out) to[short, -o] ++(0.8,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (in1) -- (A.+) (A.out) -- (o1);
+  \draw[norange!30, line width=6pt, line cap=round] (in2) -- (B.+) (B.out) -- (o2);
+  \draw[ngreen!30, line width=6pt, line cap=round] (C.out) -- (out);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!5] (-2.3,-3.55) rectangle (1.65,3.55);
+  \node[nblue, font=\scriptsize\bfseries, above] at (-0.32,3.55) {Left Stage (Diff. Buffer)};
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!5] (2.05,-4.7) rectangle (7.45,3.25);
+  \node[ngreen, font=\scriptsize\bfseries, above] at (4.75,3.25) {Right Stage (Diff. Amp)};
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[norange, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (o1) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above] at (o1) {$v_{o1}$};
+\draw (o2) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, below] at (o2) {$v_{o2}$};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o$};
+\draw (af) node[circ]{} (bf) node[circ]{} (t) node[circ]{} (u) node[circ]{};
+\end{circuitikz}
+
+\stepframe[左级虚短与串联电流 i]{灰显右级；左两级各自虚短将中间 $2\kohm$ 两端钉在 $v_1$（蓝）与 $v_2$（橙），且 $i_-=0$，故同一电流 $i = \frac{v_1-v_2}{2\kohm}$（紫）串流 $4\kohm\text{–}2\kohm\text{–}4\kohm$。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-5.15) rectangle (8.7,3.95);
+\draw (0,2.4) node[op amp, noinv input up] (A) {};
+\draw (0,-2.4) node[op amp] (B) {};
+\draw[nblue, very thick] (A.+) to[short, -o] ++(-1.5,0) coordinate (in1);
+\draw[norange, very thick] (B.+) to[short, -o] ++(-1.5,0) coordinate (in2);
+\draw[nblue, thick] (A.-) -- ++(-0.5,0) coordinate (a) -- ++(0,-0.9) coordinate (af);
+\draw[norange, thick] (B.-) -- ++(-0.5,0) coordinate (bb) -- (bb |- 0,-1.0) coordinate (bf);
+\draw[npurple, very thick] (A.out) -- (af -| A.out) to[R, l={$4\kohm$}, i>_={$i$}] (af) to[R, l_={$2\kohm$}, i>_={$i$}] (bf) to[R, l={$4\kohm$}, i>_={$i$}] (bf -| B.out) -- (B.out);
+\draw[nblue, very thick] (A.out) -- ++(0.4,0) coordinate (o1);
+\draw[norange, very thick] (B.out) -- ++(0.4,0) coordinate (o2);
+\begin{scope}[opacity=0.2]
+  \draw (5.4,0) node[op amp] (C) {};
+  \draw (o1) to[R, l={$2\kohm$}] (3.4,2.4) coordinate (t) -- (t |- C.-) -- (C.-);
+  \draw (t) to[R, l={$2\kohm$}] (t -| C.out) -- (C.out);
+  \draw (o2) to[R, l={$2\kohm$}] (3.4,-2.4) coordinate (u) -- (u |- C.+) -- (C.+);
+  \draw (u) to[R, l={$2\kohm$}] ++(0,-1.8) node[ground]{};
+  \draw (C.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (in1) -- (A.+) (A.-) -- (a) -- (af);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (in2) -- (B.+) (B.-) -- (bb) -- (bf);
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[norange, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (af) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, left] at (af) {$v_1$};
+\draw (bf) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, left] at (bf) {$v_2$};
+\draw (o1) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above] at (o1) {$v_{o1}$};
+\draw (o2) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, below] at (o2) {$v_{o2}$};
+\node[ngray, font=\scriptsize\bfseries, above] at ($(A.-)+(-0.25,0.05)$) {$i_-=0$};
+\node[ngray, font=\scriptsize\bfseries, below] at ($(B.-)+(-0.25,-0.05)$) {$i_-=0$};
+\node[npurple, font=\small\bfseries, fill=npurple!8, draw=npurple, rounded corners=4pt, inner sep=5pt, align=left] at (5.35,-0.2) {$i = \dfrac{v_1 - v_2}{2\kohm}$\\[4pt]$v_{o1}-v_{o2} = (4+2+4)i$\\$= 5(v_1 - v_2)$};
+\end{circuitikz}
+
+\stepframe[右级：单位增益差分放大器]{灰显左级；右级四电阻全为 $2\kohm$，$+$ 端分压得 $v_+ = \frac{1}{2}v_{o2}$（橙），由虚短 $v_- = \frac{1}{2}v_{o2}$（蓝），解得 $v_o = v_{o2} - v_{o1}$。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-5.15) rectangle (8.7,3.95);
+\begin{scope}[opacity=0.2]
+  \draw (0,2.4) node[op amp, noinv input up] (A) {};
+  \draw (0,-2.4) node[op amp] (B) {};
+  \draw (A.+) to[short, -o] ++(-1.5,0) node[left]{$v_1$};
+  \draw (B.+) to[short, -o] ++(-1.5,0) node[left]{$v_2$};
+  \draw (A.-) -- ++(-0.5,0) coordinate (a);
+  \draw (B.-) -- ++(-0.5,0) coordinate (bb);
+  \draw (a) -- ++(0,-0.9) coordinate (af) to[R, l_={$2\kohm$}] (bb |- 0,-1.0) coordinate (bf) -- (bb);
+  \draw (af) to[R, l_={$4\kohm$}] (af -| A.out) -- (A.out);
+  \draw (bf) to[R, l={$4\kohm$}] (bf -| B.out) -- (B.out);
+\end{scope}
+\draw (5.4,0) node[op amp] (C) {};
+\draw (A.out) -- ++(0.4,0) coordinate (o1);
+\draw (B.out) -- ++(0.4,0) coordinate (o2);
+\draw[nblue, very thick] (o1) to[R, l={$2\kohm$}] (3.4,2.4) coordinate (t) -- (t |- C.-) -- (C.-);
+\draw[nblue, very thick] (t) to[R, l={$2\kohm$}] (t -| C.out) -- (C.out);
+\draw[norange, very thick] (o2) to[R, l={$2\kohm$}] (3.4,-2.4) coordinate (u) -- (u |- C.+) -- (C.+);
+\draw[norange, very thick] (u) to[R, l={$2\kohm$}] ++(0,-1.8) node[ground]{};
+\draw[ngreen, very thick] (C.out) to[short, -o] ++(0.8,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (t) -- (t |- C.-) -- (C.-);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (u) -- (u |- C.+) -- (C.+);
+  \draw[ngreen!30, line width=6pt, line cap=round] (C.out) -- (out);
+\end{scope}
+\draw (o1) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, above] at (o1) {$v_{o1}$};
+\draw (o2) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, below] at (o2) {$v_{o2}$};
+\draw (t) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, left] at (3.25,0.65) {$v_- = \tfrac{1}{2}v_{o2}$};
+\draw (u) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, left] at (3.25,-0.65) {$v_+ = \tfrac{1}{2}v_{o2}$};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (5.3,-3.65) {$v_o = v_{o2} - v_{o1}$};
+\end{circuitikz}
+
+\stepframe[级联总输出]{合并两级：$v_o = v_{o2} - v_{o1} = 5(v_2 - v_1)$，两路输入电阻均为无穷大且共模分量 $v_1 = v_2$ 完全抵消。}
+\begin{circuitikz}
+\useasboundingbox (-3.5,-5.15) rectangle (8.7,3.95);
+\draw (0,2.4) node[op amp, noinv input up] (A) {};
+\draw (0,-2.4) node[op amp] (B) {};
+\draw (A.+) to[short, -o] ++(-1.5,0) coordinate (in1);
+\draw (B.+) to[short, -o] ++(-1.5,0) coordinate (in2);
+\draw (A.-) -- ++(-0.5,0) coordinate (a);
+\draw (B.-) -- ++(-0.5,0) coordinate (bb);
+\draw (a) -- ++(0,-0.9) coordinate (af) to[R, l_={$2\kohm$}] (bb |- 0,-1.0) coordinate (bf) -- (bb);
+\draw (af) to[R, l_={$4\kohm$}] (af -| A.out) -- (A.out);
+\draw (bf) to[R, l={$4\kohm$}] (bf -| B.out) -- (B.out);
+\draw (5.4,0) node[op amp] (C) {};
+\draw (A.out) -- ++(0.4,0) coordinate (o1) to[R, l={$2\kohm$}] (3.4,2.4) coordinate (t);
+\draw (t) -- (t |- C.-) -- (C.-);
+\draw (t) to[R, l={$2\kohm$}] (t -| C.out) -- (C.out);
+\draw (B.out) -- ++(0.4,0) coordinate (o2) to[R, l={$2\kohm$}] (3.4,-2.4) coordinate (u);
+\draw (u) -- (u |- C.+) -- (C.+);
+\draw (u) to[R, l={$2\kohm$}] ++(0,-1.8) node[ground]{};
+\draw[ngreen, very thick] (C.out) to[short, -o] ++(0.8,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (in1) -- (A.+);
+  \draw[norange!30, line width=6pt, line cap=round] (in2) -- (B.+);
+  \draw[ngreen!30, line width=6pt, line cap=round] (C.out) -- (out);
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[norange, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (o1) node[circ]{} node[above, font=\scriptsize]{$3v_1-2v_2$};
+\draw (o2) node[circ]{} node[below, font=\scriptsize]{$3v_2-2v_1$};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o$};
+\draw (af) node[circ]{} (bf) node[circ]{} (t) node[circ]{} (u) node[circ]{};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=5pt] at (1.5,-4.45) {$v_o = 5(v_2 - v_1)\quad (v_1=v_2 \Rightarrow v_o=0)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{左边两级。}两个 op amp 均有负反馈，由虚短得上方 − 端为 $v_1$、下方 − 端为 $v_2$。流经中间 $2\kohm$ 向下的电流为 $i = \frac{v_1 - v_2}{2}$ mA。由于输入端不取电流，该电流依次流过上方 $4\kohm$、中间 $2\kohm$ 和下方 $4\kohm$：
+\[
+v_{o1} - v_{o2} = (4 + 2 + 4)\, i = 10 \times \frac{v_1 - v_2}{2} = 5(v_1 - v_2) ,
+\]
+且 $v_{o1} = v_1 + 4i = 3v_1 - 2v_2$，$v_{o2} = v_2 - 4i = 3v_2 - 2v_1$。
+
+\textbf{右边一级}是四电阻相等的差分放大器（例题 \ref{ex:opamp-difference} 的形式）：+ 端分压得 $v_+ = \frac12 v_{o2}$，由虚短知 $v_- = \frac12 v_{o2}$；− 端 KCL $\frac{v_- - v_{o1}}{2} + \frac{v_- - v_o}{2} = 0$，解得 $v_o = 2v_- - v_{o1} = v_{o2} - v_{o1}$。
+
+合并两级得 $v_o = -5(v_1 - v_2) = 5(v_2 - v_1)$。
+
+检查：$v_1 = v_2$ 时 $v_{o1} = v_{o2} = v_1$，$v_o = 0$，共模分量完全抵消。
+\end{solution}
+\begin{answer}
+$v_o = 5(v_2 - v_1)$
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 5.4-5：输入电阻]\label{prob:opamp-davis-5-4-5}
+求图 \ref{fig:opamp-p-5-4-5} 中从 $v_i$ 端到地看进去的等效电阻（理想 op amp）。$R_x$ 从输入端直接接到输出端。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$R$] ++(-2,0) coordinate (i);
+\draw (i) to[short, -o] ++(-0.8,0) node[left]{$v_i$};
+\draw (m) -- ++(0,1) coordinate (t) to[R, l=$2R$] (t -| A.out) -- (A.out);
+\draw (i) -- ++(0,2.1) coordinate (tx) to[R, l=$R_x$] (tx -| A.out) -- (t -| A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m) node[circ]{} (i) node[circ]{} (t -| A.out) node[circ]{};
+\end{circuitikz}
+\caption{Davis 图 P5.4-5：反相放大器外加一个从输入到输出的 $R_x$。}\label{fig:opamp-p-5-4-5}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[输入等效电阻与跨接反馈（Miller 效应）]
+\stepframe[原电路：外加测试电压 $v_i$]{标出输入端 $v_i$（蓝）、虚地 $v_-$（绿）与输出 $v_o$（橙），在输入端外加测试电压 $v_i$ 求输入电流 $i_i$。}
+\begin{circuitikz}
+\useasboundingbox (-5.8,-2.45) rectangle (4.5,3.75);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R$}] ++(-2.0,0) coordinate (i);
+\draw (i) -- ++(-0.8,0) coordinate (src) to[V, l_={$v_i$}] ++(0,-2.0) node[ground]{};
+\draw (src) to[short, i>^={$i_i$}] (i);
+\draw (m) -- ++(0,1.0) coordinate (t) to[R, l={$2R$}] (t -| A.out) -- (A.out);
+\draw (i) -- ++(0,2.1) coordinate (tx) to[R, l={$R_x$}] (tx -| A.out) -- (t -| A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round, line join=round] (src) -- ($(i)+(0.35,0)$) (i) -- (tx) -- ($(tx)+(0.4,0)$);
+  \draw[ngreen!30, line width=6pt, line cap=round, line join=round] ($(m)+(-0.3,0)$) -- (A.-) (m) -- (t) -- ($(t)+(0.35,0)$);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (A.out) -- (o) (A.out) -- (tx -| A.out) -- ++(-0.4,0);
+\end{scope}
+\draw (m) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize\bfseries, below] at ($(m)+(0,-0.1)$) {$v_-$};
+\draw (i) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below] at ($(i)+(0,-0.15)$) {$v_i$};
+\draw (t -| A.out) node[circ, color=norange]{};
+\node[norange, font=\small\bfseries, right] at (o) {$v_o$};
+\end{circuitikz}
+
+\stepframe[先求 $v_o$：$R_x$ 绕开 $-$ 端]{$R_x$（红框灰显）未接在 $-$ 端，不影响虚地节点 KCL；反相核心直接给出 $v_- = 0$、$v_o = -2v_i$。}
+\begin{circuitikz}
+\useasboundingbox (-5.8,-2.45) rectangle (4.5,3.75);
+\draw (0,0) node[op amp] (A) {};
+\draw[nblue, very thick] (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R$}] ++(-2.0,0) coordinate (i);
+\draw (i) -- ++(-0.8,0) coordinate (src) to[V, l_={$v_i$}] ++(0,-2.0) node[ground]{};
+\draw[nblue, very thick] (m) -- ++(0,1.0) coordinate (t) to[R, l={$2R$}] (t -| A.out) -- (A.out);
+\draw[opacity=0.22] (i) -- ++(0,2.1) coordinate (tx) to[R, l={$R_x$}] (tx -| A.out) -- (t -| A.out);
+\draw[ngreen, thick] (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw[norange, very thick] (A.out) to[short, -o] ++(0.8,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[ngreen!30, line width=6pt, line cap=round] ($(m)+(-0.3,0)$) -- (A.-);
+  \draw[norange!30, line width=6pt, line cap=round] (A.out) -- (o);
+  \draw[nred, thick, dashed, rounded corners=6pt, fill=nred!6] ($(tx)+(-0.2,-0.45)$) rectangle ($(tx -| A.out)+(0.25,0.65)$);
+  \node[nred, font=\scriptsize\bfseries, above] at ($(tx)!0.5!(tx -| A.out)+(0,0.65)$) {$R_x$ bypasses $v_-$ node ($v_o$ unaffected)};
+\end{scope}
+\draw (m) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize\bfseries, below] at ($(m)+(-0.1,-0.15)$) {$v_-=0,\;i_-=0$};
+\draw (i) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below] at ($(i)+(0,-0.15)$) {$v_i$};
+\node[norange, font=\small\bfseries, right] at (o) {$v_o = -2v_i$};
+\end{circuitikz}
+
+\stepframe[输入电流分流与 3 倍压差]{恢复 $R_x$（紫）：$R$ 两端压差为 $v_i - 0 = v_i$（$i_1 = \frac{v_i}{R}$），而 $R_x$ 两端压差达 $v_i - (-2v_i) = 3v_i$（$i_x = \frac{3v_i}{R_x}$）。}
+\begin{circuitikz}
+\useasboundingbox (-5.8,-2.45) rectangle (4.5,3.75);
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m);
+\draw[nblue, very thick] ($(m)+(-2.0,0)$) coordinate (i) to[R, l_={$R$}, i>^={$i_1$}] (m);
+\draw (i) -- ++(-0.8,0) coordinate (src) to[V, l_={$v_i$}] ++(0,-2.0) node[ground]{};
+\draw[norange, very thick] (src) to[short, i>^={$i_i$}] (i);
+\draw (m) -- ++(0,1.0) coordinate (t) to[R, l={$2R$}] (t -| A.out) -- (A.out);
+\draw[npurple, very thick] (i) -- ++(0,2.1) coordinate (tx) to[R, l={$R_x$}, i>^={$i_x$}] (tx -| A.out) -- (t -| A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) to[short, -o] ++(0.8,0) coordinate (o);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (src) -- ($(i)+(0.3,0)$);
+  \draw[ngreen!30, line width=6pt, line cap=round] ($(m)+(-0.3,0)$) -- (A.-);
+  \draw[norange!30, line width=6pt, line cap=round] (A.out) -- (o);
+\end{scope}
+\draw (m) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize\bfseries, below] at ($(m)+(0,-0.15)$) {$0\,\mathrm{V}$};
+\draw (i) node[circ, color=nblue]{};
+\node[nblue, font=\small\bfseries, below] at ($(i)+(0,-0.15)$) {$v_i$};
+\node[norange, font=\small\bfseries, right] at (o) {$-2v_i$};
+\node[npurple, font=\scriptsize\bfseries, above] at ($(tx)!0.5!(tx -| A.out)+(0,0.52)$) {$\Delta v = 3v_i \Rightarrow i_x = \frac{3v_i}{R_x}$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (0.3,-1.9) {$i_i = i_1 + i_x = v_i\!\left(\frac{1}{R} + \frac{3}{R_x}\right)$};
+\end{circuitikz}
+
+\stepframe[等效输入电阻模型]{从输入端 $v_i$ 到地看入：$R$ 接虚地相当于接地 $R$（蓝），$R_x$ 因 $3$ 倍压差等效缩小为 $R_x/3$（紫），两者并联。}
+\begin{circuitikz}
+\useasboundingbox (-5.8,-2.45) rectangle (4.5,3.75);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (-3.6,2.1) -- (0.2,2.1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (-3.6,-0.6) -- (0.2,-0.6);
+\end{scope}
+\draw (-3.6,2.1) node[ocirc, color=nblue]{} to[short, i>^={$i_i$}] (-2.0,2.1);
+\node[nblue, font=\small\bfseries, left] at (-3.7,2.1) {$v_i$};
+\draw[nblue, very thick] (-2.0,2.1) to[R, l_={$R$}] (-2.0,-0.6);
+\draw (-2.0,2.1) -- (0.2,2.1);
+\draw[npurple, very thick] (0.2,2.1) to[R, l={$R_x / 3$}] (0.2,-0.6);
+\draw (-3.6,-0.6) node[ocirc, color=ngreen]{} -- (0.2,-0.6);
+\draw (-0.9,-0.6) node[ground]{};
+\node[ngreen, font=\small\bfseries, left] at (-3.7,-0.6) {GND};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=5pt, align=left] at (2.45,0.8) {$R_{eq} = R \parallel \dfrac{R_x}{3}$\\[5pt]$= \dfrac{R R_x}{3R + R_x}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+在 $v_i$ 端加测试电压 $v_i$，求输入电流 $i_i$。
+
+先求 $v_o$：$2R$ 构成负反馈，+ 端接地得 $v_- = 0$。$R_x$ 接在输入与输出之间而不连 − 端，故 − 端 KCL 只有两项：$\frac{0 - v_i}{R} + \frac{0 - v_o}{2R} = 0$，解得 $v_o = -2 v_i$（$R_x$ 的电流由理想电压源输出提供）。
+
+输入端流出两路电流：经 $R$ 到虚地为 $\frac{v_i - 0}{R}$，经 $R_x$ 到输出为 $\frac{v_i - (-2v_i)}{R_x} = \frac{3 v_i}{R_x}$。因此
+\[
+i_i = v_i\left(\frac{1}{R} + \frac{3}{R_x}\right), \qquad R_{eq} = \frac{v_i}{i_i} = R \parallel \frac{R_x}{3} = \frac{R R_x}{3R + R_x} .
+\]
+$R_x$ 两端电压为 $3v_i$，电流是接地时的 3 倍，从输入端看等效为 $R_x/3$。
+\end{solution}
+\begin{answer}
+$R_{eq} = \dfrac{R R_x}{3R + R_x}$
+\end{answer}
+\end{problem}
+
+\begin{problem}[设计：$a > 1 + b$ 的情况]\label{prob:opamp-design-5v1}
+设计一个电路，实现 $v_o = 5 v_1 - 2 v_2$（图 \ref{fig:opamp-p-design}）。(a) 说明为什么第 \ref{sec:opamp-design} 节的单 op amp 加分压器的方法做不到。(b) 用两个 op amp 设计（先反相，再用加法器）。(c) 再用一个 op amp 设计：$v_1$ 直接接 + 端，$v_2$ 经过 $R_1$ 接 − 端，反馈 $R_2$，− 端到地再加一个 $R_g$。
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\draw[thick] (0,0) rectangle (2.6,1.6);
+\node[align=center] at (1.3,0.8) {$5v_1 - 2v_2$};
+\draw (-1,1.2) node[left]{$v_1$} -- (0,1.2);
+\draw (-1,0.4) node[left]{$v_2$} -- (0,0.4);
+\draw (2.6,0.8) -- (3.6,0.8) node[right]{$v_o$};
+\end{tikzpicture}
+\caption{要实现的运算。}\label{fig:opamp-p-design}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[设计 $v_o = 5v_1 - 2v_2$ 的三种思路对比]
+\stepframe[(a) 单运放分压器为何失效]{按单运放差分形式，$b=2$ 固定 $R_2/R_1 = 2$，所需同相分压比 $k = \frac{a}{1+b} = \frac{5}{3} > 1$（红框），无源分压器不可能实现。}
+\begin{circuitikz}
+\useasboundingbox (-4.8,-3.35) rectangle (7.9,2.85);
+\draw (1.6,0.2) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_={$R_1$}] ++(-2.4,0) to[short, -o] ++(-0.3,0) node[left]{$v_2$};
+\draw (A.+) -- ++(-0.9,0) coordinate (p) to[R, l={$R_3$}] ++(-2.1,0) to[short, -o] ++(-0.3,0) node[left]{$v_1$};
+\draw (p) to[R, l={$R_4$}] ++(0,-2.0) node[ground]{};
+\draw (m) -- ++(0,1.4) coordinate (t) to[R, l={$R_2 = 2R_1$}] (t -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.9,0) node[right]{$v_o$};
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (-3.25,-2.5) rectangle (0.35,0.15);
+  \node[nred, font=\scriptsize\bfseries, right] at (0.55,-1.55) {$k = \dfrac{R_4}{R_3+R_4} = \dfrac{5}{1+2} = \dfrac{5}{3} > 1$};
+  \node[nred, font=\scriptsize\bfseries, right] at (0.55,-2.2) {impossible with passive divider!};
+\end{scope}
+\draw (m) node[circ]{} (p) node[circ]{};
+\end{circuitikz}
+
+\stepframe[(b) 两运放方案：反相 + 加法]{第一级反相器（蓝框）产出 $-5v_1$（橙），第二级加法器（绿框）在虚地汇合 $-5v_1$ 与 $v_2$，得 $v_o = 5v_1 - 2v_2$。}
+\begin{circuitikz}
+\useasboundingbox (-4.8,-3.35) rectangle (7.9,2.85);
+\draw (-0.1,0.1) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.5,0) coordinate (m) to[R, l_={$10\kohm$}] ++(-1.9,0) to[short, -o] ++(-0.3,0) coordinate (in1);
+\draw (m) -- ++(0,1.25) coordinate (t) to[R, l={$50\kohm$}] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.55) node[ground]{};
+\draw (A.out) -- ++(0.3,0) coordinate (o1) to[R, l={$10\kohm$}] ++(1.9,0) coordinate (m2);
+\draw (m2) -- ++(0.6,0) node[op amp, anchor=-] (B) {};
+\draw (m2) -- ++(0,1.25) coordinate (t2) to[R, l={$10\kohm$}] (t2 -| B.out) -- (B.out);
+\draw (m2) -- ++(0,-1.85) coordinate (m3) to[R, l={$5\kohm$}] ++(-2.1,0) to[short, -o] ++(-0.3,0) coordinate (in2);
+\draw (B.+) -- ++(-0.3,0) -- ++(0,-0.45) node[ground]{};
+\draw (B.out) to[short, -o] ++(0.75,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!5] (-4.1,-1.45) rectangle (1.3,2.35);
+  \node[nblue, font=\scriptsize\bfseries, above] at (-1.4,2.35) {Stage 1: $-5v_1$};
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!5] (1.7,-2.45) rectangle (6.75,2.35);
+  \node[ngreen, font=\scriptsize\bfseries, above] at (4.22,2.35) {Stage 2: Summing Amp};
+  \draw[norange!30, line width=6pt, line cap=round] (A.out) -- (o1);
+  \draw[ngreen!30, line width=6pt, line cap=round] (B.out) -- (out);
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[npurple, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (o1) node[circ, color=norange]{};
+\node[norange, font=\scriptsize\bfseries, below] at ($(o1)+(0,-0.15)$) {$-5v_1$};
+\draw (m2) node[circ, color=ngreen]{};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o$};
+\node[ngreen, font=\scriptsize\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=3pt] at (3.6,-2.95) {$v_o = -\!\left(\frac{10}{10}(-5v_1)+\frac{10}{5}v_2\right) = 5v_1 - 2v_2$};
+\end{circuitikz}
+
+\stepframe[(c) 单运放加 $R_g$ 抬高同相增益]{把 $v_1$ 直接接 $+$ 端（蓝，虚短 $v_- = v_1$），在 $-$ 端到地增设 $R_g$（橙框），为 $v_1$ 额外贡献 $+\frac{R_2}{R_g}$ 增益。}
+\begin{circuitikz}
+\useasboundingbox (-4.8,-3.35) rectangle (7.9,2.85);
+\draw (2.2,0.5) node[op amp, noinv input up] (A) {};
+\draw[nblue, very thick] (A.+) -- ++(-3.6,0) to[short, -o] ++(-0.3,0) coordinate (in1);
+\draw (A.-) -- ++(-0.5,0) coordinate (mf) -- ++(-0.8,0) coordinate (mg) to[R, l_={$R_1$}] ++(-2.3,0) to[short, -o] ++(-0.3,0) coordinate (in2);
+\draw[norange, very thick] (mg) to[R, l_={$R_g$}] ++(0,-2.1) node[ground]{};
+\draw (mf) -- ++(0,-1.3) coordinate (bf) to[R, l_={$R_2$}] (bf -| A.out) -- (A.out);
+\draw (A.out) to[short, -o] ++(0.9,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (in1) -- (A.+) (mg) -- (A.-);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] ($(mg)+(-0.9,-2.55)$) rectangle ($(mg)+(0.45,0.3)$);
+  \node[norange, font=\scriptsize\bfseries, left] at ($(mg)+(-0.95,-1.2)$) {adds $+\frac{R_2}{R_g}$};
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[npurple, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (mg) node[circ, color=nblue]{} (mf) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, above] at ($(mg)!0.5!(A.-)+(0,0.08)$) {$v_- = v_1$};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (2.8,-2.8) {$v_o = \!\left(1 + \frac{R_2}{R_1} + \frac{R_2}{R_g}\right)v_1 - \frac{R_2}{R_1}v_2$};
+\end{circuitikz}
+
+\stepframe[(c) 选值检验：10 kΩ、10 kΩ、20 kΩ]{令 $\frac{R_2}{R_1}=2$、$\frac{R_2}{R_g}=2$，取 $R_1 = R_g = 10\kohm$、$R_2 = 20\kohm$，单运放精确实现 $v_o = (1+2+2)v_1 - 2v_2 = 5v_1 - 2v_2$。}
+\begin{circuitikz}
+\useasboundingbox (-4.8,-3.35) rectangle (7.9,2.85);
+\draw (2.2,0.5) node[op amp, noinv input up] (A) {};
+\draw[nblue, very thick] (A.+) -- ++(-3.6,0) to[short, -o] ++(-0.3,0) coordinate (in1);
+\draw (A.-) -- ++(-0.5,0) coordinate (mf) -- ++(-0.8,0) coordinate (mg) to[R, l_={$10\kohm$}] ++(-2.3,0) to[short, -o] ++(-0.3,0) coordinate (in2);
+\draw[norange, very thick] (mg) to[R, l_={$10\kohm$}] ++(0,-2.1) node[ground]{};
+\draw[ngreen, very thick] (mf) -- ++(0,-1.3) coordinate (bf) to[R, l_={$20\kohm$}] (bf -| A.out) -- (A.out);
+\draw[ngreen, very thick] (A.out) to[short, -o] ++(0.9,0) coordinate (out);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (in1) -- (A.+) (mg) -- (A.-);
+  \draw[ngreen!30, line width=6pt, line cap=round] (A.out) -- (out);
+\end{scope}
+\node[nblue, font=\small\bfseries, left] at (in1) {$v_1$};
+\node[npurple, font=\small\bfseries, left] at (in2) {$v_2$};
+\draw (mg) node[circ, color=nblue]{} (mf) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize\bfseries, above] at ($(mg)!0.5!(A.-)+(0,0.08)$) {$v_- = v_1$};
+\node[ngreen, font=\small\bfseries, right] at (out) {$v_o = 5v_1 - 2v_2$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (2.8,-2.8) {$1 + \tfrac{20}{10} + \tfrac{20}{10} = 5,\quad -\tfrac{20}{10} = -2\;\checkmark$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 单 op amp 方案要求 $R_2/R_1 = b = 2$，所需分压比 $k = \frac{a}{1 + b} = \frac53 > 1$，无源分压器无法实现。
+
+(b) 第一级用反相放大器（输入 $10\kohm$、反馈 $50\kohm$），输出 $-5 v_1$。第二级用加法器，将 $-5v_1$ 经 $10\kohm$、$v_2$ 经 $5\kohm$ 接入虚地 − 端，反馈电阻 $R_f = 10\kohm$，得
+\[
+v_o = -\left(\frac{10}{10}(-5 v_1) + \frac{10}{5} v_2\right) = 5 v_1 - 2 v_2 \ \checkmark
+\]
+第一级输出是理想电压源，不受第二级 $10\kohm$ 影响。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[op amp] (A) {};
+\draw (A.-) -- ++(-0.6,0) coordinate (m) to[R, l_=$10\kohm$] ++(-2,0) to[short, -o] ++(-0.3,0) node[left]{$v_1$};
+\draw (m) -- ++(0,1.2) coordinate (t) to[R, l=$50\kohm$] (t -| A.out) -- (A.out);
+\draw (A.+) -- ++(-0.3,0) -- ++(0,-0.6) node[ground]{};
+\draw (A.out) -- ++(0.3,0) to[R, l=$10\kohm$] ++(2,0) coordinate (m2);
+\draw (m2) -- ++(0.9,0) node[op amp, anchor=-] (B) {};
+\draw (m2) -- ++(0,1.3) coordinate (t2) to[R, l=$10\kohm$] (t2 -| B.out) -- (B.out);
+\draw (m2) -- ++(0,-2.0) coordinate (m3) to[R, l=$5\kohm$] ++(-2.3,0) to[short, -o] ++(-0.3,0) node[left]{$v_2$};
+\draw (B.+) -- ++(-0.3,0) -- ++(0,-0.4) node[ground]{};
+\draw (B.out) to[short, -o] ++(0.8,0) node[right]{$v_o$};
+\draw (m2) node[circ]{};
+\end{circuitikz}
+\caption{两个 op amp 的设计：反相器后接加法器。}\label{fig:opamp-p-design-sol}
+\end{figure}
+
+(c) 由虚短得 $v_- = v_+ = v_1$。在 − 端对三个电阻写 KCL：
+\[
+\frac{v_1 - v_2}{R_1} + \frac{v_1}{R_g} + \frac{v_1 - v_o}{R_2} = 0 ,
+\]
+解出 $v_o = \left(1 + \frac{R_2}{R_1} + \frac{R_2}{R_g}\right) v_1 - \frac{R_2}{R_1}\, v_2$。对照 $5v_1 - 2v_2$ 得 $\frac{R_2}{R_1} = 2$、$\frac{R_2}{R_g} = 2$，取 $R_1 = R_g = 10\kohm$、$R_2 = 20\kohm$。$R_g$ 将 $v_1$ 的系数从 $1 + b = 3$ 抬高到 5。
+\end{solution}
+\begin{answer}
+(b) $10\kohm/50\kohm$ 反相器 + 加法器（$10\kohm$、$5\kohm$、$R_f = 10\kohm$）；(c) $R_1 = R_g = 10\kohm$，$R_2 = 20\kohm$
+\end{answer}
+\end{problem}
+
+\begin{problem}[非理想同相放大器带负载]\label{prob:opamp-rout-noninv}
+同相放大器 $R_1 = 1\kohm$（− 端到地），$R_2 = 4\kohm$（输出到 − 端），op amp 的 $A = 500$，$R_{in} = \infty$，$R_{out} = 200\ohm$；负载 $R_L = 1\kohm$，$v_{in} = 1$ V（图 \ref{fig:opamp-p-rout}）。(a) 求 $v_o$。(b) 求从输出端看进去的 Thévenin 等效，并用它核对 (a)。
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_{in}$, invert] (0,3) to[short, -o] (0.9,3) node[above]{$v_+$};
+\draw (1.7,3) node[above]{$v_-$} to[short, o-] (2.4,3) coordinate (b);
+\draw (b) to[R, l_=$R_1$] (2.4,0);
+\draw (b) -- (2.4,4.3) to[R, l=$R_2$] (6.6,4.3) -- (6.6,3);
+\draw (3.8,0) to[cV, l_=$A(v_+-v_-)$, invert] (3.8,3) to[R, l=$R_{out}$] (6.6,3);
+\draw (6.6,3) -- (7.6,3) to[R, l=$R_L$] (7.6,0);
+\draw (0,0) -- (7.6,0);
+\draw (1.2,0) node[ground]{};
+\draw (6.6,3) node[circ]{} node[above right]{$v_o$};
+\draw (b) node[circ]{};
+\end{circuitikz}
+\caption{同相放大器的非理想模型：受控源经过 $R_{out}$ 接到输出节点。}\label{fig:opamp-p-rout}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[非理想同相放大器分压求解与输出 Thévenin 等效]
+\stepframe[非理想模型与节点上色]{标出 $v_+$（蓝）、$v_-$（橙）、输出 $v_o$（紫）与地线（绿）；$R_{in}=\infty$，受控源 $v_A = 500 v_d$ 经 $R_{out} = 0.2\kohm$ 驱动反馈网络与负载 $R_L$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.4) rectangle (9.5,5.35);
+\begin{scope}[on background layer]
+  \draw[nblue!30, line width=6pt, line cap=round] (0,3) -- (0.9,3);
+  \draw[norange!30, line width=6pt, line cap=round, line join=round] (1.7,3) -- (2.4,3) -- (2.4,4.3) -- (2.9,4.3);
+  \draw[norange!30, line width=6pt, line cap=round] (2.4,3) -- (2.4,2.6);
+  \draw[npurple!30, line width=6pt, line cap=round, line join=round] (6.2,3) -- (7.8,3) -- (7.8,2.6);
+  \draw[npurple!30, line width=6pt, line cap=round, line join=round] (6.6,3) -- (6.6,4.3) -- (6.1,4.3);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0,0) -- (7.8,0);
+\end{scope}
+\draw (0,0) to[V, l={$1\,\mathrm{V}$}, invert] (0,3) to[short, -o] (0.9,3);
+\draw (1.7,3) to[short, o-] (2.4,3) coordinate (b);
+\draw (b) to[R, l_={$1\kohm$}] (2.4,0);
+\draw (b) -- (2.4,4.3) to[R, l={$4\kohm$}] (6.6,4.3) -- (6.6,3);
+\draw (3.8,0) to[cV, l_={$v_A=500v_d$}, invert] (3.8,3) to[R, l={$0.2\kohm$}] (6.6,3);
+\draw (6.6,3) -- (7.8,3) to[R, l={$R_L=1\kohm$}] (7.8,0);
+\draw (0,0) -- (7.8,0);
+\draw (1.2,0) node[ground]{};
+\draw (6.6,3) node[circ, color=npurple]{};
+\draw (b) node[circ, color=norange]{};
+\node[nblue, font=\small\bfseries, above] at (0.9,3.1) {$v_+$};
+\node[norange, font=\small\bfseries, above] at (1.7,3.1) {$v_-$};
+\node[npurple, font=\small\bfseries, above right] at (6.65,3.05) {$v_o$};
+\node[ngreen, font=\small\bfseries, below] at (1.2,-0.55) {GND};
+\end{circuitikz}
+
+\stepframe[(a) 拆开受控源：输入与输出分压]{把 $v_A$ 暂看作独立源：反馈分压（橙）得 $v_- = 0.2 v_o$；输出端 $R_L \parallel (R_1+R_2) = \frac{5}{6}\kohm$（紫框）与 $0.2\kohm$ 分压得 $v_o = \frac{25}{31}v_A$，联立解得 $v_o = 4.939\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.4) rectangle (9.5,5.35);
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!7] (1.45,0.2) -- (1.45,4.95) -- (6.2,4.95) -- (6.2,3.75) -- (2.95,3.75) -- (2.95,0.2) -- cycle;
+  \draw[npurple, very thick, dashed, rounded corners=6pt, fill=npurple!7] (6.3,0.15) rectangle (9.2,3.45);
+  \node[norange, font=\scriptsize\bfseries, above] at (3.8,4.95) {$v_- = \frac{1}{1+4}v_o = 0.2v_o \Rightarrow v_d = 1-0.2v_o$};
+  \node[npurple, font=\scriptsize\bfseries, above] at (7.75,3.5) {$1 \parallel 5 = \frac{5}{6}\kohm$};
+\end{scope}
+\draw (0,0) to[V, l={$1\,\mathrm{V}$}, invert] (0,3) to[short, -o] (0.9,3);
+\draw (1.7,3) to[short, o-] (2.4,3) coordinate (b);
+\draw[norange, thick] (b) to[R, l_={$1\kohm$}] (2.4,0);
+\draw[norange, thick] (b) -- (2.4,4.3) to[R, l={$4\kohm$}] (6.6,4.3) -- (6.6,3);
+\draw[npurple, very thick] (3.8,0) to[cV, l_={$v_A$}, invert] (3.8,3) to[R, l={$0.2\kohm$}] (6.6,3);
+\draw[npurple, very thick] (6.6,3) -- (7.8,3) to[R, l={$1\kohm$}] (7.8,0);
+\draw (0,0) -- (7.8,0);
+\draw (1.2,0) node[ground]{};
+\draw (6.6,3) node[circ, color=npurple]{} (b) node[circ, color=norange]{};
+\node[nblue, font=\small\bfseries, above] at (0.9,3.1) {$v_+$};
+\node[norange, font=\small\bfseries, above] at (1.7,3.1) {$v_-$};
+\node[npurple, font=\small\bfseries, below left] at (6.55,2.9) {$v_o$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (4.2,-0.95) {$v_o = \tfrac{25}{31}\cdot 500(1-0.2v_o) \;\Rightarrow\; v_o = 4.939\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[(b) 拆去 $R_L$ 求开路电压 $v_{oc}$]{拆去负载 $R_L$（红框灰显），输出节点仅接 $R_1+R_2 = 5\kohm$，分压得 $v_o = \frac{5}{5.2}v_A$，代回 $v_A = 500(1-0.2v_o)$ 得 $v_{oc} = 4.949\text{ V}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.4) rectangle (9.5,5.35);
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=6pt, fill=nred!6] (7.25,0.2) rectangle (9.2,3.3);
+  \node[nred, font=\scriptsize\bfseries, above] at (8.22,3.3) {remove $R_L$};
+  \draw[npurple!30, line width=6pt, line cap=round] (6.2,3) -- (7.1,3);
+\end{scope}
+\draw (0,0) to[V, l={$1\,\mathrm{V}$}, invert] (0,3) to[short, -o] (0.9,3);
+\draw (1.7,3) to[short, o-] (2.4,3) coordinate (b);
+\draw[norange, thick] (b) to[R, l_={$1\kohm$}] (2.4,0);
+\draw[norange, thick] (b) -- (2.4,4.3) to[R, l={$4\kohm$}] (6.6,4.3) -- (6.6,3);
+\draw[npurple, very thick] (3.8,0) to[cV, l_={$v_A$}, invert] (3.8,3) to[R, l={$0.2\kohm$}] (6.6,3) to[short, -o] (7.1,3);
+\draw (0,0) -- (7.1,0) node[ocirc]{};
+\begin{scope}[opacity=0.22]
+  \draw (7.1,3) -- (7.8,3) to[R, l={$R_L$}] (7.8,0) -- (7.1,0);
+\end{scope}
+\draw (1.2,0) node[ground]{};
+\draw (6.6,3) node[circ, color=npurple]{} (b) node[circ, color=norange]{};
+\node[nblue, font=\small\bfseries, above] at (0.9,3.1) {$v_+$};
+\node[norange, font=\small\bfseries, above] at (1.7,3.1) {$v_-$};
+\node[npurple, font=\scriptsize\bfseries, above] at (6.85,3.15) {$v_{oc}$};
+\node[npurple, font=\small\bfseries, fill=npurple!8, draw=npurple, rounded corners=4pt, inner sep=4pt] at (4.2,-0.95) {$v_{oc} = \tfrac{5}{5.2}\cdot 500(1-0.2v_{oc}) \;\Rightarrow\; v_{oc} = 4.949\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[(b) 置零加测试电流 $i$ 求 $R_{\mathrm{th}}$]{将 $v_{in}$ 短路置零（红框）得 $v_+ = 0$、$v_A = -100v_o$；输出端注入测试电流 $i$（蓝），KCL 给出 $\Rth = 1.979\ohm$（输出电阻被负反馈缩小约 $101$ 倍）。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.4) rectangle (9.5,5.35);
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!7] (-1.05,0.4) rectangle (0.6,2.6);
+  \draw[npurple!30, line width=6pt, line cap=round] (6.2,3) -- (8.3,3);
+\end{scope}
+\draw[nred, very thick] (0,0) -- (0,3);
+\node[nred, font=\scriptsize\bfseries, left] at (-0.08,1.5) {short};
+\draw (0,3) to[short, -o] (0.9,3);
+\draw (1.7,3) to[short, o-] (2.4,3) coordinate (b);
+\draw (b) to[R, l_={$1\kohm$}] (2.4,0);
+\draw (b) -- (2.4,4.3) to[R, l={$4\kohm$}] (6.6,4.3) -- (6.6,3);
+\draw[npurple, very thick] (3.8,0) to[cV, l_={$-100v_o$}, invert] (3.8,3) to[R, l={$0.2\kohm$}] (6.6,3);
+\draw[nblue, very thick] (8.3,0) to[I, l_={$i$}] (8.3,3) -- (6.6,3);
+\draw (0,0) -- (8.3,0);
+\draw (1.2,0) node[ground]{};
+\draw (6.6,3) node[circ, color=npurple]{} (b) node[circ, color=norange]{};
+\node[nred, font=\scriptsize\bfseries, above] at (0.7,3.1) {$v_+=0$};
+\node[norange, font=\scriptsize\bfseries, above] at (1.85,3.1) {$0.2v_o$};
+\node[npurple, font=\small\bfseries, above right] at (6.65,3.05) {$v_o$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=4pt] at (4.2,-0.95) {$i = \tfrac{v_o - (-100v_o)}{0.2} + \tfrac{v_o}{5} = 505.2\,v_o \;\Rightarrow\; R_{\mathrm{th}} = 1.979\,\Omega$};
+\end{circuitikz}
+
+\stepframe[Thévenin 等效核对]{从负载看入等效为 $4.949\text{ V}$ 串 $1.979\ohm$（蓝），接上 $R_L = 1\kohm$（绿）分压得 $4.939\text{ V}$，与 (a) 完全一致。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-1.4) rectangle (9.5,5.35);
+\begin{scope}[on background layer]
+  \draw[npurple!30, line width=6pt, line cap=round] (4.3,3.2) -- (6.4,3.2);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0.8,0.4) -- (6.4,0.4);
+\end{scope}
+\draw[nblue, very thick] (0.8,0.4) to[V, l={$4.949\,\mathrm{V}$}, invert] (0.8,3.2) to[R, l={$R_{\mathrm{th}}=1.979\,\Omega$}] (4.8,3.2);
+\draw (4.8,3.2) to[short, -o] (5.3,3.2) -- (6.4,3.2);
+\draw[ngreen, very thick] (6.4,3.2) to[R, l={$R_L = 1\kohm$}] (6.4,0.4);
+\draw (0.8,0.4) -- (5.3,0.4) node[ocirc]{} -- (6.4,0.4);
+\draw (3.2,0.4) node[ground]{};
+\node[npurple, font=\small\bfseries, above] at (5.3,3.35) {$v_o$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=5pt, align=center] at (4.1,-0.75) {$v_o = 4.949 \times \dfrac{1000}{1000+1.979} = 4.939\,\mathrm{V}\;\checkmark\qquad \Big(R_{\mathrm{th}} \approx \dfrac{R_{out}}{1+A\beta}\Big)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 用第 \ref{sec:opamp-nonideal} 节的步骤。输入一侧：$v_+ = 1$，$v_- = \frac{1}{1 + 4} v_o = 0.2\, v_o$，$v_d = 1 - 0.2\, v_o$。输出一侧：受控源 $v_A$ 经过 $R_{out} = 0.2\kohm$ 接到输出节点，输出节点上并着 $R_L = 1\kohm$ 和 $R_1 + R_2 = 5\kohm$，并联 $\frac{5}{6}\kohm$。分压：
+\[
+v_o = v_A \frac{5/6}{0.2 + 5/6} = \frac{25}{31}\, v_A .
+\]
+接回去：$v_A = 500(1 - 0.2 v_o)$，$v_o = \frac{25}{31} \times 500 (1 - 0.2 v_o)$。整理：$31 v_o = 12500 - 2500 v_o$，$v_o = \frac{12500}{2531} = 4.939$ V（理想值 5 V）。
+
+(b) 开路（去掉 $R_L$）：输出节点只接 $5\kohm$，$v_o = v_A \frac{5}{5.2}$，代入 $v_A = 500(1 - 0.2 v_o)$：$5.2 v_o = 2500 - 500 v_o$，$v_{oc} = \frac{2500}{505.2} = 4.949$ V。$\Rth$：$v_{in}$ 置零，在输出端加测试电流 $i$（流进），$v_A = -100\, v_o$；输出节点 KCL：$i = \frac{v_o - v_A}{0.2} + \frac{v_o}{5} = \frac{101 v_o}{0.2} + 0.2 v_o = 505.2\, v_o$（kΩ、mA），$\Rth = \frac{1}{505.2}\kohm = 1.979\ohm$。
+
+核对：$4.949 \times \frac{1000}{1000 + 1.979} = 4.939$ V ✓。$200\ohm$ 的输出电阻被负反馈缩小了约 100 倍（$1 + A\beta = 1 + 500 \times 0.2 = 101$，再和 $5\kohm$ 反馈网络并联）。
+\end{solution}
+\begin{answer}
+(a) $v_o = 4.939$ V；(b) $v_{oc} = 4.949$ V，$\Rth = 1.98\ohm$
+\end{answer}
+\end{problem}
+
+\begin{problem}[3 位 flash ADC：四舍五入]\label{prob:opamp-flash3}
+3 位 flash ADC，$V_{\mathrm{ref}} = 8$ V。希望输出的数 $N$ 是 $v_{in}$（以伏为单位）四舍五入后的整数，例如 4.2 V 给 4，4.6 V 给 5。电阻串从下到上是：一个 $R/2$，六个 $R$，最上面一个 $3R/2$（图 \ref{fig:opamp-p-flash3}）。(a) 需要几个比较器？(b) 求所有阈值。(c) $v_{in} = 4.2$ V 时哪些比较器输出为高？(d) 如果八个电阻都是 $R$，4.6 V 给出多少？
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,8) node[above]{$V_{\mathrm{ref}}$} to[short, o-] (0,8) to[R, l_=$3R/2$] (0,6.5);
+\foreach \y in {6.5,5.5,4.5,3.5,2.5,1.5} { \draw (0,\y) to[R, l_=$R$, bipoles/length=0.8cm] (0,\y-1); \draw (0,\y) node[circ]{} -- (1.2,\y) node[right]{to comparator}; }
+\draw (0,0.5) node[circ]{} -- (1.2,0.5) node[right]{to comparator};
+\draw (0,0.5) to[R, l_=$R/2$, bipoles/length=0.8cm] (0,-0.5) node[ground]{};
+\end{circuitikz}
+\caption{3 位 flash ADC 的电阻串。每个抽头接一个比较器的 − 端，$v_{in}$ 接所有 + 端。}\label{fig:opamp-p-flash3}
+\end{figure}
+\begin{solution}
+\begin{circuitsteps}[3 位 Flash ADC 阈值分压与四舍五入原理]
+\stepframe[电阻串与 7 个比较器]{$3$ 位需要 $2^3 - 1 = 7$ 个比较器；$V_{\mathrm{ref}} = 8\text{ V}$（红）经底端 $R/2$、中间 $6$ 只 $R$、顶端 $3R/2$ 接地（绿），输入端不取电流（$i_-=0$）。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.45) rectangle (9.6,7.35);
+\ctikzset{bipoles/length=0.58cm}
+\begin{scope}[on background layer]
+  \draw[nred!30, line width=6pt, line cap=round] (0.2,6.5) -- (0.2,6.15);
+  \draw[ngreen!30, line width=6pt, line cap=round] (0.2,0.0) -- (0.2,0.28);
+  \draw[norange!30, line width=5pt, line cap=round] (1.9,0.5) -- (1.9,5.3);
+\end{scope}
+\draw (0.2,6.5) node[ocirc, color=nred]{} to[R, l_={$3R/2$}] (0.2,5.5);
+\node[nred, font=\small\bfseries, above] at (0.2,6.6) {$V_{\mathrm{ref}}=8\,\mathrm{V}$};
+\foreach \y in {5.5,4.7,3.9,3.1,2.3,1.5} {
+  \draw (0.2,\y) to[R, l_={$R$}] (0.2,\y-0.8);
+}
+\draw (0.2,0.7) to[R, l_={$R/2$}] (0.2,0.0) node[ground]{};
+\node[ngreen, font=\scriptsize\bfseries, left] at (-0.1,-0.25) {GND};
+\foreach \y/\k in {0.7/1, 1.5/2, 2.3/3, 3.1/4, 3.9/5, 4.7/6, 5.5/7} {
+  \draw (0.2,\y) node[circ, color=nblue]{} -- (2.7,\y);
+  \draw[norange, thick] (1.9,\y-0.16) -- (2.7,\y-0.16);
+  \draw[thick, fill=white] (2.7,\y-0.28) -- (2.7,\y+0.28) -- (3.55,\y) -- cycle;
+  \node[font=\tiny] at (2.86,\y+0.12) {$-$};
+  \node[font=\tiny] at (2.86,\y-0.12) {$+$};
+  \draw (3.55,\y) to[short, -o] (4.25,\y) node[right, font=\scriptsize\bfseries]{$c_\k$};
+}
+\draw[norange, thick] (1.9,5.34) -- (1.9,-0.25) to[short, -o] (1.9,-0.55) node[below, norange, font=\small\bfseries]{$v_{in}$};
+\node[ngray, font=\scriptsize\bfseries, above] at (1.1,5.55) {$i_- = 0$};
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=5pt, align=left] at (7.15,3.2) {$2^3 - 1 = 7\text{ comparators}$\\[4pt]$R_{\mathrm{tot}} = \tfrac{1}{2}R + 6R + \tfrac{3}{2}R = 8R$};
+\end{circuitikz}
+
+\stepframe[分压求 7 个抽头阈值]{总电阻 $8R$ 均匀分压 $1\text{ V}/R$；底端 $R/2$ 分得 $0.5\text{ V}$（橙框），顶端 $3R/2$ 分得 $1.5\text{ V}$，抽头阈值依次为 $0.5, 1.5, \dots, 6.5\text{ V}$（蓝）。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.45) rectangle (9.6,7.35);
+\ctikzset{bipoles/length=0.58cm}
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (-1.25,-0.05) rectangle (0.65,0.75);
+  \draw[norange, very thick, dashed, rounded corners=5pt, fill=norange!8] (-1.25,5.48) rectangle (0.65,6.52);
+\end{scope}
+\draw (0.2,6.5) node[ocirc, color=nred]{} to[R, l_={$3R/2$}] (0.2,5.5);
+\node[nred, font=\small\bfseries, above] at (0.2,6.6) {$8\,\mathrm{V}$};
+\node[norange, font=\scriptsize\bfseries, right] at (0.75,6.0) {$\Delta V = 1.5\,\mathrm{V}$};
+\foreach \y in {5.5,4.7,3.9,3.1,2.3,1.5} {
+  \draw[nblue, thick] (0.2,\y) to[R, l_={$R$}] (0.2,\y-0.8);
+}
+\draw[norange, very thick] (0.2,0.7) to[R, l_={$R/2$}] (0.2,0.0) node[ground]{};
+\node[norange, font=\scriptsize\bfseries, right] at (0.75,0.22) {$\Delta V = 0.5\,\mathrm{V}$};
+\foreach \y/\v/\k in {0.7/0.5/1, 1.5/1.5/2, 2.3/2.5/3, 3.1/3.5/4, 3.9/4.5/5, 4.7/5.5/6, 5.5/6.5/7} {
+  \draw[nblue, thick] (0.2,\y) node[circ, color=nblue]{} -- (2.1,\y);
+  \node[nblue, font=\scriptsize\bfseries, right] at (2.15,\y) {$\v\,\mathrm{V}\;\;(\text{to }c_\k)$};
+}
+\node[nblue, font=\small\bfseries, fill=nblue!8, draw=nblue, rounded corners=4pt, inner sep=5pt, align=left] at (7.1,3.2) {$I = \dfrac{8\,\mathrm{V}}{8R} = \dfrac{1\,\mathrm{V}}{R}$\\[6pt]Each $R \to 1\,\mathrm{V}$\\Bottom $R/2 \to 0.5\,\mathrm{V}$};
+\end{circuitikz}
+
+\stepframe[$v_{\mathrm{in}} = 4.2\text{ V}$ 比较结果]{$v_{in} = 4.2\text{ V}$（橙虚线）高于下方 4 个阈值（$0.5\text{–}3.5\text{ V}$）而低于上方 3 个阈值（$4.5\text{–}6.5\text{ V}$），故 $c_1\text{–}c_4$ 输出高（绿）、$c_5\text{–}c_7$ 为低（灰），得 $N = 4$。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.45) rectangle (9.6,7.35);
+\ctikzset{bipoles/length=0.58cm}
+\begin{scope}[on background layer]
+  \fill[ngreen!8] (-0.3,0.35) rectangle (5.65,3.55);
+  \draw[norange, very thick, dashed] (-1.2,3.62) -- (5.8,3.62);
+\end{scope}
+\node[norange, font=\scriptsize\bfseries, right] at (5.85,3.62) {$v_{in} = 4.2\,\mathrm{V}$};
+\draw (0.2,6.5) node[ocirc]{} to[R, l_={$3R/2$}] (0.2,5.5);
+\node[font=\small\bfseries, above] at (0.2,6.6) {$8\,\mathrm{V}$};
+\foreach \y in {5.5,4.7,3.9,3.1,2.3,1.5} {
+  \draw (0.2,\y) to[R, l_={$R$}] (0.2,\y-0.8);
+}
+\draw (0.2,0.7) to[R, l_={$R/2$}] (0.2,0.0) node[ground]{};
+% Bottom 4 comparators HIGH (green)
+\foreach \y/\v/\k in {0.7/0.5/1, 1.5/1.5/2, 2.3/2.5/3, 3.1/3.5/4} {
+  \draw[ngreen, thick] (0.2,\y) node[circ, color=ngreen]{} -- (2.2,\y);
+  \node[ngreen, font=\scriptsize\bfseries, above] at (1.1,\y) {$\v\,\mathrm{V}$};
+  \draw[ngreen, very thick, fill=ngreen!12] (2.2,\y-0.25) -- (2.2,\y+0.25) -- (3.0,\y) -- cycle;
+  \draw[ngreen, very thick] (3.0,\y) to[short, -o] (3.6,\y) node[right, ngreen, font=\scriptsize\bfseries]{$c_\k = 1$ (HIGH)};
+}
+% Top 3 comparators LOW (greyed)
+\foreach \y/\v/\k in {3.9/4.5/5, 4.7/5.5/6, 5.5/6.5/7} {
+  \begin{scope}[opacity=0.3]
+    \draw (0.2,\y) node[circ]{} -- (2.2,\y);
+    \node[font=\scriptsize, above] at (1.1,\y) {$\v\,\mathrm{V}$};
+    \draw[thick, fill=white] (2.2,\y-0.25) -- (2.2,\y+0.25) -- (3.0,\y) -- cycle;
+    \draw (3.0,\y) to[short, -o] (3.6,\y) node[right, font=\scriptsize]{$c_\k = 0$ (LOW)};
+  \end{scope}
+}
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=5pt, align=left] at (7.45,1.9) {4 HIGH, 3 LOW\\[4pt]$N = 4$ (rounds $4.2$)};
+\end{circuitikz}
+
+\stepframe[均匀串 vs. 半位偏移（4.6 V 对比）]{对 $v_{in} = 4.6\text{ V}$：八只等值 $R$ 的阈值在整数 $1\text{–}7\text{ V}$，仅 4 路为高（截断得 $4$，红）；底端换为 $R/2$ 使阈值下移 $0.5\text{ V}$，5 路为高（四舍五入得 $5$，绿）。}
+\begin{circuitikz}
+\useasboundingbox (-2.0,-1.45) rectangle (9.6,7.35);
+\ctikzset{bipoles/length=0.52cm}
+% Left: uniform 8R ladder at x = -0.3
+\node[nred, font=\scriptsize\bfseries, above] at (1.1,6.75) {Uniform $8\times R$ (truncate)};
+\draw (-0.3,6.4) node[ocirc]{} to[R, l_={$R$}] (-0.3,5.6);
+\foreach \y in {5.6,4.8,4.0,3.2,2.4,1.6,0.8} {
+  \draw (-0.3,\y) to[R, l_={$R$}] (-0.3,\y-0.8);
+}
+\draw (-0.3,0.0) node[ground]{};
+\foreach \y/\v in {0.8/1, 1.6/2, 2.4/3, 3.2/4} {
+  \draw[nred, thick] (-0.3,\y) node[circ, color=nred]{} -- (0.8,\y) node[right, nred, font=\scriptsize\bfseries]{$\v\,\mathrm{V}\to 1$};
+}
+\foreach \y/\v in {4.0/5, 4.8/6, 5.6/7} {
+  \draw[opacity=0.3] (-0.3,\y) node[circ]{} -- (0.8,\y) node[right, font=\scriptsize]{$\v\,\mathrm{V}\to 0$};
+}
+\draw[norange, very thick, dashed] (-1.3,3.68) -- (3.1,3.68);
+\node[norange, font=\scriptsize\bfseries, above right] at (1.5,3.68) {$4.6\,\mathrm{V}$};
+\node[nred, font=\small\bfseries, fill=nred!8, draw=nred, rounded corners=4pt, inner sep=4pt] at (1.1,-0.9) {4 HIGH $\Rightarrow N = 4$};
+
+% Right: shifted R/2 ladder at x = 5.2
+\node[ngreen, font=\scriptsize\bfseries, above] at (6.7,6.75) {$R/2$ shifted (round)};
+\draw (5.2,6.4) node[ocirc]{} to[R, l_={$3R/2$}] (5.2,5.5);
+\foreach \y in {5.5,4.7,3.9,3.1,2.3,1.5} {
+  \draw (5.2,\y) to[R, l_={$R$}] (5.2,\y-0.8);
+}
+\draw[norange, thick] (5.2,0.7) to[R, l_={$R/2$}] (5.2,0.0) node[ground]{};
+\foreach \y/\v in {0.7/0.5, 1.5/1.5, 2.3/2.5, 3.1/3.5, 3.9/4.5} {
+  \draw[ngreen, thick] (5.2,\y) node[circ, color=ngreen]{} -- (6.3,\y) node[right, ngreen, font=\scriptsize\bfseries]{$\v\,\mathrm{V}\to 1$};
+}
+\foreach \y/\v in {4.7/5.5, 5.5/6.5} {
+  \draw[opacity=0.3] (5.2,\y) node[circ]{} -- (6.3,\y) node[right, font=\scriptsize]{$\v\,\mathrm{V}\to 0$};
+}
+\draw[norange, very thick, dashed] (4.2,4.15) -- (8.8,4.15);
+\node[norange, font=\scriptsize\bfseries, above right] at (7.3,4.15) {$4.6\,\mathrm{V}$};
+\node[ngreen, font=\small\bfseries, fill=ngreen!8, draw=ngreen, rounded corners=4pt, inner sep=4pt] at (6.7,-0.9) {5 HIGH $\Rightarrow N = 5$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) $2^3 - 1 = 7$ 个比较器（7 个抽头）。
+
+(b) 比较器输入端不取电流，电阻串构成串联分压器。总电阻 $\frac12 R + 6R + \frac32 R = 8R$，每个 $R$ 分得 1 V，$R/2$ 分得 0.5 V。自下而上的抽头阈值依次为 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5 V。
+
+(c) $v_{in} = 4.2$ V 高于 0.5、1.5、2.5、3.5 V 而低于 4.5 V，下方 4 个比较器输出为高，$N = 4$ ✓。
+
+(d) 八个相等电阻的阈值为 1, 2, …, 7 V，4.6 V 仅高于前 4 个阈值而给出 $N = 4$（截断取整）。底部的 $R/2$ 将所有阈值整体下移半个 LSB，从而实现四舍五入。
+\end{solution}
+\begin{answer}
+(a) 7；(b) 0.5, 1.5, …, 6.5 V；(c) 下面 4 个，$N = 4$；(d) $N = 4$
+\end{answer}
+\end{problem}

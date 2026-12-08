@@ -1,0 +1,2979 @@
+\chapter[二极管]{二极管电路}
+\chapterlede{二极管只让电流单向通过。它不是线性元件，但每个状态（导通或截止）都是线性的。这一章的核心只有一个做法：先拿掉二极管，看缺口两端的电压；再用它分析限幅器、逻辑门、整流器、峰值检测器、钳位和倍压电路。}
+\chapterwhen{第 3 周 · 10/13 · Davis §5.7}
+
+前面几章的电路都是线性的：电阻、电源，加起来、乘常数都成立。二极管是这门课遇到的第一个非线性元件。它的 i–v 关系弯成一个直角：电流朝一个方向几乎畅通，朝另一个方向几乎为零。
+
+二极管在任何一刻只处于导通或截止两种状态之一，在每种状态下都可换成一个线性元件（导线、电压源或断开）。因此二极管电路的分析核心就是判断状态：
+
+\begin{itemize}
+\item 先拿掉二极管，算出缺口两端的电压；
+\item 缺口电压超过导通电压，二极管导通；
+\item 输入变化时，“假装没接”的假设在某个输入值失效，该值就是状态切换的门槛。
+\end{itemize}
+
+\section[二极管做什么]{二极管做什么：只许电流单向通过}\label{sec:diode-what}
+
+\term{二极管} diode 是一个两端元件，它只让电流朝一个方向流。比如手机充电器里的二极管让电流只能从充电器流进电池，不能从电池倒流回去。
+
+\subsection{符号和参考方向}
+
+二极管的符号是一个三角形顶着一条竖线（图~\ref{fig:diode-symbol}）。三角形平的那一端叫 \term{anode}（阳极），竖线那一端叫 \term{cathode}（阴极）。三角形的尖指着允许电流流的方向：电流只能从 anode 流向 cathode。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) node[circ]{} node[left]{anode} to[D*, v^={$v_D$}, i>_={$i_D$}] (3,0) node[circ]{} node[right]{cathode};
+\end{circuitikz}
+\caption{二极管符号和参考方向。$v_D$ 的 $+$ 在 anode，$-$ 在 cathode；$i_D$ 从 anode 流向 cathode。三角形的尖就是允许的电流方向。}\label{fig:diode-symbol}
+\end{figure}
+
+参考方向这样定：先定电流 $i_D$ 从 anode 流向 cathode，再让电压顺着这个电流方向下降，也就是 $v_D = v_{\text{anode}} - v_{\text{cathode}}$。这就是 passive sign convention（无源符号约定）：电流从 $+$ 端流进元件。例如 anode 在 $3$ V、cathode 在 $2.4$ V，那么 $v_D = 0.6$ V。
+
+两个常用说法：
+\begin{itemize}
+\item \term{forward bias}（正向偏置）：$v_D > 0$，anode 比 cathode 高。电流可以顺着三角形的尖流过去。
+\item \term{reverse bias}（反向偏置）：$v_D < 0$，cathode 比 anode 高。几乎没有电流。
+\end{itemize}
+
+\subsection{真实二极管的 i–v 曲线}
+
+一个元件的 \term{i–v 曲线}（i–v characteristic）就是它两端电压和电流之间的关系图。Davis §5.7 从半导体物理得到真实二极管的公式：
+\[
+i_D = I_s\left(e^{v_D/V_T} - 1\right).
+\]
+$I_s$ 叫 reverse saturation current（反向饱和电流），典型值 $10^{-14}$ A；$V_T$ 叫 thermal voltage（热电压），室温下约 $25$ mV。代入数字：$v_D = 0.6$ V 时 $i_D = 10^{-14}e^{24} \approx 0.265$ mA；$v_D = 0.7$ V 时 $i_D \approx 14.5$ mA。电压只多了 $0.1$ V，电流却大了 55 倍。
+
+一般地，$v_D$ 每增加 $V_T\ln 10 \approx 58$ mV，电流就乘 10。所以只要电流在 mA 量级，$v_D$ 就几乎停在 $0.6$～$0.7$ V 之间。反向时 $e^{v_D/V_T} \to 0$，$i_D \approx -I_s$，小到可以当成 0。
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm, height=5cm, xmin=-0.35, xmax=0.85, ymin=-1.5, ymax=17, xlabel={$v_D$ (V)}, ylabel={$i_D$ (mA)}, xtick={0.7}, ytick={14.5}, yticklabel style={font=\scriptsize}, xticklabel style={font=\scriptsize}]
+\addplot[nblue, domain=-0.35:0.7015, samples=300] {1e-11*(exp(x/0.025)-1)};
+\draw[dashed, ngray] (axis cs:0.7,0) -- (axis cs:0.7,14.5) -- (axis cs:0,14.5);
+\node[font=\small, nblue, anchor=east] at (axis cs:0.55,8) {real};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm, height=5cm, xmin=-0.35, xmax=0.85, ymin=-1.5, ymax=17, xlabel={$v_D$}, ylabel={$i_D$}, xtick=\empty, ytick=\empty]
+\addplot[nred, very thick] coordinates {(-0.35,0) (0,0) (0,16)};
+\node[font=\small, nred, anchor=west] at (axis cs:0.03,8) {ON: $v_D = 0$, $i_D \ge 0$};
+\node[font=\small, nred, anchor=south] at (axis cs:-0.17,0.3) {OFF};
+\end{axis}
+\end{tikzpicture}
+\end{sidebyside}
+\caption{左：真实二极管的 i–v 曲线（$I_s = 10^{-14}$ A，$V_T = 25$ mV）。$0.6$ V 以下几乎没有电流，过了 $0.7$ V 电流猛增。右：理想二极管，两段直线拼成一个直角。}\label{fig:diode-iv}
+\end{figure}
+
+\subsection{理想二极管：单向开关}
+
+把真实曲线的拐点推到 $v_D = 0$，再把那段近乎竖直的曲线画成竖直，就得到 \term{理想二极管}（ideal diode）：一个只能单向导电的开关。它只有两个状态：
+\begin{itemize}
+\item \term{导通}（ON）：像一根导线，$v_D = 0$，电流可以是任意正值，$i_D \ge 0$。
+\item \term{截止}（OFF）：像断开，$i_D = 0$，电压可以是任意负值，$v_D \le 0$。
+\end{itemize}
+例如 $6$ V 电源经 $2\kohm$ 接一个顺向的理想二极管回到电源负端：二极管是导线，电流 $6/2 = 3$ mA，二极管两端 0 V。
+
+导通的理想二极管两端电压为 0 而电流不为 0：导线电阻为 0，无需压降，电流由回路中其他元件决定。下一节会给理想二极管加上 $0.7$ V 左右的导通电压，更接近真实曲线。
+
+\begin{recipe}[看清二极管的方向]
+\begin{enumerate}
+\item 找出 anode（三角形平的一端）和 cathode（竖线一端）。
+\item 在二极管旁边画一个从 anode 指向 cathode 的小箭头：电流只能沿这个箭头流。
+\item 在 anode 标 $+$、cathode 标 $-$，这就是 $v_D$ 的方向。
+\item 看电路想推电流的方向：和小箭头相同，二极管可能导通；相反，二极管截止。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[同一个回路，三种接法]\label{ex:diode-direction}
+三个回路都是 $6$ V 电源、$2\kohm$ 电阻和一个理想二极管。判断每个二极管导通还是截止，求电流和 $v_D$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$6$ V}] (0,0);
+\draw (0,2.4) to[R, l={$2\kohm$}] (2.4,2.4) to[D*] (2.4,0) -- (0,0);
+\node at (1.2,-0.5) {(a)};
+\draw (4.6,2.4) to[V, l_={$6$ V}] (4.6,0);
+\draw (4.6,2.4) to[R, l={$2\kohm$}] (7,2.4); \draw (7,0) to[D*] (7,2.4); \draw (7,0) -- (4.6,0);
+\node at (5.8,-0.5) {(b)};
+\draw (9.2,0) to[V, l={$6$ V}] (9.2,2.4);
+\draw (9.2,2.4) to[R, l={$2\kohm$}] (11.6,2.4); \draw (11.6,0) to[D*] (11.6,2.4); \draw (11.6,0) -- (9.2,0);
+\node at (10.4,-0.5) {(c)};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+(a) 二极管三角形朝下，anode 在上、cathode 在下，允许电流向下流。电源 $+$ 在上，推动顺时针电流（在二极管处向下），与导通方向一致，故二极管导通。理想二极管等效为导线，电流 $i_D = 6/2 = 3$ mA，$v_D = 0$。
+
+(b) 二极管三角形朝上，允许电流向上流；电源仍推动顺时针电流（在二极管处向下），方向相反，故二极管截止。此时 $i_D = 0$，电阻无压降，cathode 在 $6$ V、anode 在 $0$ V，得 $v_D = 0 - 6 = -6$ V。
+
+(c) 二极管仍朝上，但电源 $+$ 在下，推动逆时针电流（在二极管处向上），与导通方向一致，故导通，$i_D = 3$ mA，$v_D = 0$。
+
+(b) 和 (c) 的二极管画法相同而结论相反：决定导通的是电路两端施加的电压方向，而非二极管本身的朝向。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 判断导通时比较的是 \hot{anode 和 cathode 两点的电压}，不是“电源的 $+$ 端在哪”，也不是“某个节点电压是正的”。
+\item 电流只能从 anode 流向 cathode。算出来 $i_D < 0$，说明你假设的状态错了，不说明电流真的倒流。
+\end{itemize}
+\end{warn}
+
+\section[三种模型]{三种模型：每个状态都是线性元件}\label{sec:diode-models}
+
+用指数公式解电路很麻烦：一个电阻加一个二极管就要迭代（Davis 例 5.18 就是这样做的）。所以做题时总是把弯曲的 i–v 曲线换成两段直线：一段代表导通，一段代表截止。在每一段上，二极管都是一个普通的线性元件。课上用三种这样的模型，它们的区别只是导通那一段怎么画。
+
+\begin{itemize}
+\item \term{ideal switch}（理想开关模型）：上一节的理想二极管。
+\item \term{constant-voltage model}（恒压降模型）：导通时二极管两端固定为 \term{turn-on voltage}（导通电压）$\Von$。硅二极管 $\Von \approx 0.7$ V。例如 anode 接 $5$ V 的导通二极管，cathode 在 $4.3$ V。
+\item \term{piecewise-linear model}（分段线性模型）：导通时是电压源 $\Von$ 串一个 \term{series resistance}（串联电阻）$R_s$，两端电压 $\Von + R_s i_D$。例如 $\Von = 0.7$ V，$R_s = 100\ohm$，$i_D = 4$ mA 时两端 $0.7 + 0.1 \times 4 = 1.1$ V。Davis 把这两个参数记作 $V_0$ 和 $r_d$，叫 quasilinear model。
+\end{itemize}
+
+\begin{table}
+\centering
+\caption{三种二极管模型。三种模型截止时都是断开；检查条件对三种都一样，只是阈值不同（理想时 $\Von = 0$）。}\label{tab:diode-models}
+\begin{tabular}{lllll}
+\toprule
+模型 & 导通时换成 & 截止时换成 & 导通的检查 & 截止的检查 \\
+\midrule
+理想开关 & 导线 & 断开 & $i_D \ge 0$ & $v_D \le 0$ \\
+恒压降 & 电压源 $\Von$ & 断开 & $i_D \ge 0$ & $v_D \le \Von$ \\
+分段线性 & $\Von$ 串 $R_s$ & 断开 & $i_D \ge 0$ & $v_D \le \Von$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4cm, xmin=-0.6, xmax=1.6, ymin=-0.3, ymax=2.3, xlabel={$v_D$}, ylabel={$i_D$}, xtick=\empty, ytick=\empty]
+\addplot[nred, very thick] coordinates {(-0.6,0) (0,0) (0,2.2)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4cm, xmin=-0.6, xmax=1.6, ymin=-0.3, ymax=2.3, xlabel={$v_D$}, ylabel={$i_D$}, xtick={0.7}, xticklabels={$\Von$}, ytick=\empty]
+\addplot[nred, very thick] coordinates {(-0.6,0) (0.7,0) (0.7,2.2)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4cm, xmin=-0.6, xmax=1.6, ymin=-0.3, ymax=2.3, xlabel={$v_D$}, ylabel={$i_D$}, xtick={0.7}, xticklabels={$\Von$}, ytick=\empty]
+\addplot[nred, very thick] coordinates {(-0.6,0) (0.7,0) (1.5,2.2)};
+\node[font=\scriptsize, anchor=east] at (axis cs:1.0,1.5) {slope $\frac{1}{R_s}$};
+\end{axis}
+\end{tikzpicture}
+\end{sidebyside}
+\begin{circuitikz}
+\draw (0,0) node[circ]{} node[left]{anode} to[V, l={$\Von$}] (2,0) to[R, l={$R_s$}, i>_={$i_D$}] (4,0) node[circ]{} node[right]{cathode};
+\end{circuitikz}
+\caption{上：理想开关、恒压降、分段线性三种模型的 i–v。下：分段线性模型导通时的等效电路。电压源的 $+$ 在 anode 一侧，所以顺着电流走，先降 $\Von$，再在 $R_s$ 上降 $R_s i_D$。去掉 $R_s$ 就是恒压降模型，再让 $\Von = 0$ 就是理想开关。}\label{fig:diode-models}
+\end{figure}
+
+同一个电路用三种模型，数字会有多大差别？$9$ V 电源经 $2\kohm$ 接一个顺向二极管：理想开关给 $i_D = 9/2 = 4.5$ mA；恒压降（$0.7$ V）给 $(9 - 0.7)/2 = 4.15$ mA；分段线性（再加 $R_s = 100\ohm$）给 $8.3/2.1 = 3.95$ mA。
+
+\begin{recipe}[选哪个模型]
+\begin{enumerate}
+\item 题目指定了模型（比如写了“turn-on voltage $\Von$ and series resistance $R_s$”），就用题目的。
+\item 电源电压远大于 $0.7$ V，而且只关心通不通、电流大约多少：用理想开关。
+\item 电源只有几伏，要把电压和电流算准：用恒压降，$\Von = 0.7$ V。
+\item 题目给了 $R_s$，或者要知道导通以后输出还怎样随输入慢慢变：用分段线性。
+\item 只有题目给出 $I_s$ 和 $V_T$ 时才用指数公式（迭代求解）。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[Davis 例 5.18：四种模型比一比]\label{ex:diode-davis-5-18}
+$10$ V 电源经 $2\kohm$ 接一个二极管到地（二极管顺向）。分别用 (a) 理想开关，(b) 恒压降 $\Von = 0.7$ V，(c) 分段线性 $\Von = 0.65$ V、$R_s = 5\ohm$，(d) 指数公式（$I_s = 10^{-14}$ A，$V_T = 25$ mV）求 $V_D$ 和 $I_D$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$10$ V}] (0,0);
+\draw (0,2.4) to[R, l={$2\kohm$}, i>^={$I_D$}] (2.8,2.4) to[D*, l_={$D$}, v^>={$V_D$}] (2.8,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+单回路 KVL 给出 $I_D = (10 - V_D)/2$（mA，$V_D$ 单位 V）。拿掉二极管后缺口电压为 $10$ V，远大于 $\Von$，四种模型下均导通。
+
+(a) 理想开关：$V_D = 0$，$I_D = 10/2 = 5$ mA。
+
+(b) 恒压降：$V_D = 0.7$ V，$I_D = (10 - 0.7)/2 = 4.65$ mA。
+
+(c) 分段线性：回路串入 $0.65$ V 与 $5\ohm$：
+\[
+I_D = \frac{10 - 0.65}{2 + 0.005} = 4.663\ \text{mA},\qquad V_D = 0.65 + 0.005 \times 4.663 = 0.673\ \text{V}.
+\]
+
+(d) 指数公式：联立 KVL 与 $V_D = V_T\ln(I_D/I_s)$，从 $V_D = 0$ 开始迭代，交替计算 $I_D$ 与新的 $V_D$ 直至收敛：
+
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+次数 & 用的 $V_D$（V） & KVL 给的 $I_D$（mA） \\
+\midrule
+1 & $0$ & $5.000$ \\
+2 & $0.6734$ & $4.663$ \\
+3 & $0.6717$ & $4.664$ \\
+4 & $0.6717$ & $4.664$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+答案 $V_D = 0.6717$ V，$I_D = 4.664$ mA。
+
+比较：恒压降差 $0.3\%$，分段线性几乎一样，理想开关差 $7\%$。电源是 $10$ V，远大于 $0.7$ V，所以模型怎么选差别都不大。电源只比 $0.7$ V 大一点时就不是这样了（见练习~\ref{prob:diode-davis-5-7-1}）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 导通的二极管换成 $\Von$ 电压源时，\hot{$+$ 端在 anode 一侧}。顺着电流（anode 到 cathode）走，电压下降 $\Von$。
+\item 带 $\Von$ 的模型，截止的检查是 \hot{$v_D \le \Von$，不是 $v_D \le 0$}。$v_D = 0.5$ V 的二极管是截止的。
+\item 分段线性模型导通时，二极管两端不是固定的 $\Von$，而是 $\Von + R_s i_D$，电流越大压降越大。
+\end{itemize}
+\end{warn}
+
+\begin{problem}[Davis 5.7-1]\label{prob:diode-davis-5-7-1}
+$10$ V 电源经 $10\kohm$ 接到节点 $A$；$A$ 经 $1\kohm$ 接地，同时经一个顺向二极管接地。(a) 用指数公式（$I_s = 10^{-14}$ A，$V_T = 25$ mV）迭代求二极管电流 $I_D$。(b) 用理想开关和恒压降（$0.7$ V）各求一次 $I_D$，和 (a) 比较，说明为什么差别这么大。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$10$ V}] (0,0);
+\draw (0,2.4) to[R, l={$10\kohm$}] (2.6,2.4) node[circ]{} node[above]{$A$} to[R, l_={$1\kohm$}] (2.6,0);
+\draw (2.6,2.4) -- (4.6,2.4) to[D*, l={$D$}, i>^={$I_D$}] (4.6,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{hint}
+先把二极管左边换成 Thévenin 等效，电路就和例题~\ref{ex:diode-davis-5-18}一样了。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[Thévenin 等效与三种二极管模型对比]
+\stepframe[拿掉 $D$ 求 Thévenin]{断开二极管看缺口：分压得 $\Vth = v_{\mathrm{gap}} = 0.909$ V，关掉电源并联得 $\Rth = 0.909\kohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.75) rectangle (9.6,3.85);
+\draw (0,2.6) to[V, l_={$10\,\mathrm{V}$}] (0,0);
+\draw (0,2.6) to[R, l={$10\kohm$}] (2.6,2.6) node[circ, color=norange]{} node[above, norange]{$A$} to[R, l_={$1\kohm$}] (2.6,0);
+\draw (2.6,2.6) -- (4.8,2.6) -- (4.8,2.15) node[ocirc, color=norange]{};
+\draw (4.8,0.65) node[ocirc, color=norange]{} -- (4.8,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\begin{scope}[opacity=0.25]
+  \draw (4.8,2.15) to[D*] (4.8,0.65);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (4.15,0.45) rectangle (5.45,2.35);
+\end{scope}
+\node[norange, font=\scriptsize] at (4.45,2.05) {$+$};
+\node[norange, font=\scriptsize] at (4.45,0.75) {$-$};
+\node[norange, font=\scriptsize, anchor=west] at (5.65,2.1) {$\Vth = v_{\mathrm{gap}} = 10\cdot\frac{1}{11} = 0.909\,\mathrm{V}$};
+\node[norange, font=\scriptsize, anchor=west] at (5.65,1.4) {$\Rth = 10\kohm \parallel 1\kohm = 0.909\kohm$};
+\node[norange, font=\scriptsize, anchor=west] at (5.65,0.7) {$0.909\,\mathrm{V} > 0.7\,\mathrm{V} \Rightarrow D\text{ ON}$};
+\end{circuitikz}
+\stepframe[理想开关模型]{Thévenin 等效下将 $D$ 换为短路（$V_D = 0$），得 $I_D = 0.909 / 0.909 = 1.00$ mA。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.75) rectangle (9.6,3.85);
+\draw (0,2.6) to[V, l_={$0.909\,\mathrm{V}$}] (0,0);
+\draw (0,2.6) to[R, l={$909\ohm$}] (3.0,2.6) -- (4.8,2.6) node[circ, color=nblue]{} node[above, nblue]{$A$};
+\draw[nblue, very thick] (4.8,2.6) -- (4.8,0);
+\draw (4.8,0) -- (0,0);
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (4.15,0.35) rectangle (5.45,2.35);
+\end{scope}
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (5.15,2.0) -- (5.15,0.8);
+\node[nblue, font=\scriptsize, anchor=west] at (5.65,2.1) {Ideal switch ($V_D = 0\,\mathrm{V}$)};
+\node[nblue, font=\scriptsize, anchor=west] at (5.65,1.35) {$I_D = \dfrac{0.909\,\mathrm{V}}{909\ohm} = 1.00\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.65,0.6) {overestimates by $3\times$};
+\end{circuitikz}
+\stepframe[恒压降模型 ($0.7$ V)]{将 $D$ 换为 $0.7$ V 电压源（$+$ 在阳极），电阻仅剩 $0.209$ V，得 $I_D = 0.230$ mA。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.75) rectangle (9.6,3.85);
+\draw (0,2.6) to[V, l_={$0.909\,\mathrm{V}$}] (0,0);
+\draw (0,2.6) to[R, l={$909\ohm$}] (3.0,2.6) -- (4.8,2.6) node[circ, color=norange]{} node[above, norange]{$A$};
+\draw[norange, very thick] (4.8,2.6) to[V, l_={$0.7\,\mathrm{V}$}] (4.8,0);
+\draw (4.8,0) -- (0,0);
+\begin{scope}[on background layer]
+  \draw[norange, thick, dashed, rounded corners=6pt, fill=norange!8] (3.55,0.25) rectangle (5.45,2.45);
+\end{scope}
+\draw[norange, very thick, -{Stealth[length=6pt]}] (3.3,2.95) -- (4.5,2.95) node[midway, above, font=\scriptsize]{$I_D = 0.230\,\mathrm{mA}$};
+\node[norange, font=\scriptsize, anchor=west] at (5.65,2.1) {Constant drop ($V_D = 0.7\,\mathrm{V}$)};
+\node[norange, font=\scriptsize, anchor=west] at (5.65,1.35) {$I_D = \dfrac{0.909 - 0.7}{0.909} = 0.230\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.65,0.6) {underestimates by $31\%$};
+\end{circuitikz}
+\stepframe[指数模型迭代收敛]{保留指数特性迭代 $0.700 \to 0.597 \to 0.606$ V，收敛于 $V_D = 0.606$ V、$I_D = 0.334$ mA。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.75) rectangle (9.6,3.85);
+\draw (0,2.6) to[V, l_={$0.909\,\mathrm{V}$}] (0,0);
+\draw (0,2.6) to[R, l={$909\ohm$}] (3.0,2.6) -- (4.8,2.6) node[circ, color=ngreen]{} node[above, ngreen]{$A$};
+\draw[ngreen, very thick] (4.8,2.6) to[D*, l_={$D$}] (4.8,0);
+\draw (4.8,0) -- (0,0);
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (4.05,0.25) rectangle (5.45,2.45);
+\end{scope}
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (3.3,2.95) -- (4.5,2.95) node[midway, above, font=\scriptsize]{$I_D = 0.334\,\mathrm{mA}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.65,2.15) {Exp model: $V_D = 0.606\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.65,1.45) {$I_D = 0.334\,\mathrm{mA}$ (exact)};
+\node[ngray, font=\scriptsize, anchor=west] at (5.65,0.75) {$\Vth = 0.909\,\mathrm{V} \approx \Von \Rightarrow$ model sensitive};
+\end{circuitikz}
+\end{circuitsteps}
+
+拿掉二极管，从它两端往左看。开路电压是 $1\kohm$ 和 $10\kohm$ 的分压：$\Vth = 10 \times \frac{1}{11} = 0.909$ V。关掉电源，两个电阻并联：$\Rth = 10 \parallel 1 = 0.909\kohm$。现在电路是“$0.909$ V 串 $909\ohm$ 再接二极管”。
+
+(a) KVL：$I_D = (0.909 - V_D)/0.909$（mA）；二极管：$V_D = 0.025\ln(I_D/10^{-11})$（$I_D$ 用 mA，所以 $I_s = 10^{-11}$ mA）。从 $V_D = 0.7$ V 开始迭代：
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+次数 & 用的 $V_D$（V） & KVL 给的 $I_D$（mA） \\
+\midrule
+1 & $0.7$ & $0.230$ \\
+2 & $0.5965$ & $0.344$ \\
+3 & $0.6065$ & $0.333$ \\
+4 & $0.6057$ & $0.334$ \\
+5 & $0.6058$ & $0.334$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+答案 $I_D = 0.334$ mA，$V_D = 0.606$ V。
+
+(b) 理想开关：$0.909 > 0$，导通，$I_D = 0.909/0.909 = 1.00$ mA。恒压降：$0.909 > 0.7$，导通，$I_D = (0.909 - 0.7)/0.909 = 0.230$ mA。
+
+三个答案是 $1.00$、$0.230$、$0.334$ mA，差了几倍。原因是开路电压 $0.909$ V 只比 $0.7$ V 大一点：二极管两端的电压占了电源的大部分，模型里那零点几伏的误差直接决定了电阻上剩多少电压，也就决定了电流。和例题~\ref{ex:diode-davis-5-18}（电源 $10$ V）对比：电源远大于 $\Von$ 时模型影响小，接近 $\Von$ 时必须用题目指定的模型。
+\end{solution}
+\begin{answer}
+指数模型 $I_D = 0.334$ mA（$V_D = 0.606$ V）；理想开关 $1.00$ mA；恒压降 $0.230$ mA。
+\end{answer}
+\end{problem}
+
+\section[拿掉二极管看缺口]{核心方法：先拿掉二极管，看缺口电压}\label{sec:diode-gap}
+
+\begin{idea}
+二极管电路的难点在于状态未知。先将其拿掉留下缺口，剩下的线性电路可直接求解：若缺口电压超过 $\Von$，二极管必然导通；不超过则截止，拿掉二极管后的电路就是答案。输入变化时，“假装没接”的假设在某个输入值失效，该值就是状态切换的门槛。
+\end{idea}
+
+\term{缺口电压}（gap voltage）$v_{\mathrm{gap}}$：把二极管拿掉以后，原来 anode 那一点的电压减去原来 cathode 那一点的电压。它就是从二极管两端看进去的开路电压（open-circuit voltage）。例如 $5$ V 电源经 $1\kohm$ 接到缺口的 anode 端，缺口的 cathode 端接一个 $2$ V 电池：电阻里没有电流，没有压降，$v_{\mathrm{gap}} = 5 - 2 = 3$ V。
+
+\begin{recipe}[单个二极管：拿掉它，看缺口电压]
+\begin{enumerate}
+\item 把二极管拿掉，留下一个缺口；在原来 anode 的一端标 $+$，cathode 的一端标 $-$。
+\item 解拿掉二极管以后的线性电路，求缺口电压 $v_{\mathrm{gap}} = v(+\text{端}) - v(-\text{端})$。
+\item 若 $v_{\mathrm{gap}} \le \Von$：二极管截止，第 2 步的电路就是答案，二极管两端电压就是 $v_{\mathrm{gap}}$。
+\item 若 $v_{\mathrm{gap}} > \Von$：二极管导通。放回模型再解；或者直接用 $i_D = \dfrac{v_{\mathrm{gap}} - \Von}{\Rth + R_s}$，$\Rth$ 是从缺口看进去的 Thévenin 电阻。
+\item 电路里有参数（$\vin$、电池电压等）时，把 $v_{\mathrm{gap}}$ 写成参数的函数，令 $v_{\mathrm{gap}} = \Von$，解出的参数值就是门槛：门槛一侧二极管截止，另一侧导通。
+\end{enumerate}
+\end{recipe}
+
+\paragraph{为什么这一步判断是准的。}拿掉二极管以后，剩下的电路是线性的。前面讲线性电路的一章说过，从两个端点看进去，任何线性电路都等效于一个电压源串一个电阻（Thévenin 等效）。这里那个电压源就是 $v_{\mathrm{gap}}$，电阻是 $\Rth$。把二极管接回去：
+\begin{itemize}
+\item 如果它截止，它两端的电压就是开路电压 $v_{\mathrm{gap}}$。截止要求 $v_{\mathrm{gap}} \le \Von$。
+\item 如果它导通，回路里只有 $v_{\mathrm{gap}}$、$\Rth$、$\Von$、$R_s$，电流 $i_D = (v_{\mathrm{gap}} - \Von)/(\Rth + R_s)$。导通要求 $i_D \ge 0$，也就是 $v_{\mathrm{gap}} \ge \Von$。
+\end{itemize}
+两个条件刚好互补，所以缺口电压一算出来，状态就定了。例如 $v_{\mathrm{gap}} = 2$ V，$\Rth = 4\kohm$，$\Von = 0.7$ V，$R_s = 0$：导通，$i_D = 1.3/4 = 0.325$ mA。在门槛 $v_{\mathrm{gap}} = \Von$ 上，两个状态给出同样的结果（$i_D = 0$，$v_D = \Von$），所以输出在门槛处是连续的。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,3) to[V, l_={$V_s$}] (0,0);
+\draw (0,3) to[R, l={$R_1 = 6\kohm$}] (2.6,3) node[circ]{} node[above]{$A$} to[R, l_={$R_2 = 3\kohm$}] (2.6,0);
+\draw (2.6,3) to[D*, l={$D$}] (4.8,3) to[R, l={$R_3 = 2\kohm$}] (7,3) to[V, l={$V_B$}] (7,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\end{circuitikz}
+\caption{例题~\ref{ex:diode-gap-basic} 的电路。二极管 $\Von = 0.7$ V，$R_s = 0$（恒压降模型）。两个电源都是 $+$ 在上。}\label{fig:diode-gap-circuit}
+\end{figure}
+
+\begin{example}[一个二极管：状态和两个门槛]\label{ex:diode-gap-basic}
+图~\ref{fig:diode-gap-circuit}。(a) $V_s = 15$ V，$V_B = 3$ V，求 $i_D$ 和 $v_A$。(b) $V_s = 15$ V 不变，$V_B$ 多大时二极管截止？$V_B = 5$ V 时 $v_A$ 是多少？(c) $V_B = 3$ V 不变，$V_s$ 多大时二极管导通？写出 $i_D$ 对 $V_s$ 的分段函数。每个答案先写字母形式，再代数字。
+\begin{solution}
+\begin{circuitsteps}[缺口电压法求解步骤（$V_s = 15$ V，$V_B = 3$ V）]
+\stepframe[原电路]{$V_s = 15$ V，$V_B = 3$ V，恒压降模型 $\Von = 0.7$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (8.7,4.5);
+\draw (0,3) to[V, l_={$15\,\mathrm{V}$}] (0,0);
+\draw (0,3) to[R, l={$6\kohm$}] (2.6,3) node[circ]{} node[above]{$A$} to[R, l_={$3\kohm$}] (2.6,0);
+\draw (2.6,3) to[D*, l={$D$}] (5.0,3) to[R, l={$2\kohm$}] (7.4,3) to[V, l={$3\,\mathrm{V}$}] (7.4,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\end{circuitikz}
+\stepframe[拿掉 $D$ 测缺口电压]{左侧分压得 $v_A = 5$ V，右侧无电流为 $3$ V，缺口电压 $v_{\mathrm{gap}} = 2\text{ V} > 0.7\text{ V}$，故 $D$ 导通。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (8.7,4.5);
+\draw (0,3) to[V, l_={$15\,\mathrm{V}$}] (0,0);
+\draw (0,3) to[R, l={$6\kohm$}] (2.6,3) node[circ]{} node[above]{$A$} to[R, l_={$3\kohm$}] (2.6,0);
+\draw (2.6,3) -- (3.05,3) node[ocirc, color=norange]{};
+\draw (4.55,3) node[ocirc, color=norange]{} -- (5.0,3);
+\draw (5.0,3) to[R, l={$2\kohm$}] (7.4,3) to[V, l={$3\,\mathrm{V}$}] (7.4,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, fill=norange!8] (3.8,3.0) circle[radius=1.05];
+\end{scope}
+\node[norange, font=\scriptsize] at (3.25,2.65) {$+$};
+\node[norange, font=\scriptsize] at (4.35,2.65) {$-$};
+\node[norange, font=\scriptsize] at (3.8,3.45) {$v_{\mathrm{gap}}=2\,\mathrm{V}$};
+\node[norange, font=\scriptsize] at (3.8,4.25) {$2\,\mathrm{V} > 0.7\,\mathrm{V}\Rightarrow\mathrm{ON}$};
+\node[ngray, font=\scriptsize, below left] at (2.5,2.9) {$5\,\mathrm{V}$};
+\node[ngray, font=\scriptsize, below right] at (5.05,2.9) {$3\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[原地换为 $0.7$ V 电压源并核验]{将 $D$ 换为 $0.7$ V 电压源（$+$ 在阳极），算得 $i_D = 0.325\text{ mA} > 0$ 且 $v_A = 4.35$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (8.7,4.5);
+\draw (0,3) to[V, l_={$15\,\mathrm{V}$}] (0,0);
+\draw (0,3) to[R, l={$6\kohm$}] (2.6,3) node[circ, color=nblue]{} node[above, nblue]{$A$} to[R, l_={$3\kohm$}] (2.6,0);
+\draw[nblue, very thick] (2.6,3) to[V, l={$0.7\,\mathrm{V}$}] (5.0,3);
+\draw (5.0,3) to[R, l={$2\kohm$}] (7.4,3) to[V, l={$3\,\mathrm{V}$}] (7.4,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.9,2.15) rectangle (4.7,3.95);
+\end{scope}
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (3.1,4.15) -- (4.5,4.15) node[midway, above, font=\scriptsize]{$i_D = 0.325\,\mathrm{mA} > 0$};
+\node[nblue, font=\scriptsize, below left] at (2.5,2.85) {$v_A = 4.35\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 拿掉二极管，缺口 $+$ 端为 $A$，$-$ 端为 $R_3$ 左端。断开后 $R_3$ 无电流，右端电位为 $V_B$；$A$ 点为 $R_1$、$R_2$ 分压：
+\[
+v_{\mathrm{gap}} = V_s\frac{R_2}{R_1 + R_2} - V_B = 15 \times \frac{3}{9} - 3 = 5 - 3 = 2\ \text{V}.
+\]
+由于 $2 > 0.7$，二极管导通。关掉两个电源，从缺口看进去的等效电阻为 $\Rth = R_1 \parallel R_2 + R_3 = 2 + 2 = 4\kohm$，因此
+\[
+i_D = \frac{v_{\mathrm{gap}} - \Von}{\Rth} = \frac{2 - 0.7}{4} = 0.325\ \text{mA}.
+\]
+$A$ 左侧等效为 $5$ V 串 $2\kohm$，电流 $0.325$ mA 从 $A$ 流出，故 $v_A = 5 - 2 \times 0.325 = 4.35$ V。核对：$v_A - \Von - R_3 i_D = 4.35 - 0.7 - 0.65 = 3 = V_B$。
+
+(b) 截止要求 $v_{\mathrm{gap}} \le \Von$：
+\[
+V_s\frac{R_2}{R_1 + R_2} - V_B \le \Von \;\Longleftrightarrow\; V_B \ge V_s\frac{R_2}{R_1 + R_2} - \Von = 5 - 0.7 = 4.3\ \text{V}.
+\]
+$V_B = 5$ V 时二极管截止，拿掉二极管的电路直接给出 $v_A = 5$ V，此时 $v_D = 5 - 5 = 0 \le 0.7$ V，状态自洽。
+
+(c) 导通要求
+\[
+V_s\frac{R_2}{R_1 + R_2} - V_B > \Von \;\Longleftrightarrow\; V_s > \frac{R_1 + R_2}{R_2}\left(V_B + \Von\right) = 3 \times 3.7 = 11.1\ \text{V}.
+\]
+$V_s = 11.1$ V 就是“假装二极管没接”假设失效的门槛。超过门槛后导通，分段函数为
+\begin{equation*}
+i_D = \begin{cases} 0, & V_s \le 11.1\ \text{V} \\ \dfrac{V_s R_2/(R_1 + R_2) - V_B - \Von}{R_1 \parallel R_2 + R_3} = \dfrac{V_s - 11.1}{12}\ \text{mA}, & V_s > 11.1\ \text{V} \end{cases}
+\end{equation*}
+代入 $V_s = 15$ V 得 $(15 - 11.1)/12 = 0.325$ mA，与 (a) 一致；在 $V_s = 11.1$ V 两段均给出 0，曲线连续。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 截止的条件是 $v_{\mathrm{gap}} \le \Von$。$v_{\mathrm{gap}} = 0.4$ V 是正的，但二极管仍然截止。
+\item 缺口电压是\hot{两个点的电压差}。两端都要算：上例里 cathode 端不是地，是 $V_B$。
+\item 门槛问的是参数（这里是 $V_s$ 或 $V_B$）的值。算出缺口电压的条件以后，要换回成参数的范围。
+\item 每个答案先写字母形式（parametric），再写数字。例如先写 $\frac{R_1 + R_2}{R_2}(V_B + \Von)$，再写 $11.1$ V。
+\end{itemize}
+\end{warn}
+
+\section[多个二极管]{多个二极管：猜状态、解、检查}\label{sec:diode-multiple}
+
+只有一个二极管时，缺口电压直接决定状态。有好几个二极管时，一个二极管的缺口电压取决于其他二极管通不通。所以要先猜一组状态，解出来，再检查这组猜测是否自洽。$n$ 个二极管有 $2^n$ 种组合，不能一个个试；下面的做法让第一次猜测通常就对，最多再改一两次。
+
+\begin{recipe}[多个二极管]
+\begin{enumerate}
+\item 把所有二极管都拿掉，求每个缺口电压。
+\item 第一次猜：缺口电压 $\le \Von$ 的猜截止；超过 $\Von$ 的里面，只让缺口电压最大的那一个导通，其余先猜截止。
+\item 按猜测画等效电路（导通的换成 $\Von$，$+$ 在 anode 一侧，有 $R_s$ 就串上；截止的断开），解这个线性电路。
+\item 检查每一个二极管：导通的，电流 $i_D \ge 0$（从 anode 流向 cathode）；截止的，缺口电压 $\le \Von$（不是 $\le 0$）。
+\item 全部通过就是答案。否则：如果有截止的二极管缺口电压超过 $\Von$，把超得最多的那个改成导通；如果没有，把电流为负的导通二极管改成截止。回到第 3 步。
+\end{enumerate}
+\end{recipe}
+
+\begin{note}
+这些步骤不是电路随时间发生的过程。电路在同一时刻只有一组真实的状态，我们只是不知道是哪一组，所以一组一组地试。被否定的那组从来没有发生过。只含电阻、独立电源和二极管的电路，所有能通过检查的状态组给出同样的节点电压（不需要证明），所以找到一组通过的就可以停下。
+\end{note}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,3) to[V, l_={$12$ V}] (0,0);
+\draw (0,3) to[R, l={$R_1 = 2\kohm$}] (2.8,3) node[circ]{} node[above]{$A$};
+\draw (2.8,3) to[D*, l_={$D_1$}] (2.8,1.5) to[R, l_={$R_2 = 4\kohm$}] (2.8,0);
+\draw (2.8,3) -- (5.2,3) to[D*, l={$D_2$}] (5.2,1.5) to[V, l={$V_B$}] (5.2,0) -- (0,0);
+\draw (2.8,0) node[circ]{};
+\end{circuitikz}
+\caption{例题~\ref{ex:diode-two} 的电路。两个二极管 $\Von = 0.7$ V，$R_s = 0$。$V_B$ 的 $+$ 在上。}\label{fig:diode-two}
+\end{figure}
+
+\begin{example}[两个二极管抢同一个节点]\label{ex:diode-two}
+图~\ref{fig:diode-two}。(a) $V_B = 5$ V，求 $v_A$ 和两个二极管的电流。(b) $V_B = 7.8$ V，再求一次。(c) $V_B$ 在什么范围内 $D_2$ 导通？写出字母形式和数字。
+\begin{solution}
+\begin{circuitsteps}[双二极管状态假设与检验（$V_B = 5$ V）]
+\stepframe[原电路]{两只二极管共用节点 $A$，均取 $\Von = 0.7$ V，$V_B = 5$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (10.5,5.0);
+\draw (0,3.8) to[V, l_={$12\,\mathrm{V}$}] (0,0);
+\draw (0,3.8) to[R, l={$2\kohm$}] (2.8,3.8) node[circ]{} node[above]{$A$};
+\draw (2.8,3.8) to[D*, l_={$D_1$}] (2.8,1.9) to[R, l_={$4\kohm$}] (2.8,0);
+\draw (2.8,3.8) -- (6.6,3.8) to[D*, l={$D_2$}] (6.6,1.9) to[V, l={$5\,\mathrm{V}$}] (6.6,0) -- (0,0);
+\draw (2.8,0) node[circ]{};
+\end{circuitikz}
+\stepframe[两管均断开求缺口电压]{$v_A = 12$ V，$v_{\mathrm{gap},1} = 12$ V、$v_{\mathrm{gap},2} = 7$ V，优先猜缺口最大的 $D_1$ 导通。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (10.5,5.0);
+\draw (0,3.8) to[V, l_={$12\,\mathrm{V}$}] (0,0);
+\draw (0,3.8) to[R, l={$2\kohm$}] (2.8,3.8) node[circ]{} node[above]{$A$};
+\draw (2.8,3.8) -- (2.8,3.4) node[ocirc, color=norange]{};
+\draw (2.8,2.3) node[ocirc, color=norange]{} -- (2.8,1.9) to[R, l_={$4\kohm$}] (2.8,0);
+\draw (2.8,3.8) -- (6.6,3.8) -- (6.6,3.4) node[ocirc, color=norange]{};
+\draw (6.6,2.3) node[ocirc, color=norange]{} -- (6.6,1.9) to[V, l={$5\,\mathrm{V}$}] (6.6,0) -- (0,0);
+\draw (2.8,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.2,2.1) rectangle (3.4,3.6);
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (6.0,2.1) rectangle (7.2,3.6);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=west] at (3.55,2.85) {$v_{\mathrm{gap},1}=12\,\mathrm{V}$};
+\node[norange, font=\scriptsize, anchor=west] at (7.35,2.85) {$v_{\mathrm{gap},2}=7\,\mathrm{V}$};
+\node[norange, font=\scriptsize, above right] at (3.1,3.85) {$v_A = 12\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[假设 1：$D_1$ 导通、$D_2$ 截止（矛盾）]{$D_1$ 换为 $0.7$ V 得 $v_A = 8.23$ V，但 $D_2$ 缺口电压 $3.23\text{ V} > 0.7\text{ V}$，矛盾！}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (10.5,5.0);
+\draw (0,3.8) to[V, l_={$12\,\mathrm{V}$}] (0,0);
+\draw (0,3.8) to[R, l={$2\kohm$}] (2.8,3.8) node[circ, color=nblue]{} node[above, nblue]{$A$};
+\draw[nblue, very thick] (2.8,3.8) to[V, l_={$0.7\,\mathrm{V}$}] (2.8,1.9);
+\draw (2.8,1.9) to[R, l_={$4\kohm$}] (2.8,0);
+\draw (2.8,3.8) -- (6.6,3.8) -- (6.6,3.4) node[ocirc, color=nred]{};
+\draw (6.6,2.3) node[ocirc, color=nred]{} -- (6.6,1.9) to[V, l={$5\,\mathrm{V}$}] (6.6,0) -- (0,0);
+\draw (2.8,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (1.3,2.05) rectangle (3.45,3.65);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (6.0,2.1) rectangle (7.2,3.6);
+\end{scope}
+\node[nblue, font=\scriptsize, above right] at (3.1,3.85) {$v_A = 8.23\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (3.6,2.85) {$i_{D1}=1.88\,\mathrm{mA}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.35,3.08) {$v_{\mathrm{gap},2}=3.23\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.35,2.55) {$>0.7\,\mathrm{V}$ (fail!)};
+\end{circuitikz}
+\stepframe[假设 2：两管均导通（通过）]{两管均换为 $0.7$ V 得 $v_A = 5.7$ V，核验 $i_{D1} = 1.25\text{ mA} > 0$、$i_{D2} = 1.9\text{ mA} > 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.6) rectangle (10.5,5.0);
+\draw (0,3.8) to[V, l_={$12\,\mathrm{V}$}] (0,0);
+\draw (0,3.8) to[R, l={$2\kohm$}] (2.8,3.8) node[circ, color=ngreen]{} node[above, ngreen]{$A$};
+\draw[ngreen, very thick] (2.8,3.8) to[V, l_={$0.7\,\mathrm{V}$}] (2.8,1.9);
+\draw (2.8,1.9) to[R, l_={$4\kohm$}] (2.8,0);
+\draw (2.8,3.8) -- (6.6,3.8);
+\draw[ngreen, very thick] (6.6,3.8) to[V, l={$0.7\,\mathrm{V}$}] (6.6,1.9);
+\draw (6.6,1.9) to[V, l={$5\,\mathrm{V}$}] (6.6,0) -- (0,0);
+\draw (2.8,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.3,2.05) rectangle (3.45,3.65);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (5.95,2.05) rectangle (8.1,3.65);
+\end{scope}
+\node[ngreen, font=\scriptsize, above right] at (3.1,3.85) {$v_A = 5.7\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (3.6,2.85) {$i_{D1}=1.25\,\mathrm{mA}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (8.25,2.85) {$i_{D2}=1.9\,\mathrm{mA}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 先拿掉两个二极管：$R_1$ 无电流，$v_A = 12$ V；$D_1$ 缺口电压 $12 - 0 = 12$ V，$D_2$ 缺口电压 $12 - 5 = 7$ V。两者均超 $0.7$ V，先猜缺口最大的 $D_1$ 导通、$D_2$ 截止。
+
+此时单回路包含 $12$ V、$R_1$、$0.7$ V、$R_2$，电流 $\frac{12 - 0.7}{2 + 4} = 1.883$ mA，$v_A = 12 - 2 \times 1.883 = 8.233$ V。检验：$i_{D1} = 1.883$ mA $\ge 0$ $\checkmark$，但 $D_2$ 缺口电压 $8.233 - 5 = 3.233$ V $> 0.7$ $\times$，假设失败。
+
+改猜两管均导通：$D_2$ 将 $A$ 钉在 $V_B + \Von = 5.7$ V，各支路电流为
+\[
+i_{R_1} = \frac{12 - 5.7}{2} = 3.15\ \text{mA},\qquad i_{D1} = \frac{5.7 - 0.7}{4} = 1.25\ \text{mA},\qquad i_{D2} = i_{R_1} - i_{D1} = 1.9\ \text{mA}.
+\]
+两电流均 $\ge 0$ $\checkmark$，故 $v_A = 5.7$ V，$i_{D1} = 1.25$ mA，$i_{D2} = 1.9$ mA。
+
+(b) $V_B = 7.8$ V 时，全断开得 $D_2$ 缺口电压 $12 - 7.8 = 4.2$ V，仍小于 $D_1$ 的 $12$ V，故仍先猜 $D_1$ 导通、$D_2$ 截止，得 $v_A = 8.233$ V。检验：$D_2$ 缺口电压 $8.233 - 7.8 = 0.433$ V $\le 0.7$ $\checkmark$，$i_{D1} = 1.883$ mA $\ge 0$ $\checkmark$。答案 $v_A = 8.233$ V，$i_{D1} = 1.883$ mA，$i_{D2} = 0$。
+
+若把截止条件错写成“$\le 0$”，将 $D_2$ 改为导通会得到下表最后一行的矛盾：
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+猜测 & $v_A$（V） & 检查 & 结论 \\
+\midrule
+都截止 & $12$ & $D_1$ 缺口 $12 > 0.7$ $\times$ & 否 \\
+$D_1$ 截止，$D_2$ 导通 & $8.5$ & $D_1$ 缺口 $8.5 > 0.7$ $\times$ & 否 \\
+$D_1$ 导通，$D_2$ 截止 & $8.233$ & $i_{D1} = 1.883$ $\checkmark$；$D_2$ 缺口 $0.433 \le 0.7$ $\checkmark$ & 是 \\
+都导通 & $8.5$ & $i_{D2} = \frac{12 - 8.5}{2} - \frac{8.5 - 0.7}{4} = -0.2$ $\times$ & 否 \\
+\bottomrule
+\end{tabular}
+\end{center}
+四种组合里只有一种通过检查。
+
+(c) $D_2$ 截止时 $A$ 仅由 $D_1$ 支路决定：
+\[
+v_A = V_s - R_1\frac{V_s - \Von}{R_1 + R_2} = 12 - 2 \times \frac{11.3}{6} = 8.233\ \text{V}.
+\]
+$D_2$ 导通要求其缺口电压超过 $\Von$：
+\[
+v_A - V_B > \Von \;\Longleftrightarrow\; V_B < V_s - R_1\frac{V_s - \Von}{R_1 + R_2} - \Von = 8.233 - 0.7 = 7.533\ \text{V}.
+\]
+故 $V_B < 7.533$ V 时 $D_2$ 导通（(a) 的情形），$V_B \ge 7.533$ V 时截止（(b) 的情形）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item \hot{每个二极管都要检查}：导通的查电流，截止的查缺口电压。只查一半，错的猜测也会“通过”。
+\item 查电流时方向要对：$i_D$ 以从 anode 流向 cathode 为正。
+\item 有 $R_s$ 时，导通的二极管不会把节点钉死在 $\Von$ 上：节点电压还要加 $R_s i_D$，必须写 KCL 解。
+\end{itemize}
+\end{warn}
+
+\section[传输特性]{传输特性：输出随输入怎样变}\label{sec:diode-transfer}
+
+前几节的电源都是固定的数。现在让输入 $\vin$ 变化，问输出 $\vout$ 怎样跟着变。把 $\vout$ 画成 $\vin$ 的函数，这张图叫 \term{transfer characteristic}（传输特性）。例如一个理想二极管把输出钳在 $3$ V 以下，传输特性就是 $\vout = \min(\vin, 3)$。
+
+只有电阻、电源和二极管的电路没有“记忆”：$\vout$ 只取决于此刻的 $\vin$，和过去的输入无关。所以先画出传输特性，任何输入波形都可以一个点一个点地查出输出波形。
+
+随着 $\vin$ 变化，二极管会在某些输入值换状态。这些输入值叫 \term{breakpoint}（转折点）。两个 breakpoint 之间每个二极管的状态固定，电路是线性的，所以 $\vout$ 是 $\vin$ 的一次函数，传输特性是一条折线。
+
+\begin{recipe}[传输特性]
+\begin{enumerate}
+\item 选一个好算的输入值（通常 $\vin = 0$），用前两节的方法定每个二极管的状态。
+\item 在这组状态下，把 $\vout$ 写成 $\vin$ 的一次函数，先字母后数字。
+\item 写出每个截止二极管的缺口电压和每个导通二极管的电流，都写成 $\vin$ 的函数。令缺口电压 $= \Von$、电流 $= 0$，解出 $\vin$；离当前区间最近的那个就是下一个 breakpoint。
+\item 过了这个 breakpoint，把对应二极管的状态改掉，回到第 2 步，直到覆盖整个输入范围。
+\item 在每个 breakpoint 检查相邻两段给出同一个 $\vout$（折线是连续的）。答案写成分段函数：先写参数形式，再写数字。
+\end{enumerate}
+\end{recipe}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,3.2) to[V, l_={$\vin$}] (0,0);
+\draw (0,3.2) to[R, l={$R_1 = 1\kohm$}] (2.6,3.2) node[circ]{} to[R, l_={$R_2 = 1\kohm$}] (2.6,0);
+\draw (2.6,3.2) -- (4.4,3.2) to[D*, l_={$D_1$}] (4.4,1.6) to[V, l={$V_1 = 1.3$ V}] (4.4,0);
+\draw (4.4,3.2) -- (7.8,3.2); \draw (7.8,1.6) to[D*, l_={$D_2$}] (7.8,3.2); \draw (7.8,0) to[V, l_={$V_2 = 0.3$ V}] (7.8,1.6);
+\draw (7.8,3.2) to[short, -o] (10.6,3.2); \draw (0,0) -- (10.6,0) node[ocirc]{};
+\draw (10.6,3.2) to[open, v^={$\vout$}] (10.6,0);
+\foreach \x in {2.6,4.4,7.8} \draw (\x,0) node[circ]{};
+\draw (4.4,3.2) node[circ]{}; \draw (7.8,3.2) node[circ]{};
+\end{circuitikz}
+\caption{例题~\ref{ex:diode-transfer} 的电路。两个二极管都是 $\Von = 0.7$ V、$R_s = 0.5\kohm$。$V_1$ 的 $+$ 在上；$V_2$ 的 $+$ 在下，所以 $D_2$ 的 anode 在 $-0.3$ V。}\label{fig:diode-transfer-circuit}
+\end{figure}
+
+\begin{example}[两个二极管、带 $R_s$ 的传输特性]\label{ex:diode-transfer}
+图~\ref{fig:diode-transfer-circuit}，$\vin$ 从 $-10$ V 到 $10$ V。求 $\vout(\vin)$，标出 breakpoint 和每段斜率，再写出两个二极管的电流。
+\begin{solution}
+先看 $\vin = 0$：假设两管截止，则无电流且 $\vout = 0$；$D_1$ 缺口电压 $0 - 1.3 = -1.3$ V，$D_2$ 缺口电压 $-0.3 - 0 = -0.3$ V，均 $\le 0.7$ V，假设成立。两管均截止时由 $R_1$、$R_2$ 分压：
+\[
+\vout = \frac{R_2}{R_1 + R_2}\,\vin = \frac{\vin}{2}.
+\]
+
+求转折点：$D_1$ 的缺口电压为 $\vout - V_1 = \frac{\vin}{2} - 1.3$，令其等于 $0.7$ 得 $\vin = \frac{R_1 + R_2}{R_2}(V_1 + \Von) = 4$ V；$D_2$ 的缺口电压为 $-V_2 - \vout = -0.3 - \frac{\vin}{2}$，令其等于 $0.7$ 得 $\vin = -\frac{R_1 + R_2}{R_2}(V_2 + \Von) = -2$ V。
+
+$\vin > 4$ V 时 $D_1$ 导通（换为 $0.7$ V 串 $0.5\kohm$），对输出节点写 KCL：
+\[
+\frac{\vin - \vout}{R_1} = \frac{\vout}{R_2} + \frac{\vout - V_1 - \Von}{R_s} \;\Rightarrow\; \vout = \frac{R_2 R_s\,\vin + R_1 R_2\,(V_1 + \Von)}{R_1 R_2 + R_1 R_s + R_2 R_s} = \frac{0.5\,\vin + 2}{2} = \frac{\vin}{4} + 1.
+\]
+此时 $D_2$ 缺口电压 $-0.3 - \vout < -2.3 < 0.7$ 仍截止，$i_{D1} = \frac{\vout - 2}{0.5} = \frac{\vin - 4}{2}$ mA $> 0$ $\checkmark$。
+
+$\vin < -2$ V 时 $D_2$ 导通，电流 $i_{D2} = \frac{-V_2 - \Von - \vout}{R_s}$ 流入输出节点。KCL 给出：
+\[
+\frac{\vin - \vout}{R_1} + i_{D2} = \frac{\vout}{R_2} \;\Rightarrow\; \vout = \frac{R_2 R_s\,\vin - R_1 R_2\,(V_2 + \Von)}{R_1 R_2 + R_1 R_s + R_2 R_s} = \frac{\vin - 2}{4}.
+\]
+此时 $i_{D2} = \frac{-1 - \vout}{0.5} = \frac{-2 - \vin}{2}$ mA $> 0$ $\checkmark$。
+
+连续性检验：$\vin = 4$ V 时两段均得 $2$ V；$\vin = -2$ V 时两段均得 $-1$ V $\checkmark$。分段函数为：
+\begin{equation*}
+\vout = \begin{cases} \dfrac{R_2 R_s\vin - R_1 R_2 (V_2 + \Von)}{R_1R_2 + R_1R_s + R_2R_s} = \dfrac{\vin - 2}{4}, & \vin < -\dfrac{R_1 + R_2}{R_2}(V_2 + \Von) = -2\ \text{V} \\
+\dfrac{R_2}{R_1 + R_2}\vin = \dfrac{\vin}{2}, & -2 \le \vin \le 4\ \text{V} \\
+\dfrac{R_2 R_s\vin + R_1 R_2 (V_1 + \Von)}{R_1R_2 + R_1R_s + R_2R_s} = \dfrac{\vin}{4} + 1, & \vin > \dfrac{R_1 + R_2}{R_2}(V_1 + \Von) = 4\ \text{V}. \end{cases}
+\end{equation*}
+$\vin = \pm 10$ V 时 $\vout = 3.5$ V 和 $-3$ V。电流：$i_{D1} = \max\!\left(0, \frac{\vin - 4}{2}\right)$ mA，$i_{D2} = \max\!\left(0, \frac{-2 - \vin}{2}\right)$ mA；$\vin = 10$ V 时 $i_{D1} = 3$ mA，$\vin = -10$ V 时 $i_{D2} = 4$ mA。
+
+导通段的斜率为什么是 $\frac14$：从输出往右看，导通的二极管是一个 $0.5\kohm$ 接到固定电压，和 $R_2$ 并联成 $\frac13\kohm$；它和 $R_1$ 分压，斜率 $\frac{1/3}{1 + 1/3} = \frac14$。如果 $R_s = 0$，斜率就是 0，输出被完全钳平。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=6cm, axis lines=left, xmin=-10.5, xmax=11, ymin=-3.6, ymax=4.2, xlabel={$\vin$ (V)}, ylabel={$\vout$ (V)}, xtick={-10,-2,4,10}, ytick={-3,-1,2,3.5}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:-10.5,0) -- (axis cs:11,0);
+\draw[ngray, thin] (axis cs:0,-3.6) -- (axis cs:0,4.2);
+\addplot[ngray, dashed, domain=-7:8.4] {x/2};
+\addplot[nblue, very thick, domain=-10:10, samples=400] {x>4 ? x/4+1 : (x<-2 ? (x-2)/4 : x/2)};
+\draw[dashed, ngray] (axis cs:4,0) -- (axis cs:4,2) -- (axis cs:0,2);
+\draw[dashed, ngray] (axis cs:-2,0) -- (axis cs:-2,-1) -- (axis cs:0,-1);
+\node[font=\scriptsize, anchor=north west] at (axis cs:6.3,2.4) {slope $\frac14$};
+\node[font=\scriptsize, anchor=south east] at (axis cs:1.6,1.0) {slope $\frac12$};
+\node[font=\scriptsize, anchor=north] at (axis cs:-7,-2.4) {slope $\frac14$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线是传输特性，灰虚线是没有二极管时的 $\vin/2$。两个 breakpoint 以外，输出被“压弯”但没有完全变平。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item breakpoint 是 \hot{$\vin$ 的值}。上例中 $D_1$ 在 $\vout = 2$ V 时开始导通，但 breakpoint 是 $\vin = 4$ V：要用截止段的公式 $\vout = \vin/2$ 换回去。
+\item 导通以后不要忘了 $R_s$：有 $R_s$ 时输出不是平的，而是斜率变小。
+\item 题目要求“parametric and numerical”时，每一段都要写出字母公式，再写数字。只写数字会丢分。
+\end{itemize}
+\end{warn}
+
+\subsection{同一个方法画二端网络的 i–v}
+
+把一个二端网络两端的电压 $v$ 当成“输入”，流进网络的电流 $i$ 当成“输出”，上面的步骤就能画出网络的 i–v 曲线。最基本的积木是一条支路：二极管、直流电压源 $V_0$、电阻 $R$ 串联（图~\ref{fig:diode-ramp}）。用缺口电压：拿掉二极管，支路里没有电流，缺口电压就是 $v - V_0$。所以 $v \le V_0 + \Von$ 时 $i = 0$；超过以后二极管导通，
+\[
+i = \frac{v - V_0 - \Von}{R + R_s}.
+\]
+这是一条从 $V_0 + \Von$ 开始的斜坡（ramp）。例如 $V_0 = 1.3$ V，$R = 1.9\kohm$，$\Von = 0.7$ V，$R_s = 0.1\kohm$：$v \le 2$ V 时 $i = 0$，之后 $i = (v - 2)/2$ mA，$v = 5$ V 时 $i = 1.5$ mA。
+
+几条支路并联时，两端电压相同，电流相加，所以 i–v 曲线就是各支路的斜坡相加：每多一条支路，曲线在它的门槛处斜率增加 $\frac{1}{R + R_s}$。把支路里的二极管和电压源一起倒过来，就得到只在 $v$ 足够负时才导通的支路。练习~\ref{prob:diode-ramp-design} 用这个办法设计一个折线 i–v。
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,3.4) node[ocirc]{} node[left]{$+$} -- (1,3.4) to[D*, l={$D$}] (1,2.2) to[V, l={$V_0$}] (1,1) to[R, l={$R$}] (1,-0.2) -- (0,-0.2) node[ocirc]{} node[left]{$-$};
+\draw[-{Stealth[length=5pt]}] (0.15,3.75) -- (0.75,3.75) node[midway, above]{$i$};
+\draw (-0.35,1.6) node{$v$};
+\end{circuitikz}
+\begin{tikzpicture}
+\begin{axis}[width=6cm, height=4.6cm, xmin=-1, xmax=6, ymin=-0.4, ymax=2.6, xlabel={$v$}, ylabel={$i$}, xtick={2}, xticklabels={$V_0 + \Von$}, ytick=\empty, tick label style={font=\scriptsize}]
+\addplot[nblue, very thick] coordinates {(-1,0) (2,0) (6,2)};
+\node[font=\scriptsize, anchor=east] at (axis cs:3.7,1.3) {slope $\frac{1}{R + R_s}$};
+\end{axis}
+\end{tikzpicture}
+\end{sidebyside}
+\caption{一条“二极管 $+$ 电压源 $+$ 电阻”支路（$V_0$ 的 $+$ 在上）和它的 i–v：一条从 $V_0 + \Von$ 开始的斜坡。}\label{fig:diode-ramp}
+\end{figure}
+
+\section[限幅器]{限幅器：把波形削平}\label{sec:diode-clippers}
+
+\term{clipper}（限幅器，也叫 limiter）把输入超过某个电压的部分削掉，其余部分原样通过。例如音频放大器前面加一个限幅器，防止过大的信号烧坏喇叭。最常见的接法：输入先经过一个串联电阻 $R$，输出端到地接“二极管 $+$ 电池”。
+
+\begin{itemize}
+\item 二极管 anode 接输出、cathode 接电池 $V_B$（$+$ 在上）：输出超过 $V_B + \Von$ 时二极管导通，把输出钳在 $V_B + \Von$。它削掉\emph{顶部}。
+\item 二极管 cathode 接输出、anode 接 $-V_B$：输出低于 $-(V_B + \Von)$ 时导通。它削掉\emph{底部}。
+\item 两个都接：上下都削，叫双向限幅器（two-sided clipper）。
+\end{itemize}
+例如 $V_B = 2.3$ V、$\Von = 0.7$ V 的削顶限幅器，输出不会超过 $3$ V。这只是上一节传输特性在 $R_s = 0$ 时的特例：钳住的那一段斜率为 0。
+
+\begin{recipe}[限幅器和正弦输入]
+\begin{enumerate}
+\item 对每个二极管用缺口电压求门槛，写成 $\vin$ 的值。
+\item 门槛之间所有二极管截止，$\vout$ 等于拿掉二极管时的输出（没有负载时 $\vout = \vin$）。
+\item 门槛之外，对应的二极管导通，$\vout$ 被钳在 $V_B + \Von$（恒压降模型），或按 $R_s$ 给出的小斜率继续变（分段线性模型）。
+\item 正弦输入 $\vin = V_m\sin\omega t$：门槛 $V_{\mathrm{th}}$ 对应角度 $\theta = \arcsin(V_{\mathrm{th}}/V_m)$。在 $\vin$、$\vout$ 的图上标出每个二极管开始和停止导通的时刻 $t = \theta/\omega$。
+\item 画二极管电流：导通时用 KCL 写出 $i_D(t)$，截止时为 0；在图上标出导通、截止的时刻和峰值。
+\end{enumerate}
+\end{recipe}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,3) to[sV, l_={$\vin$}] (0,0);
+\node[font=\scriptsize] at (0.45,2.05) {$+$}; \node[font=\scriptsize] at (0.45,0.95) {$-$};
+\draw (0,3) to[R, l={$R = 1\kohm$}] (2.6,3) node[circ]{} -- (4.8,3);
+\draw (2.6,3) to[D*, l_={$D_1$}] (2.6,1.5) to[V, l_={$2.3$ V}] (2.6,0);
+\draw (4.8,1.5) to[D*, l_={$D_2$}] (4.8,3); \draw (4.8,0) to[V, l_={$1.3$ V}] (4.8,1.5);
+\draw (4.8,3) to[short, -o] (7.2,3); \draw (0,0) -- (7.2,0) node[ocirc]{};
+\draw (7.2,3) to[open, v^={$\vout$}] (7.2,0); \draw (4.8,3) node[circ]{};
+\draw (2.6,0) node[circ]{}; \draw (4.8,0) node[circ]{};
+\end{circuitikz}
+\caption{双向限幅器（例题~\ref{ex:diode-clipper}）。$\Von = 0.7$ V，$R_s = 0$。$2.3$ V 电池 $+$ 在上；$1.3$ V 电池 $+$ 在下，所以 $D_2$ 的 anode 在 $-1.3$ V。输出端开路。}\label{fig:diode-clipper}
+\end{figure}
+
+\begin{example}[双向限幅器，正弦输入]\label{ex:diode-clipper}
+图~\ref{fig:diode-clipper}，$\vin = 6\sin\omega t$ V，$\omega = 1000$ rad/s。(a) 求传输特性。(b) 画一个周期的 $\vin$、$\vout$，标出每个二极管开始、停止导通的时刻。(c) 画两个二极管的电流，标出时刻和峰值。
+\begin{solution}
+(a) 输出开路，两管均截止时 $R$ 无电流，故 $\vout = \vin$。$D_1$ 的缺口电压为 $\vin - 2.3$，导通条件 $\vin > 3$ V；$D_2$ 的缺口电压为 $-1.3 - \vin$，导通条件 $\vin < -2$ V。因此传输特性为
+\begin{equation*}
+\vout = \begin{cases} -(V_2 + \Von) = -2\ \text{V}, & \vin < -2\ \text{V} \\ \vin, & -2 \le \vin \le 3\ \text{V} \\ V_1 + \Von = 3\ \text{V}, & \vin > 3\ \text{V} \end{cases}
+\end{equation*}
+其中 $V_1 = 2.3$ V，$V_2 = 1.3$ V。
+
+(b) 周期 $T = 2\pi/\omega = 6.283$ ms。$D_1$ 在 $6\sin\theta > 3$ 时导通，$\theta$ 从 $\arcsin\frac{3}{6} = \frac{\pi}{6}$ 到 $\pi - \frac{\pi}{6} = \frac{5\pi}{6}$，对应 $t = \theta/\omega$ 从 $0.524$ ms 到 $2.618$ ms。
+
+$D_2$ 在 $6\sin\theta < -2$ 时导通（$\sin\theta < -\frac13$）。由 $\arcsin\frac13 = 0.340$ rad 得 $\theta$ 从 $\pi + 0.340 = 3.481$ 到 $2\pi - 0.340 = 5.943$ rad，对应时刻从 $3.481$ ms 到 $5.943$ ms。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=5.4cm, axis lines=left, xmin=0, xmax=6.7, ymin=-6.8, ymax=7.4, xlabel={$t$ (ms)}, ylabel={$v$ (V)}, xtick={0.524,2.618,3.481,5.943}, xticklabels={$0.524$,$2.618$,$3.481$,$5.943$}, ytick={-6,-2,0,3,6}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:6.7,0);
+\addplot[ngray, dashed, domain=0:6.283, samples=300] {6*sin(deg(x))};
+\addplot[nblue, very thick, domain=0:6.283, samples=400] {max(-2, min(3, 6*sin(deg(x))))};
+\draw[dotted, ngray] (axis cs:0.524,-6.8) -- (axis cs:0.524,7);
+\draw[dotted, ngray] (axis cs:2.618,-6.8) -- (axis cs:2.618,7);
+\draw[dotted, ngray] (axis cs:3.481,-6.8) -- (axis cs:3.481,7);
+\draw[dotted, ngray] (axis cs:5.943,-6.8) -- (axis cs:5.943,7);
+\node[font=\scriptsize, nblue] at (axis cs:1.57,3.6) {$D_1$ ON};
+\node[font=\scriptsize, nblue] at (axis cs:4.71,-2.6) {$D_2$ ON};
+\node[font=\scriptsize, ngray] at (axis cs:1.2,6.4) {$\vin$};
+\node[font=\scriptsize, nblue, anchor=west] at (axis cs:2.9,1.3) {$\vout$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(c) $D_1$ 导通时输出钳在 $3$ V，$R$ 上的电流全部流入 $D_1$：$i_{D1} = \frac{\vin - 3}{R} = 6\sin\omega t - 3$ mA，峰值 $3$ mA（$\theta = \frac{\pi}{2}$，$t = 1.571$ ms）。$D_2$ 导通时输出钳在 $-2$ V，电流从地经 $D_2$ 流向输出再经 $R$ 回电源：$i_{D2} = \frac{-2 - \vin}{R} = -2 - 6\sin\omega t$ mA，峰值 $4$ mA（$t = 4.712$ ms）。其余时间两电流均为 0。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=4.6cm, axis lines=left, xmin=0, xmax=6.7, ymin=0, ymax=4.8, xlabel={$t$ (ms)}, ylabel={$i$ (mA)}, xtick={0.524,1.571,2.618,3.481,4.712,5.943}, xticklabels={$0.524$,$1.571$,$2.618$,$3.481$,$4.712$,$5.943$}, ytick={3,4}, tick label style={font=\scriptsize}]
+\addplot[nred, very thick, domain=0:6.283, samples=400] {max(0, 6*sin(deg(x))-3)};
+\addplot[ngreen, very thick, domain=0:6.283, samples=400] {max(0, -2-6*sin(deg(x)))};
+\node[font=\scriptsize, nred] at (axis cs:1.571,3.35) {$i_{D1}$, peak $3$};
+\node[font=\scriptsize, ngreen] at (axis cs:4.712,4.35) {$i_{D2}$, peak $4$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+两个电流都 $\ge 0$，各自只在一段时间里不为 0。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 波形图和电流图上，每个拐点（开始导通、停止导通、峰值）都要\hot{写出横坐标和纵坐标}：时刻用 $t = \theta/\omega$ 算出来，再写单位。
+\item 截止的时间段电流画成 0，不是负值。
+\item 有负载电阻 $R_L$ 时，拿掉二极管时的输出是分压 $\frac{R_L}{R + R_L}\vin$，门槛也要按分压换回 $\vin$。
+\end{itemize}
+\end{warn}
+
+\section[逻辑门和编码器]{二极管逻辑门和编码器}\label{sec:diode-logic}
+
+数字电路用电压表示 0 和 1。这一节约定：$0$ V 左右读作 0，$5$ V 左右读作 1，分界线 $2.5$ V。只用二极管和电阻就能做出 OR 门和 AND 门，再拼成编码器。
+
+\begin{itemize}
+\item \term{diode OR gate}（二极管或门）：每个输入经一个二极管接到输出 $Y$，cathode 都朝 $Y$；$Y$ 经一个 \term{pull-down resistor}（下拉电阻）接地。任何一个输入是 1，输出就是 1。
+\item \term{diode AND gate}（二极管与门）：每个二极管的 anode 都接在 $Y$，cathode 朝输入；$Y$ 经一个 \term{pull-up resistor}（上拉电阻）接 $+5$ V。只有所有输入都是 1，输出才是 1。
+\end{itemize}
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,2.4) node[ocirc]{} node[left]{$A$} to[D*, l={$D_A$}] (2.4,2.4) -- (2.4,1.2);
+\draw (0,0) node[ocirc]{} node[left]{$B$} to[D*, l_={$D_B$}] (2.4,0) -- (2.4,1.2);
+\draw (2.4,1.2) node[circ]{} -- (3.4,1.2) node[circ]{} node[above]{$Y$} to[R, l={$10\kohm$}] (3.4,-1.2) node[ground]{};
+\end{circuitikz}
+\begin{circuitikz}
+\draw (2.4,2.4) to[D*, l_={$D_A$}] (0,2.4) node[ocirc]{} node[left]{$A$};
+\draw (2.4,0) to[D*, l={$D_B$}] (0,0) node[ocirc]{} node[left]{$B$};
+\draw (2.4,2.4) -- (2.4,0);
+\draw (2.4,1.2) node[circ]{} -- (3.4,1.2) node[circ]{} node[below right]{$Y$} to[R, l_={$10\kohm$}] (3.4,3.4) node[above]{$+5$ V};
+\end{circuitikz}
+\end{sidebyside}
+\caption{左：二极管 OR 门（cathode 朝 $Y$，下拉到地）。右：二极管 AND 门（anode 在 $Y$，上拉到 $+5$ V）。输入 $A$、$B$ 都是理想电压源（对地）。}\label{fig:diode-gates}
+\end{figure}
+
+多个二极管接在同一个节点上时，“缺口电压最大的先导通”有一个很直接的形式：
+\begin{itemize}
+\item cathode 接在同一点（OR）：\hot{anode 电压最高的那个先导通}。它把 $Y$ 钉在“最高输入 $- \Von$”，其余二极管的缺口电压都 $\le \Von$，截止。所以 $v_Y = \max_k v_k - \Von$（都不够高时 $v_Y = 0$）。例如输入 $4$ V、$1.5$ V、$-2$ V，$\Von = 0.7$ V：$v_Y = 3.3$ V。
+\item anode 接在同一点（AND）：\hot{cathode 电压最低的那个先导通}。$v_Y = \min\!\left(5,\ \min_k v_k + \Von\right)$。例如输入 $0$ V 和 $5$ V：$v_Y = 0.7$ V。
+\end{itemize}
+
+\begin{recipe}[二极管逻辑电路]
+\begin{enumerate}
+\item 把每个输入看成理想电压源（如果输入经过电阻，就连电阻一起画上）。
+\item 猜状态：cathode 接在同一点的一组，先让 anode 最高的导通；anode 接在同一点的一组，先让 cathode 最低的导通；其余先猜截止。
+\item 解线性电路，逐一检查每个二极管；不通过则修改状态重算。
+\item 把每个输出电压和分界线比较，读成 0 或 1。
+\item 输入经过电阻时，导通的二极管不再把节点钉死，可能多只同时导通，须逐一检验。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[OR 门、AND 门和“1 不是 5 V”]\label{ex:diode-gates}
+图~\ref{fig:diode-gates}，$\Von = 0.7$ V。(a) 列出 OR 门、AND 门在四种输入下的 $v_Y$。(b) OR 门的输出 $Y$ 再接到第二个同样的 OR 门的一个输入（另一个输入 0 V），$A = 5$ V、$B = 0$ V 时第二个门的输出是多少？
+\begin{solution}
+(a) OR 门由 anode 最高者导通：$A = 5$、$B = 0$ 时 $D_A$ 导通，$v_Y = 5 - 0.7 = 4.3$ V（检查：$i_{DA} = 4.3/10 = 0.43$ mA $\ge 0$ $\checkmark$，$D_B$ 缺口电压 $0 - 4.3 = -4.3 \le 0.7$ $\checkmark$）。两输入均为 0 V 时两管截止，$v_Y = 0$；均为 5 V 时两管共同导通（各分一半电流），$v_Y = 4.3$ V。
+
+AND 门由 cathode 最低者导通：$A = 0$、$B = 5$ 时 $D_A$ 导通，$v_Y = 0 + 0.7 = 0.7$ V（检查：$i_{DA} = (5 - 0.7)/10 = 0.43$ mA $\checkmark$，$D_B$ 缺口电压 $0.7 - 5 < 0.7$ $\checkmark$）。两输入均为 5 V 时均截止，$v_Y = 5$ V（缺口电压 $5 - 5 = 0 \le 0.7$ $\checkmark$）。
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$A$ & $B$ & OR 的 $v_Y$ & AND 的 $v_Y$ \\
+\midrule
+$0$ V & $0$ V & $0$ V（0） & $0.7$ V（0） \\
+$0$ V & $5$ V & $4.3$ V（1） & $0.7$ V（0） \\
+$5$ V & $0$ V & $4.3$ V（1） & $0.7$ V（0） \\
+$5$ V & $5$ V & $4.3$ V（1） & $5$ V（1） \\
+\bottomrule
+\end{tabular}
+\end{center}
+按 $2.5$ V 分界，OR 列读成 0、1、1、1，AND 列读成 0、0、0、1。逻辑正确，但 OR 门的“1”只有 $4.3$ V，AND 门的“0”是 $0.7$ V。
+
+(b) 第二个 OR 门的输入为 $4.3$ V 和 $0$ V，输出 $4.3 - 0.7 = 3.6$ V。每经过一级 OR 门，“1”就再降 $0.7$ V，级数多了会掉到 $2.5$ V 以下而被误判为 0。这是二极管逻辑的根本缺陷。
+\end{solution}
+\end{example}
+
+\subsection{编码器：把按下的键变成二进制数}
+
+\term{encoder}（编码器）把“第几条输入线是高的”变成一个二进制数。最简单的二极管编码器就是几个 OR 门共用输入线：每一位输出是所有“这一位为 1”的输入线的 OR。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,3.6) node[ocirc]{} node[left]{$s_1$} to[R, l={$1\kohm$}] (2.4,3.6) node[circ]{} node[above]{$K_1$} -- (7,3.6);
+\draw (0,2.2) node[ocirc]{} node[left]{$s_2$} to[R, l={$1\kohm$}] (2.4,2.2) node[circ]{} node[above]{$K_2$} -- (5,2.2);
+\draw (0,0.8) node[ocirc]{} node[left]{$s_3$} to[R, l={$1\kohm$}] (2.4,0.8) node[circ]{} node[above]{$K_3$} -- (7,0.8);
+\draw (6.2,4.2) node[above]{$B_1$} -- (6.2,-0.4) to[R, l_={$10\kohm$}] (6.2,-2) node[ground]{};
+\draw (8.2,4.2) node[above]{$B_0$} -- (8.2,-0.4) to[R, l={$10\kohm$}] (8.2,-2) node[ground]{};
+\draw (7,3.6) node[circ]{} to[D*] (8.2,2.9) node[circ]{};
+\draw (5,2.2) node[circ]{} to[D*] (6.2,1.5) node[circ]{};
+\draw (5,0.8) node[circ]{} to[D*] (6.2,0.1) node[circ]{};
+\draw (7,0.8) node[circ]{} to[D*] (8.2,0.1) node[circ]{};
+\end{circuitikz}
+\caption{三个按键编码成两位二进制 $B_1B_0$。按下第 $k$ 个键时 $s_k = 5$ V，否则 $s_k = 0$ V（都是对地的理想电压源）。键 1 $\to$ 01，只连 $B_0$；键 2 $\to$ 10，只连 $B_1$；键 3 $\to$ 11，两位都连。交叉处没有圆点就不相连。二极管 $\Von = 0.7$ V。}\label{fig:diode-encoder}
+\end{figure}
+
+\begin{example}[三键编码器]\label{ex:diode-encoder}
+图~\ref{fig:diode-encoder}。(a) 只按键 1：求 $v_{B1}$、$v_{B0}$ 和 $v_{K1}$。(b) 只按键 3：求 $v_{B1}$、$v_{B0}$ 和 $v_{K3}$。(c) 同时按键 1 和键 2，输出读成几？
+\begin{solution}
+(a) 仅 $s_1 = 5$ V，$B_0$ 上 anode 最高的是 $K_1$ 支路，猜该二极管导通、其余截止。单串联回路包含 $5$ V、$1\kohm$、$0.7$ V、$10\kohm$：
+\[
+i = \frac{5 - 0.7}{1 + 10} = 0.391\ \text{mA},\qquad v_{B0} = 10 \times 0.391 = 3.91\ \text{V},\qquad v_{K1} = 5 - 0.391 = 4.61\ \text{V}.
+\]
+$B_1$ 支路二极管 anode 均为 0 V 而截止，$v_{B1} = 0$。检验：键 3 接 $B_0$ 的二极管缺口电压 $0 - 3.91 < 0.7$ $\checkmark$。输出 $B_1B_0$ 读成 01 $\checkmark$。
+
+(b) 仅 $s_3 = 5$ V，$K_3$ 连接的两只二极管同时导通。对 $K_3$ 写 KCL（单位 kΩ、mA）：
+\[
+\frac{5 - v_K}{1} = 2 \times \frac{v_K - 0.7}{10} \;\Rightarrow\; 12\,v_K = 51.4 \;\Rightarrow\; v_K = 4.283\ \text{V}.
+\]
+得 $v_{B1} = v_{B0} = 4.283 - 0.7 = 3.58$ V，每只二极管电流 $0.358$ mA $\ge 0$ $\checkmark$，读成 11 $\checkmark$。同一条输入线驱动的位越多，在 $1\kohm$ 上的压降越大，高电平就越低（从 $3.91$ V 降至 $3.58$ V）。
+
+(c) $s_1 = s_2 = 5$ V 时两条线各自驱动一位，与 (a) 相同：$v_{B1} = v_{B0} = 3.91$ V，读成 11（误判为“按了键 3”）。实际键盘用 priority encoder（优先编码器）解决双键冲突。
+\end{solution}
+\end{example}
+
+\section[整流器]{整流器：交流变成单方向}\label{sec:diode-rectifiers}
+
+\term{rectifier}（整流器）把正负交替的交流电压变成只有一个方向的电压。手机充电器、电脑电源里都先有一个整流器，后面再接滤波电容（第~\ref{sec:diode-peak-detector}~节）。
+
+\paragraph{Half-wave rectifier（半波整流）。}电源 $v_s$ 经一个二极管接负载 $R_L$（图~\ref{fig:diode-rectifiers} 左）。用缺口电压：拿掉二极管，$R_L$ 没有电流，缺口电压就是 $v_s$。所以 $v_s > \Von$ 时导通，$\vout = v_s - \Von$（恒压降模型）；其余时间截止，$\vout = 0$：
+\[
+\vout = \max(0,\ v_s - \Von).
+\]
+例如 $v_s = 10\sin\omega t$ V，$\Von = 0.7$ V：输出是一串峰值 $9.3$ V 的正半波，负半周输出为 0。理想二极管时，输出的平均值（直流分量）是 $V_m/\pi$，$V_m = 10$ V 时 $3.18$ V。
+
+\paragraph{Full-wave bridge rectifier（全波桥式整流）。}四个二极管接成一个菱形（图~\ref{fig:diode-rectifiers} 右）。正半周和负半周各有一对二极管导通，负载电流方向始终相同，所以负半周也被“翻”到正的一边：
+\[
+\vout = \max\left(0,\ |v_s| - 2\Von\right).
+\]
+每条导通路径上串着两个二极管，所以减 $2\Von$。理想二极管时平均值 $2V_m/\pi$，$V_m = 10$ V 时 $6.37$ V，是半波的两倍。
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6) to[D*, l={$D$}] (2.6,2.6) -- (3.4,2.6) to[R, l_={$R_L$}, v^={$\vout$}] (3.4,0) -- (0,0);
+\node[font=\scriptsize] at (0.45,1.85) {$+$}; \node[font=\scriptsize] at (0.45,0.75) {$-$};
+\end{circuitikz}
+\begin{circuitikz}
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw (L) to[D*, l={$D_1$}] (T); \draw (Rr) to[D*, l_={$D_2$}] (T);
+\draw (B) to[D*, l={$D_3$}] (L); \draw (B) to[D*, l_={$D_4$}] (Rr);
+\draw (L) -- (2,2.2) to[sV, l={$v_s$}] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw (T) -- (7,4.4) to[R, l_={$R_L$}, v^={$\vout$}] (7,0) -- (B);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ]{};
+\draw (B) node[ground]{};
+\end{circuitikz}
+\end{sidebyside}
+\caption{左：半波整流（$v_s$ 的 $+$ 在上）。右：全波桥式整流，$v_s = v_a - v_b$。$v_s > 0$ 时 $D_1$、$D_4$ 导通，$v_s < 0$ 时 $D_2$、$D_3$ 导通，$R_L$ 里的电流总是从上往下。}\label{fig:diode-rectifiers}
+\end{figure}
+
+\begin{recipe}[整流器]
+\begin{enumerate}
+\item 分别看 $v_s > 0$ 和 $v_s < 0$：沿着电源想推的电流方向走一圈，顺着箭头的二极管导通，逆着的截止。
+\item 写出导通时 $\vout$ 的公式：每经过一个导通的二极管减一个 $\Von$。
+\item 找所有二极管都截止的区间（死区）：$|v_s|$ 不超过导通路径上的 $\Von$ 之和时，$\vout = 0$。
+\item 画 $v_s$ 和 $\vout$（需要时再画电源电流），标出开始导通、停止导通的时刻和峰值。
+\item 截止的二极管两端的反向电压，最大值叫 peak inverse voltage（反向峰值电压）。选二极管时它不能超过二极管的反向耐压。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[桥式整流的波形和反向电压]\label{ex:diode-bridge}
+图~\ref{fig:diode-rectifiers} 右，$v_s = 10\sin\omega t$ V，$\omega = 377$ rad/s，四个二极管 $\Von = 0.7$ V，$R_L = 1\kohm$。(a) 求 $\vout$ 的公式和峰值。(b) 一个周期里死区在哪？(c) 画 $v_s$ 和 $\vout$。(d) 截止的二极管承受的最大反向电压是多少？
+\begin{solution}
+\begin{circuitsteps}[桥式整流三个工作区间]
+\stepframe[死区 $|v_s| \le 1.4$ V]{四只二极管均截止，负载无电流，$\vout = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-0.9) rectangle (10.3,5.3);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[ngray!55] (L) -- ($(L)!0.32!(T)$) node[ocirc]{}; \draw[ngray!55] ($(L)!0.68!(T)$) node[ocirc]{} -- (T);
+\draw[ngray!50, dashed] ($(L)!0.32!(T)$) -- ($(L)!0.68!(T)$) node[midway, above left, font=\scriptsize, ngray]{$D_1$};
+\draw[ngray!55] (Rr) -- ($(Rr)!0.32!(T)$) node[ocirc]{}; \draw[ngray!55] ($(Rr)!0.68!(T)$) node[ocirc]{} -- (T);
+\draw[ngray!50, dashed] ($(Rr)!0.32!(T)$) -- ($(Rr)!0.68!(T)$) node[midway, above right, font=\scriptsize, ngray]{$D_2$};
+\draw[ngray!55] (B) -- ($(B)!0.32!(L)$) node[ocirc]{}; \draw[ngray!55] ($(B)!0.68!(L)$) node[ocirc]{} -- (L);
+\draw[ngray!50, dashed] ($(B)!0.32!(L)$) -- ($(B)!0.68!(L)$) node[midway, below left, font=\scriptsize, ngray]{$D_3$};
+\draw[ngray!55] (B) -- ($(B)!0.32!(Rr)$) node[ocirc]{}; \draw[ngray!55] ($(B)!0.68!(Rr)$) node[ocirc]{} -- (Rr);
+\draw[ngray!50, dashed] ($(B)!0.32!(Rr)$) -- ($(B)!0.68!(Rr)$) node[midway, below right, font=\scriptsize, ngray]{$D_4$};
+\draw (L) -- (2,2.2) to[sV, l={$v_s$}] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw (T) -- (7.2,4.4) to[R, l_={$R_L$}] (7.2,0) -- (B);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ]{};
+\draw (B) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (0.1,-0.3) rectangle (5.9,4.85);
+\end{scope}
+\node[norange, font=\scriptsize] at (3,5.1) {$|v_s| \le 1.4\,\mathrm{V}$: all 4 OFF};
+\node[ngray, font=\scriptsize, anchor=west] at (7.6,2.2) {$\vout = 0,\; i_L = 0$};
+\end{circuitikz}
+\stepframe[正半周 $v_s > 1.4$ V]{$D_1$、$D_4$ 导通（各换为 $0.7$ V），$D_2$、$D_3$ 截止；电流向下流过 $R_L$，$\vout = v_s - 1.4$ V。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-0.9) rectangle (10.3,5.3);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[nblue, very thick] (L) to[V, l={$0.7\,\mathrm{V}$}] (T);
+\draw[nblue, very thick] (B) to[V, l_={$0.7\,\mathrm{V}$}] (Rr);
+\draw[ngray!45] (Rr) -- ($(Rr)!0.32!(T)$) node[ocirc]{}; \draw[ngray!45] ($(Rr)!0.68!(T)$) node[ocirc]{} -- (T);
+\draw[ngray!40, dashed] ($(Rr)!0.32!(T)$) -- ($(Rr)!0.68!(T)$) node[midway, above right, font=\scriptsize, ngray]{$D_2$ OFF};
+\draw[ngray!45] (B) -- ($(B)!0.32!(L)$) node[ocirc]{}; \draw[ngray!45] ($(B)!0.68!(L)$) node[ocirc]{} -- (L);
+\draw[ngray!40, dashed] ($(B)!0.32!(L)$) -- ($(B)!0.68!(L)$) node[midway, below left, font=\scriptsize, ngray]{$D_3$ OFF};
+\draw[nblue, very thick] (L) -- (2,2.2); \draw (2,2.2) to[sV, l={$v_s$}] (4,2.2); \draw[nblue, very thick] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw[nblue, very thick] (T) -- (7.2,4.4) to[R, l_={$R_L$}] (7.2,0) -- (B);
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (4.6,4.65) -- (5.8,4.65);
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (7.75,3.2) -- (7.75,1.2) node[midway, right, font=\scriptsize]{$i_L$ down};
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (5.8,-0.25) -- (4.6,-0.25);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ, color=nblue]{};
+\draw (B) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (6.45,0.4) rectangle (9.55,3.9);
+\end{scope}
+\node[nblue, font=\scriptsize] at (3,5.05) {$v_s > 1.4\,\mathrm{V}$: $D_1, D_4$ ON};
+\node[nblue, font=\scriptsize, anchor=west] at (7.55,4.25) {$\vout = v_s - 1.4\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[负半周 $v_s < -1.4$ V]{$D_2$、$D_3$ 导通（各换为 $0.7$ V），$D_1$、$D_4$ 截止；电流仍然向下流过 $R_L$，$\vout = -v_s - 1.4$ V。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-0.9) rectangle (10.3,5.3);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[ngray!45] (L) -- ($(L)!0.32!(T)$) node[ocirc]{}; \draw[ngray!45] ($(L)!0.68!(T)$) node[ocirc]{} -- (T);
+\draw[ngray!40, dashed] ($(L)!0.32!(T)$) -- ($(L)!0.68!(T)$) node[midway, above left, font=\scriptsize, ngray]{$D_1$ OFF};
+\draw[ngray!45] (B) -- ($(B)!0.32!(Rr)$) node[ocirc]{}; \draw[ngray!45] ($(B)!0.68!(Rr)$) node[ocirc]{} -- (Rr);
+\draw[ngray!40, dashed] ($(B)!0.32!(Rr)$) -- ($(B)!0.68!(Rr)$) node[midway, below right, font=\scriptsize, ngray]{$D_4$ OFF};
+\draw[ngreen, very thick] (Rr) to[V, l_={$0.7\,\mathrm{V}$}] (T);
+\draw[ngreen, very thick] (B) to[V, l={$0.7\,\mathrm{V}$}] (L);
+\draw[ngreen, very thick] (L) -- (2,2.2); \draw (2,2.2) to[sV, l={$v_s$}] (4,2.2); \draw[ngreen, very thick] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw[ngreen, very thick] (T) -- (7.2,4.4) to[R, l_={$R_L$}] (7.2,0) -- (B);
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (4.6,4.65) -- (5.8,4.65);
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (7.75,3.2) -- (7.75,1.2) node[midway, right, font=\scriptsize]{$i_L$ still down};
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (5.8,-0.25) -- (4.6,-0.25);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ, color=ngreen]{};
+\draw (B) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (6.45,0.4) rectangle (10.0,3.9);
+\end{scope}
+\node[ngreen, font=\scriptsize] at (3,5.05) {$v_s < -1.4\,\mathrm{V}$: $D_2, D_3$ ON};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,4.25) {$\vout = -v_s - 1.4\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) $v_s > 0$ 时 $a$ 点高于 $b$ 点，电流沿 $a \to D_1 \to$ 顶点 $\to R_L \to$ 底点 $\to D_4 \to b$ 流动，$D_2$、$D_3$ 反偏截止；$v_s < 0$ 时 $D_2$、$D_3$ 导通，$R_L$ 中电流仍自上而下。每条通路串联两只 $0.7$ V 二极管：
+\[
+\vout = |v_s| - 2\Von = 10|\sin\omega t| - 1.4\ \text{V},\qquad \text{峰值 } V_m - 2\Von = 8.6\ \text{V}.
+\]
+
+(b) $|v_s| \le 2\Von = 1.4$ V 时四只二极管均截止。由 $\arcsin\frac{1.4}{10} = 0.140$ rad（对应 $t = 0.140/377 = 0.373$ ms）知，死区位于每个过零点附近：$\omega t \in [0, 0.140]$、$[\pi - 0.140, \pi + 0.140]$、$[2\pi - 0.140, 2\pi]$，每周期共 $4 \times 0.140 = 0.56$ rad。
+
+(c) 波形如下：
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=5.4cm, axis lines=left, xmin=0, xmax=6.7, ymin=-10.8, ymax=11.5, xlabel={$\omega t$ (rad)}, ylabel={$v$ (V)}, xtick={0.140,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0.14$,$\frac{\pi}{2}$,$\pi$,$\frac{3\pi}{2}$,$2\pi$}, ytick={-10,0,8.6}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:6.7,0);
+\addplot[ngray, dashed, domain=0:6.283, samples=300] {10*sin(deg(x))};
+\addplot[nblue, very thick, domain=0:6.283, samples=600] {max(0, abs(10*sin(deg(x)))-1.4)};
+\node[font=\scriptsize, ngray] at (axis cs:4.2,-9.6) {$v_s$};
+\node[font=\scriptsize, nblue, anchor=east] at (axis cs:3.95,8.6) {$\vout$};
+\node[font=\scriptsize, nblue] at (axis cs:1.5708,4) {$D_1, D_4$ ON};
+\node[font=\scriptsize, nblue] at (axis cs:4.7124,4) {$D_2, D_3$ ON};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+$\vout$ 是一串峰值 $8.6$ V 的驼峰，每个周期两个；过零点附近各有一小段为 0。
+
+(d) 取 $v_s > 0$（$D_1$、$D_4$ 导通），以底点为地。$D_4$ 导通给出 $v_b = -0.7$ V，故 $v_a = v_b + v_s = v_s - 0.7$，顶点 $v_T = v_a - 0.7 = v_s - 1.4$。截止的 $D_2$（anode 为 $b$，cathode 为顶点）：
+\[
+v_{D2} = v_b - v_T = -0.7 - (v_s - 1.4) = 0.7 - v_s .
+\]
+$D_3$（anode 为底点，cathode 为 $a$）同样为 $0 - v_a = 0.7 - v_s$。峰值 $v_s = 10$ V 时两者均为 $-9.3$ V，反向峰值电压 $V_m - \Von = 9.3$ V。负半周 $D_1$、$D_4$ 承受同样大小的反向电压。
+\end{solution}
+\end{example}
+
+\section[导通角和占空比]{导通角和占空比：每个周期导通多久}\label{sec:diode-duty-cycle}
+
+输入是正弦波时，常常要问：二极管在每个周期里导通多长时间？例如用交流电给电池充电，二极管只在电源电压比电池高出足够多的时候才导通，导通时间越长，充进去的电荷越多。
+
+\begin{itemize}
+\item \term{conduction angle}（导通角）：在一个周期（$\omega t$ 走过 $2\pi$ rad）里，二极管导通的那一段角度的总长。例如理想二极管的半波整流在整个正半周导通，导通角是 $\pi$。
+\item \term{duty cycle}（占空比）：每个周期里二极管导通的时间所占的比例，等于导通角除以 $2\pi$。半波整流的占空比是 $\pi/2\pi = 1/2$。
+\end{itemize}
+
+\paragraph{一般公式。}设缺口电压的方法告诉我们：二极管在 $v_s > V_{\mathrm{th}}$ 时导通（$V_{\mathrm{th}}$ 是门槛电压）。输入 $v_s = V_m\sin\omega t$，记 $\theta = \omega t$。两条曲线 $V_m\sin\theta$ 和水平线 $V_{\mathrm{th}}$ 在一个周期里交两次：
+\[
+\theta_1 = \arcsin\frac{V_{\mathrm{th}}}{V_m},\qquad \theta_2 = \pi - \theta_1 .
+\]
+第二个交点用的是正弦波关于 $\theta = \pi/2$ 左右对称。二极管从 $\theta_1$ 导通到 $\theta_2$：
+\[
+\text{导通角} = \pi - 2\arcsin\frac{V_{\mathrm{th}}}{V_m},\qquad \text{占空比} = \frac{\pi - 2\arcsin(V_{\mathrm{th}}/V_m)}{2\pi}.
+\]
+例如 $V_{\mathrm{th}} = V_m/2$：$\theta_1 = \pi/6$，导通角 $2\pi/3$，占空比 $1/3$。门槛是负的时候公式照样成立：$\theta_1$ 是负角，导通角大于 $\pi$，占空比大于一半。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=5cm, axis lines=left, xmin=0, xmax=6.7, ymin=-1.15, ymax=1.3, xlabel={$\theta = \omega t$}, ylabel={$v_s$}, xtick={0.5236,1.5708,2.618,3.1416,6.2832}, xticklabels={$\theta_1$,$\frac{\pi}{2}$,$\pi-\theta_1$,$\pi$,$2\pi$}, ytick={0.5,1}, yticklabels={$V_{\mathrm{th}}$,$V_m$}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:0.5236,-1.15) rectangle (axis cs:2.618,1.3);
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:6.7,0);
+\addplot[nblue, thick, domain=0:6.283, samples=200] {sin(deg(x))};
+\draw[nred, dashed] (axis cs:0,0.5) -- (axis cs:6.5,0.5);
+\node[font=\scriptsize, nblue] at (axis cs:1.5708,-0.6) {diode ON};
+\node[font=\scriptsize, nred, anchor=south west] at (axis cs:4.0,0.52) {$v_s = V_{\mathrm{th}}$};
+\end{axis}
+\end{tikzpicture}
+\caption{二极管在 $v_s > V_{\mathrm{th}}$ 时导通。阴影部分从 $\theta_1 = \arcsin(V_{\mathrm{th}}/V_m)$ 到 $\pi - \theta_1$，宽度就是导通角。图中 $V_{\mathrm{th}} = V_m/2$。}\label{fig:diode-duty}
+\end{figure}
+
+\begin{recipe}[导通角和占空比]
+\begin{enumerate}
+\item 用缺口电压求二极管导通的条件，整理成 $v_s > V_{\mathrm{th}}$；$V_{\mathrm{th}}$ 先写字母形式，再写数字。
+\item 求 $\theta_1 = \arcsin(V_{\mathrm{th}}/V_m)$，单位 rad，在 $-\pi/2$ 到 $\pi/2$ 之间；门槛为负时 $\theta_1$ 也为负。
+\item 二极管从 $\theta_1$ 导通到 $\theta_2 = \pi - \theta_1$，导通角 $\pi - 2\theta_1$。若 $V_{\mathrm{th}} \ge V_m$，从不导通；若 $V_{\mathrm{th}} \le -V_m$，一直导通。
+\item 占空比 $= (\pi - 2\theta_1)/(2\pi)$。
+\item 换成时刻 $t_1 = \theta_1/\omega$、$t_2 = \theta_2/\omega$（每个周期 $T = 2\pi/\omega$ 重复）。需要电流时，写出导通时的 $i_D(t)$，标出峰值和导通、截止时刻。
+\end{enumerate}
+\end{recipe}
+
+二极管若是在 $v_s < -V_{\mathrm{th}}$ 时导通（方向反过来接），由对称性，它从 $\pi + \theta_1$ 导通到 $2\pi - \theta_1$，导通角一样。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6) to[R, l={$R = 5\ohm$}] (2.6,2.6) to[D*, l={$D$}, i>_={$i_D$}] (4.8,2.6) to[V, l={$V_B = 12$ V}] (4.8,0) -- (0,0);
+\node[font=\scriptsize] at (0.45,1.85) {$+$}; \node[font=\scriptsize] at (0.45,0.75) {$-$};
+\end{circuitikz}
+\caption{用交流给电池充电（例题~\ref{ex:diode-charger}）。$v_s = 20\sin\omega t$ V（$+$ 在上），$\omega = 377$ rad/s；二极管 $\Von = 0.7$ V；电池 $+$ 在上。}\label{fig:diode-charger}
+\end{figure}
+
+\begin{example}[正弦电源给电池充电]\label{ex:diode-charger}
+图~\ref{fig:diode-charger}。(a) 二极管在什么条件下导通？求导通角和占空比。(b) 每个周期从什么时刻导通到什么时刻？(c) 画出 $i_D(t)$，标出峰值。(d) 求平均充电电流。
+\begin{solution}
+(a) 拿掉二极管后回路无电流，$R$ 上无压降，缺口电压 $v_{\mathrm{gap}} = v_s - V_B$。导通条件为 $v_s - V_B > \Von$，即
+\[
+v_s > V_{\mathrm{th}} = V_B + \Von = 12.7\ \text{V}.
+\]
+由此得 $\theta_1 = \arcsin\frac{V_B + \Von}{V_m} = \arcsin\frac{12.7}{20} = \arcsin 0.635 = 0.688$ rad（$39.4^\circ$），导通角为 $\pi - 2 \times 0.688 = 1.766$ rad（$101.2^\circ$），
+\[
+\text{占空比} = \frac{\pi - 2\arcsin\!\big((V_B + \Von)/V_m\big)}{2\pi} = \frac{1.766}{2\pi} = 0.281 ,
+\]
+每个周期只有 $28.1\%$ 的时间在充电。
+
+(b) 周期 $T = 2\pi/377 = 16.67$ ms，导通时段为 $t_1 = 0.688/377 = 1.825$ ms 到 $t_2 = (\pi - 0.688)/377 = 6.508$ ms，之后每 $16.67$ ms 重复一次。
+
+(c) 导通时回路是 $v_s$、$R$、$\Von$、$V_B$：
+\[
+i_D(t) = \frac{V_m\sin\omega t - V_B - \Von}{R} = \frac{20\sin\omega t - 12.7}{5}\ \text{A}.
+\]
+峰值在 $\omega t = \pi/2$（$t = 4.167$ ms）：$(20 - 12.7)/5 = 1.46$ A。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=top, width=11cm, height=4.4cm, axis lines=left, xmin=0, xmax=17.5, ymin=-21, ymax=23, ylabel={$v$ (V)}, xtick={1.825,4.167,6.508,16.67}, xticklabels=\empty, ytick={12.7,20}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:1.825,-21) rectangle (axis cs:6.508,23);
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:17.5,0);
+\addplot[ngray, thick, domain=0:16.67, samples=200] {20*sin(deg(0.377*x))};
+\draw[nred, dashed] (axis cs:0,12.7) -- (axis cs:17,12.7);
+\node[font=\scriptsize, ngray] at (axis cs:12.5,-14) {$v_s$};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:12,13) {$V_B + \Von$};
+\end{axis}
+\begin{axis}[at={(top.south)}, anchor=north, yshift=-0.7cm, width=11cm, height=4.2cm, axis lines=left, xmin=0, xmax=17.5, ymin=0, ymax=1.75, xlabel={$t$ (ms)}, ylabel={$i_D$ (A)}, xtick={1.825,4.167,6.508,16.67}, xticklabels={$1.825$,$4.167$,$6.508$,$16.67$}, ytick={1.46}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:1.825,0) rectangle (axis cs:6.508,1.75);
+\addplot[nblue, very thick, domain=0:16.67, samples=400] {max(0, (20*sin(deg(0.377*x))-12.7)/5)};
+\node[font=\scriptsize, nblue, anchor=west] at (axis cs:4.6,1.4) {peak $1.46$ A};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(d) 平均电流 = 一个周期的电荷除以 $T$。对 $\theta$ 积分（$\theta = \omega t$）：
+\[
+\bar{I} = \frac{1}{2\pi}\int_{\theta_1}^{\pi - \theta_1}\frac{V_m\sin\theta - V_{\mathrm{th}}}{R}\,\dd\theta = \frac{2V_m\cos\theta_1 - V_{\mathrm{th}}(\pi - 2\theta_1)}{2\pi R}.
+\]
+代数字：$\cos 0.688 = 0.773$，$\bar{I} = \frac{2 \times 20 \times 0.773 - 12.7 \times 1.766}{2\pi \times 5} = \frac{30.90 - 22.42}{31.42} = 0.270$ A。
+\end{solution}
+\end{example}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$v_s$}] (0,2.8) to[R, l={$R_1 = 1\kohm$}] (2.6,2.8) node[circ]{} node[above]{$X$} to[R, l_={$R_2 = 1\kohm$}] (2.6,0);
+\node[font=\scriptsize] at (0.45,1.95) {$+$}; \node[font=\scriptsize] at (0.45,0.85) {$-$};
+\draw (2.6,2.8) -- (4.6,2.8) to[D*, l={$D$}, i>^={$i_D$}] (4.6,1.4);
+\draw (4.6,0) to[V, l_={$V_B = 2$ V}] (4.6,1.4); \draw (4.6,0) -- (0,0);
+\draw (2.6,0) node[circ]{};
+\end{circuitikz}
+\caption{例题~\ref{ex:diode-duty-negative} 的电路。$v_s = 10\sin\omega t$ V；$\Von = 0.7$ V；$V_B$ 的 $+$ 在\emph{下}，所以二极管的 cathode 在 $-2$ V。}\label{fig:diode-duty-negative}
+\end{figure}
+
+\begin{example}[门槛是负的：导通超过半个周期]\label{ex:diode-duty-negative}
+图~\ref{fig:diode-duty-negative}。(a) 求二极管导通的门槛（写成 $v_s$ 的值）。(b) 求导通角、占空比，以及二极管截止的角度范围。(c) 写出导通时的 $i_D$，求峰值。
+\begin{solution}
+(a) 拿掉二极管后由 $R_1$、$R_2$ 分压得 $v_X = \frac{R_2}{R_1 + R_2}v_s = \frac{v_s}{2}$，cathode 端为 $-V_B = -2$ V：
+\[
+v_{\mathrm{gap}} = \frac{R_2}{R_1 + R_2}v_s + V_B > \Von \;\Longleftrightarrow\; v_s > V_{\mathrm{th}} = \frac{R_1 + R_2}{R_2}\left(\Von - V_B\right) = 2 \times (0.7 - 2) = -2.6\ \text{V}.
+\]
+门槛为负，$v_s$ 只要高于 $-2.6$ V 二极管即导通。
+
+(b) 由 $\theta_1 = \arcsin\frac{-2.6}{10} = -0.263$ rad（$-15.1^\circ$），二极管从 $-0.263$ rad 导通至 $\pi + 0.263 = 3.405$ rad，导通角 $\pi + 0.526 = 3.668$ rad（$210.1^\circ$），
+\[
+\text{占空比} = \frac{\pi - 2\theta_1}{2\pi} = \frac{3.668}{2\pi} = 0.584 .
+\]
+在 $[0, 2\pi]$ 内，二极管仅在 $3.405$ rad 到 $2\pi - 0.263 = 6.020$ rad 之间截止，占 $41.6\%$。
+
+(c) 导通时 $v_X = -V_B + \Von = -1.3$ V。对 $X$ 写 KCL：
+\[
+i_D = \frac{v_s - v_X}{R_1} - \frac{v_X}{R_2} = (v_s + 1.3) + 1.3 = v_s + 2.6\ \text{mA}.
+\]
+门槛 $v_s = -2.6$ V 时 $i_D = 0$，与 (a) 吻合；峰值在 $v_s = 10$ V 处，为 $12.6$ mA。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=5cm, axis lines=left, xmin=0, xmax=6.7, ymin=-11, ymax=14.5, xlabel={$\theta = \omega t$ (rad)}, ylabel={mA, V}, xtick={1.5708,3.405,6.020}, xticklabels={$\frac{\pi}{2}$,$3.405$,$6.020$}, ytick={-10,-2.6,10,12.6}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:0,-11) rectangle (axis cs:3.405,14.5);
+\fill[nblue!12] (axis cs:6.020,-11) rectangle (axis cs:6.283,14.5);
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:6.7,0);
+\addplot[ngray, thick, domain=0:6.283, samples=200] {10*sin(deg(x))};
+\draw[nred, dashed] (axis cs:0,-2.6) -- (axis cs:6.5,-2.6);
+\addplot[nblue, very thick, domain=0:6.283, samples=400] {max(0, 10*sin(deg(x))+2.6)};
+\node[font=\scriptsize, ngray] at (axis cs:4.7,-8.8) {$v_s$ (V)};
+\node[font=\scriptsize, nblue, anchor=west] at (axis cs:1.75,13) {$i_D$ (mA)};
+\node[font=\scriptsize, nred, anchor=north] at (axis cs:4.7,-3) {$V_{\mathrm{th}} = -2.6$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+阴影是导通的时间。$i_D$ 在 $3.405$ rad 降到 0，在 $6.020$ rad 重新开始。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 角度用 rad。占空比除以 $2\pi$，不是除以 $\pi$。
+\item $\arcsin$ 给出的是 $-\pi/2$ 到 $\pi/2$ 之间的角。门槛为负时 $\theta_1 < 0$，导通角 $\pi - 2\theta_1$ 大于 $\pi$；不要丢掉负号。
+\item 单个二极管时，$R_s$ 不改变导通角：导通和截止的边界在 $i_D = 0$ 处，那里 $R_s$ 上没有压降，门槛只由缺口电压决定。
+\item 电路里有 capacitor 时（下一节的峰值检测器），capacitor 的电压在变，门槛也跟着变，不能直接用这个公式。
+\end{itemize}
+\end{warn}
+
+\section[峰值检测器]{峰值检测器：记住最大值}\label{sec:diode-peak-detector}
+
+从这一节起电路里有 capacitor（电容）。这里只用到它的几个性质，后面讲 capacitor 的一章会细讲：
+
+\begin{note}
+\begin{itemize}
+\item capacitor 上的电荷 $q = Cv$，电流 $i = C\,\dd v/\dd t$。没有电流流过时，它的电压保持不变。
+\item 和电阻 $R$ 并联、没有别的电流时，它按 $v(t) = V_0e^{-t/RC}$ 放电，$\tau = RC$ 叫 time constant（时间常数）。例如 $C = 100\,\mu\mathrm{F}$、$R = 1\kohm$：$\tau = 0.1$ s，过 $20$ ms 电压降到原来的 $e^{-0.2} = 0.819$ 倍。
+\item 判断二极管状态时，可以把 capacitor 看成一个电压等于它此刻电压的电压源，然后照常算缺口电压。
+\end{itemize}
+\end{note}
+
+\term{peak detector}（峰值检测器）：电源经一个二极管给 capacitor 充电（图~\ref{fig:diode-peak}）。二极管只让电流流进 capacitor 的上极板，不让它流回来，所以 capacitor 只能被往上充，不能被二极管放电。没有负载时，输出就是输入到目前为止的最大值（减去 $\Von$）：
+\[
+\vout(t) = \max_{t' \le t} v_s(t') - \Von .
+\]
+例如理想二极管、$v_s = 5\sin\omega t$、capacitor 开始为 0：输出跟着 $v_s$ 上升到 $\omega t = \pi/2$ 时的 $5$ V，之后 $v_s$ 下降，缺口电压 $v_s - 5 < 0$，二极管截止，输出永远停在 $5$ V。
+
+接上负载 $R$ 以后，capacitor 在两个峰之间经 $R$ 放电；下一个峰快到时，$v_s - \Von$ 追上 $\vout$，二极管导通，把 capacitor 充回 $V_p = V_m - \Von$。输出在峰值附近上下晃动。整流电源就是“整流器 $+$ 峰值检测器”：上一节的整流器后面并一个大 capacitor，把驼峰填成接近平的直流。
+
+\term{ripple}（纹波）$\Delta V$：稳态时 $\vout$ 的最大值减最小值。它近似是 capacitor 放电一整个周期掉下的电压：
+\[
+\Delta V \approx V_p\left(1 - e^{-T/RC}\right) \approx V_p\frac{T}{RC},\qquad T = \frac{2\pi}{\omega}.
+\]
+第二步用了 $e^{-x} \approx 1 - x$（$x$ 小时成立）。例如 $V_p = 11.3$ V，$T = 16.67$ ms，$RC = 220$ ms：$\Delta V \approx 11.3 \times 16.67/220 = 0.856$ V。
+
+这个近似要求 \hot{$RC \gg T$}，也就是 $\Delta V \ll V_p$（经验上 $RC \ge 5T$ 就够用）。它总是略微高估：实际放电时间比一个周期短（$v_s$ 在峰值之前就追上了 $\vout$），而且指数曲线比直线下降得慢。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6) to[D*, l={$D$}] (2.6,2.6) -- (5.4,2.6) to[short, -o] (6.6,2.6);
+\node[font=\scriptsize] at (0.45,1.85) {$+$}; \node[font=\scriptsize] at (0.45,0.75) {$-$};
+\draw (3,2.6) to[C, l_={$C$}] (3,0); \draw (5,2.6) to[R, l={$R$}] (5,0);
+\draw (0,0) -- (6.6,0) node[ocirc]{};
+\draw (6.6,2.6) to[open, v^={$\vout$}] (6.6,0);
+\foreach \x in {3,5} {\draw (\x,2.6) node[circ]{}; \draw (\x,0) node[circ]{};}
+\end{circuitikz}
+\caption{带负载的峰值检测器。$v_s$ 的 $+$ 在上。没有 $R$ 时，capacitor 一直保持最大值。}\label{fig:diode-peak}
+\end{figure}
+
+\begin{recipe}[峰值检测器和纹波]
+\begin{enumerate}
+\item 峰值：$V_p = V_m - \Von$（理想二极管时 $V_p = V_m$）。
+\item 判断能否用近似：算 $T = 2\pi/\omega$ 和 $RC$，要求 $RC \gg T$。
+\item 纹波 $\Delta V \approx V_p T/(RC)$。
+\item 输出在 $V_p - \Delta V$ 和 $V_p$ 之间，平均值约 $V_p - \Delta V/2$。
+\item 二极管每个周期只导通很短一段：从 $v_s - \Von$ 追上 $\vout$ 开始，到峰值稍后结束。其余时间它截止，capacitor 独自给负载供电。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[整流滤波的纹波，以及近似什么时候失效]\label{ex:diode-peak}
+图~\ref{fig:diode-peak}，$v_s = 12\sin\omega t$ V，$\omega = 377$ rad/s，$\Von = 0.7$ V，$C = 220\,\mu\mathrm{F}$。(a) $R = 1\kohm$：估算稳态输出的范围和平均值。(b) 和电路仿真比较。(c) 负载加重到 $R = 100\ohm$，近似公式还能用吗？
+\begin{solution}
+(a) 峰值 $V_p = 12 - 0.7 = 11.3$ V。周期 $T = 2\pi/377 = 16.67$ ms，$RC = 1\kohm \times 220\,\mu\mathrm{F} = 220$ ms $\approx 13T$，满足 $RC \gg T$，故
+\[
+\Delta V \approx V_p\frac{T}{RC} = 11.3 \times \frac{16.67}{220} = 0.856\ \text{V}.
+\]
+稳态输出在 $10.44$ V 到 $11.3$ V 之间，平均值约 $11.3 - 0.43 = 10.87$ V。
+
+(b) 恒压降模型仿真给出稳态范围 $10.52$ V 到 $11.30$ V，纹波 $0.78$ V，平均 $10.91$ V。线性近似高估了约 $10\%$。仿真中二极管每周期仅在 $\omega t = 69.3^\circ$ 到 $90.7^\circ$ 导通，占空比约 $6\%$。
+
+(c) $RC = 100\ohm \times 220\,\mu\mathrm{F} = 22$ ms，仅约 $1.3T$，不再满足 $RC \gg T$。此时若套用线性近似会给出 $\Delta V \approx 11.3 \times 16.67/22 = 8.56$ V，严重高估；仿真纹波为 $5.30$ V（输出在 $6.00$ V 和 $11.30$ V 之间）。因电容在一个周期内放掉大半电荷，$e^{-x} \approx 1 - x$ 失效。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=7cm, axis lines=left, xmin=0, xmax=35, ymin=0, ymax=13, xlabel={$t$ (ms)}, ylabel={$v$ (V)}, xtick={4.167,16.67,20.83,33.33}, xticklabels={$4.17$,$16.67$,$20.83$,$33.33$}, ytick={6.0,10.52,11.3}, yticklabels={$6.00$,$10.52$,$11.3$}, tick label style={font=\scriptsize}]
+\addplot[ngray, dashed, domain=0:33.33, samples=300] {12*sin(deg(0.377*x))};
+\addplot[nblue, very thick] coordinates {(0.001,10.677) (0.601,10.648) (1.201,10.619) (1.801,10.590) (2.401,10.561) (3.001,10.532) (3.301,10.666) (3.601,11.028) (3.901,11.240) (4.201,11.299) (4.801,11.268) (5.401,11.238) (6.001,11.207) (6.601,11.176) (7.201,11.146) (7.801,11.116) (8.401,11.085) (9.001,11.055) (9.601,11.025) (10.201,10.995) (10.801,10.965) (11.401,10.935) (12.001,10.905) (12.601,10.876) (13.201,10.846) (13.801,10.817) (14.401,10.787) (15.001,10.758) (15.601,10.728) (16.201,10.699) (16.801,10.670) (17.401,10.641) (18.001,10.612) (18.601,10.583) (19.201,10.554) (19.801,10.526) (20.101,10.846) (20.401,11.141) (20.701,11.285) (21.001,11.292) (21.601,11.261) (22.201,11.231) (22.801,11.200) (23.401,11.170) (24.001,11.139) (24.601,11.109) (25.201,11.079) (25.801,11.048) (26.401,11.018) (27.001,10.988) (27.601,10.958) (28.201,10.929) (28.801,10.899) (29.401,10.869) (30.001,10.840) (30.601,10.810) (31.201,10.781) (31.801,10.751) (32.401,10.722) (33.001,10.693) (33.301,10.678)};
+\addplot[nred, very thick] coordinates {(0.007,6.445) (0.607,6.271) (1.207,6.103) (1.507,6.020) (1.807,6.857) (2.107,7.861) (2.407,8.755) (2.707,9.529) (3.007,10.172) (3.307,10.676) (3.607,11.034) (3.907,11.243) (4.207,11.299) (4.507,11.203) (4.807,11.051) (5.407,10.754) (6.007,10.464) (6.607,10.183) (7.207,9.909) (7.807,9.643) (8.407,9.383) (9.007,9.131) (9.607,8.885) (10.207,8.646) (10.807,8.414) (11.407,8.187) (12.007,7.967) (12.607,7.753) (13.207,7.544) (13.807,7.341) (14.407,7.144) (15.007,6.952) (15.607,6.765) (16.207,6.583) (16.807,6.406) (17.407,6.233) (18.007,6.066) (18.307,6.259) (18.607,7.317) (18.907,8.274) (19.207,9.116) (19.507,9.832) (19.807,10.414) (20.107,10.854) (20.407,11.146) (20.707,11.287) (21.007,11.274) (21.307,11.135) (21.907,10.835) (22.507,10.544) (23.107,10.260) (23.707,9.984) (24.307,9.716) (24.907,9.454) (25.507,9.200) (26.107,8.953) (26.707,8.712) (27.307,8.477) (27.907,8.249) (28.507,8.028) (29.107,7.812) (29.707,7.601) (30.307,7.397) (30.907,7.198) (31.507,7.004) (32.107,6.816) (32.707,6.633) (33.307,6.454)};
+\node[font=\scriptsize, nblue, anchor=south] at (axis cs:12,11.4) {$R = 1\kohm$};
+\node[font=\scriptsize, nred, anchor=north] at (axis cs:11,7.6) {$R = 100\ohm$};
+\node[font=\scriptsize, ngray, anchor=west] at (axis cs:7.2,3) {$v_s$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线和红线是仿真得到的稳态 $\vout$（两个周期），灰虚线是 $v_s$ 的正半周。每次 $v_s - \Von$ 追上 $\vout$ 时二极管导通，输出被拉回 $11.3$ V，之后按 $RC$ 放电。
+\end{solution}
+\end{example}
+
+\begin{note}
+二极管只在很短的时间里导通，但这段时间里它要补回 capacitor 一整个周期放掉的电荷，所以电流是一个又高又窄的脉冲。上例 (a) 中负载电流只有约 $11$ mA，二极管电流的峰值却约 $360$ mA。练习~\ref{prob:diode-peak-duty} 算这个导通区间。
+\end{note}
+
+\section[钳位电路]{钳位电路：整体平移波形}\label{sec:diode-clamp}
+
+\term{clamp}（钳位电路，也叫 DC restorer，直流恢复电路）不改变波形的形状，只把整个波形上下平移，让它的最低点（或最高点）停在一个固定电压上。电视信号经过耦合电容以后丢掉了原来的直流电平，就用钳位电路把它恢复。
+
+最简单的接法（图~\ref{fig:diode-clamp}）：capacitor 串在输入和输出之间，二极管从地接到输出（anode 接地）。记 capacitor 电压 $v_C$ 左正右负，绕外圈 KVL：
+\[
+\vout = \vin - v_C .
+\]
+二极管截止时 capacitor 没有电流，$v_C$ 不变，所以 $\vout$ 就是 $\vin$ 平移一个常数。二极管导通时把输出钉在 $-\Von$。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$\vin$}] (0,2.6) to[C, l_={$C$}, v^={$v_C$}] (3,2.6) to[short, *-o] (4.6,2.6);
+\node[font=\scriptsize] at (0.45,1.85) {$+$}; \node[font=\scriptsize] at (0.45,0.75) {$-$};
+\draw (3,0) to[D*, l={$D$}] (3,2.6);
+\draw (0,0) -- (4.6,0) node[ocirc]{}; \draw (3,0) node[circ]{};
+\draw (4.6,2.6) to[open, v^={$\vout$}] (4.6,0);
+\end{circuitikz}
+\caption{钳位电路。$\vin$ 的 $+$ 在上；二极管 anode 接地、cathode 接输出；输出端开路。}\label{fig:diode-clamp}
+\end{figure}
+
+\begin{recipe}[钳位电路]
+\begin{enumerate}
+\item 写 KVL：$\vout = \vin - v_C$（$v_C$ 左正右负）。
+\item 从初始 $v_C$（通常是 0）开始，跟着输入往前走。二极管截止时 $v_C$ 不变，$\vin$ 变多少，$\vout$ 就变多少。
+\item 用缺口电压判断：二极管的缺口电压是 $0 - \vout$，所以 $\vout < -\Von$ 时它导通，把 $\vout$ 钉在 $-\Von$；这时 $v_C = \vin + \Von$ 跟着输入变，capacitor 被充电。
+\item 输入过了最低点开始回升，二极管截止，$v_C$ 停在 $-(V_m - \Von)$。
+\item 稳态：$\vout = \vin + (V_m - \Von)$，最低点 $-\Von$，最高点 $2V_m - \Von$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[正弦输入的钳位]\label{ex:diode-clamp}
+图~\ref{fig:diode-clamp}，$\vin = 5\sin\omega t$ V，$\Von = 0.7$ V，开始时 $v_C = 0$。画出前两个周期的 $\vout$，求稳态时 $\vout$ 的范围。
+\begin{solution}
+由外圈 KVL 得 $\vout = \vin - v_C$。
+
+第一个正半周初始 $v_C = 0$，$\vout = \vin \ge 0$，二极管缺口电压 $-\vout \le 0$ 而截止，$v_C$ 保持为 0。
+
+进入负半周后，$\vin$ 降至 $-0.7$ V（$\omega t = \pi + \arcsin 0.14 = 3.282$ rad）时缺口电压达到 $0.7$ V，二极管导通并将 $\vout$ 钉在 $-0.7$ V，电容电压 $v_C = \vin + 0.7$ 随之下降。$\vin$ 在 $\omega t = 3\pi/2$ 到达最低点 $-5$ V 时，$v_C = -4.3$ V。此后 $\vin$ 回升，$\vout = \vin + 4.3 > -0.7$，二极管截止且不再导通，$v_C$ 永远保持 $-4.3$ V。
+
+稳态输出为 $\vout = \vin + (V_m - \Von) = 5\sin\omega t + 4.3$ V，范围 $-0.7$ V 到 $9.3$ V，与仿真一致。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=5.4cm, axis lines=left, xmin=0, xmax=13, ymin=-5.8, ymax=10.5, xlabel={$\omega t$ (rad)}, ylabel={$v$ (V)}, xtick={3.282,4.712,6.283,10.996,12.566}, xticklabels={$3.28$,$\frac{3\pi}{2}$,$2\pi$,$\frac{7\pi}{2}$,$4\pi$}, ytick={-5,-0.7,4.3,9.3}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:13,0);
+\fill[nblue!12] (axis cs:3.282,-5.8) rectangle (axis cs:4.712,10.5);
+\addplot[ngray, dashed, domain=0:12.566, samples=300] {5*sin(deg(x))};
+\addplot[nblue, very thick, domain=0:12.566, samples=600] {x<3.282 ? 5*sin(deg(x)) : (x<4.712 ? -0.7 : 5*sin(deg(x))+4.3)};
+\draw[nred, dashed] (axis cs:4.712,4.3) -- (axis cs:12.8,4.3);
+\node[font=\scriptsize, ngray] at (axis cs:5.6,-5.2) {$\vin$};
+\node[font=\scriptsize, nblue, anchor=west] at (axis cs:8.7,8.6) {$\vout$};
+\node[font=\scriptsize, nblue] at (axis cs:4.0,8) {D ON};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+阴影段二极管导通，capacitor 从 0 充到 $-4.3$ V。之后输出是输入整体上移 $4.3$ V（红虚线是新的中心）。
+\end{solution}
+\end{example}
+
+\begin{note}
+\begin{itemize}
+\item 二极管反过来接（cathode 接地）：最高点被钉在 $+\Von$，$\vout = \vin - (V_m - \Von)$，整个波形往下移。
+\item 二极管和一个电池 $V_B$ 串联再接地：钉住的电平从 $\mp\Von$ 变成 $V_B \mp \Von$，可以把波形放到任何想要的直流电平上。
+\item 输出接负载电阻时，capacitor 会慢慢放电，二极管在每个周期的最低点附近短暂导通补充电荷，和峰值检测器一样。
+\end{itemize}
+\end{note}
+
+\section[倍压器]{倍压器和 Cockcroft–Walton 倍压电路}\label{sec:diode-multiplier}
+
+\term{voltage doubler}（倍压器）用一个钳位电路接一个峰值检测器，从幅度 $V_m$ 的交流得到约 $2V_m$ 的直流（图~\ref{fig:diode-doubler}）：
+\begin{itemize}
+\item $C_1$ 和 $D_1$ 是上一节的钳位：节点 $X$ 的电压是 $\vin$ 整体上移，最低点在 $-\Von$，最高点在 $2V_m - \Von$。
+\item $D_2$ 和 $C_2$ 是峰值检测器：它记住 $v_X$ 的最大值，再减一个 $\Von$。
+\end{itemize}
+所以稳态输出 $2V_m - 2\Von = 2(V_m - \Von)$。例如 $V_m = 5$ V、$\Von = 0.7$ V：$8.6$ V。
+
+但 $C_2$ 不是一下子充满的：$D_2$ 导通时，$C_1$ 和 $C_2$ 串在一起接到电源上，$C_2$ 得到的电荷要从 $C_1$ 那里“分”过来。所以输出是一级一级往上爬的。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$\vin$}] (0,2.6) to[C, l_={$C_1$}, v^={$v_{C1}$}] (3,2.6) node[circ]{} node[above]{$X$} to[D*, l={$D_2$}] (5.4,2.6) node[circ]{} to[short, -o] (6.8,2.6);
+\node[font=\scriptsize] at (0.45,1.85) {$+$}; \node[font=\scriptsize] at (0.45,0.75) {$-$};
+\draw (3,0) to[D*, l={$D_1$}] (3,2.6); \draw (5.4,2.6) to[C, l={$C_2$}] (5.4,0);
+\draw (0,0) -- (6.8,0) node[ocirc]{}; \draw (3,0) node[circ]{}; \draw (5.4,0) node[circ]{};
+\draw (6.8,2.6) to[open, v^={$\vout$}] (6.8,0);
+\end{circuitikz}
+\caption{倍压器（Greinacher 电路）。$\vin$ 的 $+$ 在上；$v_{C1}$ 左正右负，$\vout$ 是 $C_2$ 的电压（上正下负）。$D_1$ 的 anode 接地。}\label{fig:diode-doubler}
+\end{figure}
+
+\begin{recipe}[二极管加 capacitor：一步一步充电]
+\begin{enumerate}
+\item 标出每个 capacitor 的电压方向，把每个节点电压用输入和 capacitor 电压写出来（例如 $v_X = \vin - v_{C1}$）。
+\item 按时间往前走。每一段把 capacitor 看成电压等于它此刻电压的电压源，用缺口电压判断每个二极管。
+\item 二极管导通时把它两端钉住（相差 $\Von$）。如果它把两个 capacitor 串联接到电源上，同一份电荷 $q$ 流过两个 capacitor，每个电压变化 $q/C$；用 KVL 解出 $q$。
+\item 二极管截止时，只和它相连的 capacitor 电压不变。
+\item 一个周期一个周期地做，写出递推式；稳态就是递推式的不动点。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[倍压器的前几个周期]\label{ex:diode-doubler}
+图~\ref{fig:diode-doubler}，$\vin = 5\sin\omega t$ V，两个二极管 $\Von = 0.7$ V（$R_s = 0$），$C_1 = C_2 = C$，开始时都没有电荷。求第 1、2 个正峰值之后的 $\vout$，写出第 $k$ 个正峰值之后输出 $V_k$ 的递推式，求稳态值。
+\begin{solution}
+令 $v_X = \vin - v_{C1}$，则 $D_1$ 缺口电压为 $-v_X$，$D_2$ 缺口电压为 $v_X - \vout$。
+
+\emph{第一个正半周。}初始两电容电压均为 0，$v_X = \vin$。$\vin$ 升过 $0.7$ V 后 $D_2$ 导通（$D_1$ 截止），回路为 $\vin \to C_1 \to D_2 \to C_2 \to$ 地。同一份电荷 $q$ 流过 $C_1$ 和 $C_2$，故 $v_{C1} = \vout = q/C$，由 KVL：
+\[
+\vin - \Von = v_{C1} + \vout = 2\,\frac{q}{C}.
+\]
+到达峰值 $\vin = 5$ V 时 $q/C = 2.15$ V，得 $V_1 = 2.15$ V，$v_{C1} = 2.15$ V。
+
+\emph{第一个正峰之后。}$\vin$ 下降使 $D_2$ 截止，$\vout$ 保持 $2.15$ V。当 $\vin < 1.45$ V 时 $D_1$ 缺口电压 $2.15 - \vin > 0.7$，$D_1$ 导通并将 $v_X$ 钉在 $-0.7$ V，$v_{C1} = \vin + 0.7$ 随输入降至负峰时的 $-4.3$ V。
+
+\emph{负峰之后。}$v_X = \vin + 4.3$，$D_1$ 截止；$\vin > -1.45$ V 后 $D_2$ 再次导通，新转移电荷 $q$ 使 $v_{C1} = -4.3 + q/C$、$\vout = 2.15 + q/C$。正峰处 KVL：
+\[
+5 - 0.7 = (-4.3 + q/C) + (2.15 + q/C) \;\Rightarrow\; q/C = 3.225\ \text{V},\qquad V_2 = 5.375\ \text{V}.
+\]
+
+此后每个负峰均把 $v_{C1}$ 重置为 $-(V_m - \Von) = -4.3$ V，每个正峰满足 $V_m - \Von = -(V_m - \Von) + q/C + V_{k-1} + q/C$，得递推式
+\[
+V_k = \frac{2(V_m - \Von) + V_{k-1}}{2} = 4.3 + \frac{V_{k-1}}{2}.
+\]
+数列为 $2.15,\ 5.375,\ 6.99,\ 7.79,\ 8.20,\ \ldots$。写成 $8.6 - V_k = \frac{8.6 - V_{k-1}}{2}$ 可见，与稳态值 $2(V_m - \Von) = 8.6$ V 的差距每周期减半。仿真结果一致。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=6.4cm, axis lines=left, xmin=0, xmax=26, ymin=-5.5, ymax=10.8, xlabel={$\omega t$ (rad)}, ylabel={$v$ (V)}, xtick={1.5708,7.854,14.137,20.42}, xticklabels={$\frac{\pi}{2}$,$\frac{5\pi}{2}$,$\frac{9\pi}{2}$,$\frac{13\pi}{2}$}, ytick={-0.7,2.15,5.375,8.6}, yticklabels={$-0.7$,$2.15$,$5.375$,$8.6$}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:26,0);
+\draw[nred, dashed] (axis cs:0,8.6) -- (axis cs:25.5,8.6);
+\addplot[ngray, dashed, domain=0:25.13, samples=400] {5*sin(deg(x))};
+\addplot[norange, thick] coordinates {(0.000,0.000) (0.126,0.627) (0.188,0.818) (0.503,1.554) (0.754,2.061) (1.005,2.461) (1.194,2.674) (1.382,2.806) (1.571,2.850) (1.822,2.693) (1.948,2.499) (2.136,2.072) (2.262,1.703) (2.450,1.037) (2.639,0.259) (2.827,-0.605) (2.890,-0.700) (4.838,-0.661) (5.089,-0.349) (5.341,0.255) (5.466,0.655) (5.655,1.361) (5.969,2.755) (6.032,2.953) (6.723,4.639) (7.037,5.286) (7.351,5.766) (7.603,5.996) (7.854,6.075) (8.042,5.986) (8.231,5.724) (8.419,5.297) (8.608,4.720) (8.796,4.014) (8.985,3.204) (9.739,-0.470) (9.802,-0.700) (11.121,-0.661) (11.247,-0.543) (11.435,-0.224) (11.624,0.255) (11.812,0.877) (12.001,1.621) (12.189,2.459) (12.818,5.543) (12.943,6.108) (13.258,6.781) (13.572,7.298) (13.823,7.565) (14.074,7.683) (14.263,7.648) (14.451,7.443) (14.640,7.069) (14.891,6.332) (15.080,5.626) (15.268,4.816) (16.085,0.847) (16.336,-0.251) (16.462,-0.700) (17.342,-0.690) (17.530,-0.543) (17.781,-0.082) (18.033,0.655) (18.284,1.621) (18.535,2.755) (19.227,6.141) (19.541,7.487) (19.604,7.705) (19.792,8.016) (19.981,8.256) (20.169,8.415) (20.420,8.494) (20.672,8.337) (20.860,8.018) (21.112,7.346) (21.300,6.681) (21.551,5.623) (22.305,1.949) (22.557,0.815) (22.808,-0.151) (22.996,-0.700) (23.688,-0.661) (23.876,-0.455) (24.065,-0.082) (24.253,0.447) (24.504,1.361) (24.756,2.459) (25.133,4.300)};
+\addplot[nblue, very thick] coordinates {(0.000,0.000) (0.126,0.000) (0.628,1.119) (0.942,1.673) (1.194,1.974) (1.445,2.130) (5.969,2.150) (6.032,2.253) (6.723,3.939) (7.037,4.586) (7.226,4.898) (7.414,5.137) (7.728,5.355) (12.881,5.375) (12.943,5.408) (13.258,6.081) (13.572,6.598) (13.823,6.865) (14.074,6.983) (19.541,6.988) (19.604,7.005) (19.855,7.405) (20.043,7.618) (20.358,7.789) (25.133,7.794)};
+\node[font=\scriptsize, nblue, anchor=south] at (axis cs:10.5,5.5) {$\vout$};
+\node[font=\scriptsize, norange, anchor=north] at (axis cs:17.0,-0.95) {$v_X$};
+
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线 $\vout$ 只在 $D_2$ 导通时上升（每个正峰之前一段），平台高度 $2.15,\ 5.375,\ 6.99,\ 7.79$ V，红虚线是稳态 $8.6$ V。橙线 $v_X$ 是钳位后的输入，最低点被 $D_1$ 钉在 $-0.7$ V。灰虚线是 $\vin$。
+\end{solution}
+\end{example}
+
+\subsection{Cockcroft–Walton 倍压电路：多级串联}
+
+把倍压器一级接一级串起来，就是 \term{Cockcroft–Walton multiplier}（Cockcroft–Walton 倍压电路）。图~\ref{fig:diode-cw} 是三级：上排 capacitor 串成一条链，从输入开始；下排 capacitor 串成另一条链，从地开始；二极管在两排之间来回走“之”字形。上排节点记 $A_1, A_2, A_3$，下排记 $B_0 = 0$（地）、$B_1, B_2, B_3$，输出是 $B_3$。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,0) to[sV, l={$\vin$}] (0,3.2);
+\node[font=\scriptsize] at (0.45,2.15) {$+$}; \node[font=\scriptsize] at (0.45,1.05) {$-$};
+\draw (0,3.2) to[C] (2.8,3.2) node[circ]{} node[above]{$A_1$} to[C] (5.6,3.2) node[circ]{} node[above]{$A_2$} to[C] (8.4,3.2) node[circ]{} node[above]{$A_3$};
+\draw (0,0) -- (1.4,0) node[circ]{} node[below]{$B_0$} to[C] (4.2,0) node[circ]{} node[below]{$B_1$} to[C] (7,0) node[circ]{} node[below]{$B_2$} to[C] (9.8,0) node[circ]{} node[below]{$B_3$} to[short, -o] (10.8,0) node[right]{$\vout$};
+\draw (1.4,0) to[D*] (2.8,3.2); \draw (2.8,3.2) to[D*] (4.2,0);
+\draw (4.2,0) to[D*] (5.6,3.2); \draw (5.6,3.2) to[D*] (7,0);
+\draw (7,0) to[D*] (8.4,3.2); \draw (8.4,3.2) to[D*] (9.8,0);
+\draw (0.7,0) node[ground]{};
+\end{circuitikz}
+\caption{三级 Cockcroft–Walton 倍压电路，所有 capacitor 相同，$\vin$ 的 $+$ 在上。每一级是一个“往上”的二极管（从 $B_{k-1}$ 到 $A_k$）和一个“往下”的二极管（从 $A_k$ 到 $B_k$）。第一级（$C$ 从输入到 $A_1$、$D$ 从地到 $A_1$、$D$ 从 $A_1$ 到 $B_1$、$C$ 从地到 $B_1$）就是图~\ref{fig:diode-doubler} 的倍压器。}\label{fig:diode-cw}
+\end{figure}
+
+一级一级地算充电过程很繁琐，但稳态可以直接读出来：
+
+\begin{idea}
+\begin{itemize}
+\item \emph{稳态时每个 capacitor 都是电池。}稳态的意思是每个周期结束时所有电压回到原值，所以流过每个二极管的净电荷是 0。二极管电流只能 $\ge 0$，非负的东西积分为 0，只能处处为 0。没有电流，capacitor 电压就不变。
+\item \emph{上排节点是平移的输入。}$A_k$ 和 $\vin$ 之间只隔着几个“电池”，所以 $A_k = \vin + $ 常数，一个周期里摆动 $2V_m$。
+\item \emph{往上的二极管定“地板”，往下的二极管定“顶”。}从 $B_{k-1}$ 到 $A_k$ 的二极管是一个钳位：它让 $A_k$ 的最低点等于 $B_{k-1}$。从 $A_k$ 到 $B_k$ 的二极管是一个峰值检测器：它让 $B_k$ 等于 $A_k$ 的最高点。
+\item 所以 $B_k = \min A_k + 2V_m = B_{k-1} + 2V_m$，$N$ 级的输出 $B_N = 2NV_m$。考虑 $\Von$ 时每个二极管再扣一个 $\Von$：$B_N = 2N(V_m - \Von)$。
+\end{itemize}
+\end{idea}
+
+\begin{example}[三级倍压电路的稳态和充电过程]\label{ex:diode-cw}
+图~\ref{fig:diode-cw}，$\vin = 10\sin\omega t$ V，所有 capacitor 相同、开始时都是 0。(a) 理想二极管：求稳态的 $B_1, B_2, B_3$ 和上排节点 $A_k$ 的摆动范围。(b) 输出要多少个周期才到稳态的 $95\%$？(c) 二极管 $\Von = 0.7$ V 时稳态输出是多少？
+\begin{solution}
+(a) 用上面的推理：$B_0 = 0$。第一级：$A_1$ 的最低点等于 $B_0 = 0$，摆动 $2V_m = 20$ V，所以 $A_1$ 在 $0$ 到 $20$ V 之间；$B_1 = \max A_1 = 20$ V。第二级：$A_2$ 在 $20$ 到 $40$ V 之间，$B_2 = 40$ V。第三级：$A_3$ 在 $40$ 到 $60$ V 之间，$B_3 = 60$ V。一般地 $B_k = 2kV_m$。
+
+(b) 逐时间步数值仿真（理想二极管）得：
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+周期数 & $B_1$（V） & $B_2$（V） & $B_3$（V） \\
+\midrule
+1 & $6.25$ & $7.50$ & $7.50$ \\
+2 & $8.59$ & $11.56$ & $11.88$ \\
+3 & $10.31$ & $14.22$ & $15.31$ \\
+10 & $14.03$ & $23.35$ & $30.95$ \\
+50 & $19.60$ & $38.90$ & $58.10$ \\
+150 & $20.00$ & $40.00$ & $60.00$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+$B_3$ 在约 41 个周期时到 $57$ V（$95\%$）。级数越多，每个周期从输入挤进来的电荷要分给越多的 capacitor，爬得越慢。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=5.4cm, axis lines=left, xmin=0, xmax=105, ymin=0, ymax=72, xlabel={periods}, ylabel={$v$ (V)}, xtick={0,20,40,60,80,100}, ytick={20,40,60}, tick label style={font=\scriptsize}]
+\addplot[nblue, thick] coordinates {(0,0) (1,6.25) (2,8.59) (3,10.31) (5,12.02) (10,14.03) (20,16.78) (50,19.60) (100,19.99)};
+\addplot[norange, thick] coordinates {(0,0) (1,7.50) (2,11.56) (3,14.22) (5,17.69) (10,23.35) (20,31.20) (50,38.90) (100,39.97)};
+\addplot[nred, thick] coordinates {(0,0) (1,7.50) (2,11.88) (3,15.31) (5,20.84) (10,30.95) (20,44.76) (50,58.10) (100,59.94)};
+\node[font=\scriptsize, nblue, anchor=south] at (axis cs:85,20.5) {$B_1$};
+\node[font=\scriptsize, norange, anchor=south] at (axis cs:85,40.5) {$B_2$};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:85,60.5) {$B_3 = \vout$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(c) 每一级的两个二极管各扣 $\Von$：$B_k = B_{k-1} + 2(V_m - \Von)$，$B_3 = 6 \times 9.3 = 55.8$ V。仿真给出 $18.6$、$37.2$、$55.8$ V。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 倍压器的输出 $2V_m$ 是\emph{稳态}值，需要很多个周期才能到；前几个周期按递推式一级一级爬。
+\item 每个二极管导通时扣一个 $\Von$：倍压器是 $2(V_m - \Von)$，不是 $2V_m - \Von$。
+\item 接了负载以后，capacitor 在两次充电之间放电，输出会低于 $2NV_m$，级数越多下降越明显。
+\end{itemize}
+\end{warn}
+
+
+\section[Zener 稳压]{Zener 二极管和稳压电路}\label{sec:diode-zener}
+\optionalsection
+
+Zener 二极管仍用缺口电压分析，只是多了一个反向击穿导通状态。
+
+前面说过，二极管反向时几乎没有电流。但反向电压大到一定程度，二极管会 \term{breakdown}（击穿）：电流突然变大，电压几乎不再变。普通二极管的击穿电压很高（几十到上千伏），使用时要避开它。\term{Zener diode}（齐纳二极管）专门设计成在击穿区工作，而且击穿电压 $V_Z$ 做得很准，例如 $V_Z = 5.1$ V。
+
+\paragraph{模型。}和恒压降模型一样，把 Zener 的 i–v 画成直角折线（图~\ref{fig:diode-zener}）。记 $v_D$ 为 anode 减 cathode 的电压，Zener 有三个状态：
+\begin{itemize}
+\item 正向导通：$v_D = \Von$，电流从 anode 流向 cathode，和普通二极管一样。
+\item 截止：$-V_Z \le v_D \le \Von$，没有电流。
+\item 击穿：$v_D = -V_Z$，也就是 cathode 比 anode 高 $V_Z$；电流从 cathode 流向 anode。把这个方向的电流记作 $i_Z \ge 0$。
+\end{itemize}
+所以 Zener 就像两个二极管反向并联：一个是普通的（导通电压 $\Von$），另一个方向相反、导通电压是 $V_Z$。判断击穿用缺口电压：拿掉 Zener，若 cathode 端比 anode 端高出超过 $V_Z$，它就击穿。例如 $V_Z = 5.1$ V，拿掉后 cathode 端 $8$ V、anode 端接地：$8 > 5.1$，击穿，两端被钉在 $5.1$ V。
+
+\begin{figure}
+\centering
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,0) node[circ]{} node[left]{anode} to[zD*, l={$D_Z$}, i>_={$i_D$}] (3,0) node[circ]{} node[right]{cathode};
+\end{circuitikz}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm, height=5cm, xmin=-7, xmax=4.2, ymin=-3.2, ymax=3.2, xlabel={$v_D$}, ylabel={$i_D$}, xtick=\empty, ytick=\empty]
+\addplot[nblue, very thick] coordinates {(-5.1,-3) (-5.1,0) (0.7,0) (0.7,3)};
+\node[font=\scriptsize, anchor=south east] at (axis cs:-5.15,0.05) {$-V_Z$};
+\node[font=\scriptsize, anchor=north west] at (axis cs:0.75,-0.05) {$\Von$};
+\node[font=\scriptsize, anchor=west] at (axis cs:-5,-2.2) {breakdown};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.8,2.2) {forward};
+\end{axis}
+\end{tikzpicture}
+\end{sidebyside}
+\caption{Zener 二极管的符号（cathode 一侧的竖线两端带折角）和它的折线 i–v。$v_D \ge \Von$ 时正向导通；$v_D$ 降到 $-V_Z$ 时击穿，电流反向流（$i_D < 0$）。中间截止。}\label{fig:diode-zener}
+\end{figure}
+
+\paragraph{稳压电路。}\term{voltage regulator}（稳压电路）：输入电压或负载变化时，输出电压保持不变。最简单的做法是图~\ref{fig:diode-zener-reg}：电源经电阻 $R$ 接到输出，Zener 反着接在输出和地之间（cathode 接输出），负载 $R_L$ 和 Zener 并联。只要 Zener 处在击穿状态，输出就是 $V_Z$。电源电压升高时，多出来的电流流进 Zener，输出不变。例如 $V_Z = 5.1$ V 的稳压电路，电源从 $10$ V 变到 $14$ V，输出都是 $5.1$ V（见下面的例题）。
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.6) to[V, l_={$V_s$}] (0,0);
+\draw (0,2.6) to[R, l={$R$}, i>^={$i_R$}] (3,2.6) node[circ]{} -- (5,2.6) node[circ]{} to[short, -o] (6.4,2.6);
+\draw (3,0) to[zD*, l_={$D_Z$}] (3,2.6);
+\draw[-{Stealth[length=5pt]}, nred] (2.45,2.0) -- (2.45,0.9) node[midway, left]{$i_Z$};
+\draw (5,2.6) to[R, l={$R_L$}] (5,0);
+\draw (0,0) -- (6.4,0) node[ocirc]{};
+\draw (3,0) node[circ]{}; \draw (5,0) node[circ]{};
+\draw (6.4,2.6) to[open, v^={$\vout$}] (6.4,0);
+\end{circuitikz}
+\caption{Zener 稳压电路。$V_s$ 的 $+$ 在上；Zener 的 cathode 接输出，anode 接地；$i_Z$ 是从 cathode 流向 anode 的击穿电流。}\label{fig:diode-zener-reg}
+\end{figure}
+
+\begin{recipe}[Zener 稳压电路]
+\begin{enumerate}
+\item 拿掉 Zener，求输出端的开路电压（cathode 端减 anode 端）：$v_{\mathrm{gap}} = V_s\dfrac{R_L}{R + R_L}$。
+\item 若 $v_{\mathrm{gap}} \le V_Z$：Zener 截止，$\vout = v_{\mathrm{gap}}$，电路不稳压。
+\item 若 $v_{\mathrm{gap}} > V_Z$：Zener 击穿，$\vout = V_Z$；$i_R = (V_s - V_Z)/R$，$i_L = V_Z/R_L$，$i_Z = i_R - i_L$。
+\item 求稳压的门槛：令 $v_{\mathrm{gap}} = V_Z$，解出最小负载电阻 $R_{L,\min} = \dfrac{R\,V_Z}{V_s - V_Z}$（或最低电源电压）。
+\item 求 Zener 的功耗 $P_Z = V_Z i_Z$。它在电源电压最高、负载电流最小（空载）时最大。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[Zener 稳压电路的工作范围]\label{ex:diode-zener}
+图~\ref{fig:diode-zener-reg}，$V_s = 12$ V，$R = 200\ohm$，$V_Z = 5.1$ V。(a) $R_L = 1\kohm$：求 $\vout$ 和 $i_Z$。(b) $R_L$ 最小可以到多少，电路仍然稳压？(c) $R_L = 100\ohm$ 时 $\vout$ 是多少？(d) $R_L = 500\ohm$，$V_s$ 在 $10$ V 到 $14$ V 之间变化：求 $i_Z$ 的范围和 Zener 的最大功耗。
+\begin{solution}
+(a) 拿掉 Zener，由 $R$ 与 $R_L$ 分压得 $v_{\mathrm{gap}} = 12 \times \frac{1}{1.2} = 10$ V $> 5.1$ V，Zener 击穿，输出钳在 $\vout = 5.1$ V：
+\[
+i_R = \frac{12 - 5.1}{0.2\kohm} = 34.5\ \text{mA},\qquad i_L = \frac{5.1}{1\kohm} = 5.1\ \text{mA},\qquad i_Z = 34.5 - 5.1 = 29.4\ \text{mA} \ge 0 \;\checkmark
+\]
+
+(b) 稳压门槛对应 $12\frac{R_L}{0.2 + R_L} = 5.1$，解得
+\[
+R_{L,\min} = \frac{R\,V_Z}{V_s - V_Z} = \frac{200 \times 5.1}{6.9} = 147.8\ \Omega.
+\]
+在此门槛处 $i_Z = 0$，负载恰好取走流经 $R$ 的全部电流。
+
+(c) 拿掉 Zener 得 $v_{\mathrm{gap}} = 12 \times \frac{0.1}{0.3} = 4$ V $\le 5.1$ V，Zener 截止，$\vout = 4$ V，电路不再稳压。
+
+(d) $V_s = 10$ V 时 $v_{\mathrm{gap}} = 10 \times \frac{0.5}{0.7} = 7.14$ V $> 5.1$ V，故整个区间内 Zener 均处于击穿稳压态，负载电流恒为 $i_L = 5.1/0.5 = 10.2$ mA。两端点的击穿电流为：
+\begin{gather*}
+V_s = 10\ \text{V}:\quad i_Z = \frac{10 - 5.1}{0.2} - 10.2 = 24.5 - 10.2 = 14.3\ \text{mA}, \\
+V_s = 14\ \text{V}:\quad i_Z = \frac{14 - 5.1}{0.2} - 10.2 = 44.5 - 10.2 = 34.3\ \text{mA}.
+\end{gather*}
+最大功耗 $P_{Z,\max} = 5.1 \times 34.3 = 174.9$ mW。输入变化 $4$ V 而输出不变，多余电流全部由 Zener 吸收。若负载断开（空载）且 $V_s = 14$ V，则 $i_Z = 44.5$ mA、功耗 $227$ mW，选型须按空载最坏情况核算。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=5cm, axis lines=left, xmin=0, xmax=1.05, ymin=0, ymax=11, xlabel={$R_L$ (k$\Omega$)}, ylabel={$\vout$ (V)}, xtick={0.1478,0.5,1}, xticklabels={$0.148$,$0.5$,$1$}, ytick={4,5.1,10}, tick label style={font=\scriptsize}]
+\addplot[ngray, dashed, domain=0:1, samples=200] {12*x/(0.2+x)};
+\addplot[nblue, very thick, domain=0:1, samples=300] {min(12*x/(0.2+x), 5.1)};
+\draw[ngray] (axis cs:0.1478,0) -- (axis cs:0.1478,5.1);
+\node[font=\scriptsize, ngray, anchor=north west] at (axis cs:0.55,8.0) {without Zener};
+\node[font=\scriptsize, nblue, anchor=north] at (axis cs:0.6,5) {regulated: $V_Z$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+$V_s = 12$ V 时 $\vout$ 随 $R_L$ 的变化。$R_L > 147.8\ohm$ 时输出被钉在 $5.1$ V；更小时 Zener 截止，输出就是分压（灰虚线）。
+\end{solution}
+\end{example}
+
+\begin{warn}
+\begin{itemize}
+\item 稳压时 Zener 是\hot{反着接}的：cathode 接高电位。接反了它就是一个普通的正向二极管，输出只有 $\Von$。
+\item 击穿的判断是缺口电压（cathode 减 anode）$> V_Z$，不是 $> \Von$。
+\item $i_Z$ 必须 $\ge 0$。算出 $i_Z < 0$ 说明负载太重，Zener 实际上截止，要回到第 2 步。
+\end{itemize}
+\end{warn}
+
+\section[小信号模型]{小信号模型：工作点附近的二极管}\label{sec:diode-small-signal}
+\optionalsection
+
+当二极管已由直流电源偏置导通时，叠加很小的交流信号后，它在工作点附近表现为一个线性小信号电阻。
+
+\paragraph{工作点和小信号。}电路里同时有直流源和一个小的交流源时，二极管电压写成 $v_D = V_D + v_d$，电流写成 $i_D = I_D + i_d$。大写字母是只有直流源时的值，叫 \term{operating point}（工作点，也叫 Q point）；小写下标是交流源引起的小变化。例如 $v_D = 700 + 0.5\sin\omega t$ mV：$V_D = 700$ mV，$v_d = 0.5\sin\omega t$ mV。
+
+\paragraph{小信号电阻。}在工作点附近，指数曲线 $i_D = I_s(e^{v_D/V_T} - 1)$ 可以用它的切线代替。切线的斜率是
+\[
+\frac{\dd i_D}{\dd v_D}\bigg|_{Q} = \frac{I_s e^{V_D/V_T}}{V_T} \approx \frac{I_D}{V_T},
+\]
+最后一步用了导通时 $e^{V_D/V_T} \gg 1$，所以 $I_s e^{V_D/V_T} \approx I_D$。斜率的倒数是一个电阻：
+\[
+r_d = \frac{V_T}{I_D}.
+\]
+它叫 \term{small-signal resistance}（小信号电阻）：对小变化来说，二极管就是一个阻值 $r_d$ 的电阻，$i_d = v_d/r_d$。例如 $V_T = 25$ mV，$I_D = 1$ mA：$r_d = 25\ohm$；$I_D = 10$ mA：$r_d = 2.5\ohm$。直流电流越大，$r_d$ 越小。
+
+\paragraph{什么时候能用。}切线只在 $|v_d| \ll V_T$ 时准。例如 $v_d = 5$ mV $= 0.2V_T$：真实电流按 $e^{0.2} = 1.221$ 倍变，切线给 $1.2$ 倍，误差 $1.8\%$。$v_d$ 和 $V_T$ 差不多大时就不能用了。
+
+把二极管换成 $r_d$ 以后，交流电路是线性的，可以单独解。这就是 Davis 用的叠加：先解直流（关掉交流源），再解交流（关掉直流源），最后相加。
+
+\begin{recipe}[小信号分析]
+\begin{enumerate}
+\item 关掉交流源（电压源换成短路，电流源换成开路），用恒压降模型或指数模型解直流电路，得到 $I_D$ 和 $V_D$。
+\item 算 $r_d = V_T/I_D$。
+\item 关掉直流源，二极管换成电阻 $r_d$，得到交流小信号电路。
+\item 解交流电路，得到 $v_d$ 或 $i_d$。
+\item 总量 $v_D = V_D + v_d$；检查 $|v_d| \ll V_T$，不满足时小信号结果不可信。
+\end{enumerate}
+\end{recipe}
+
+\begin{figure}
+\centering
+\begin{circuitikz}
+\draw (0,2.6) to[V, l_={$10.7$ V}] (0,0);
+\draw (0,2.6) to[R, l={$10\kohm$}] (3,2.6) node[circ]{} -- (5.4,2.6);
+\draw (3,0) to[I, l={$20\sin\omega t$ $\mu$A}] (3,2.6);
+\draw (5.4,2.6) to[D*, l_={$D$}, v^={$v_D$}] (5.4,0);
+\draw (0,0) -- (5.4,0); \draw (3,0) node[circ]{};
+\end{circuitikz}
+\caption{Davis 例 5.19 的电路。直流源 $+$ 在上；交流电流源的箭头朝上；$v_D$ 的 $+$ 在 anode（上）。}\label{fig:diode-davis-5-19}
+\end{figure}
+
+\begin{example}[Davis 例 5.19]\label{ex:diode-davis-5-19}
+图~\ref{fig:diode-davis-5-19}，$V_T = 25$ mV。求二极管电压 $v_D(t)$。
+\begin{solution}
+\begin{circuitsteps}[小信号分析：直流偏置与交流分解]
+\stepframe[完整电路]{直流电源 $10.7$ V 与交流电流源 $20\sin\omega t\ \mu$A 同时作用。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.7) rectangle (10.5,4.2);
+\draw (0,2.8) to[V, l_={$10.7\,\mathrm{V}$}] (0,0);
+\draw (0,2.8) to[R, l={$10\kohm$}] (3.4,2.8) node[circ]{} -- (6.2,2.8);
+\draw (3.4,0) to[I, l={$20\sin\omega t\,\mu\mathrm{A}$}] (3.4,2.8);
+\draw (6.2,2.8) to[D*, l_={$D$}, v^={$v_D$}] (6.2,0);
+\draw (0,0) -- (6.2,0); \draw (3.4,0) node[circ]{};
+\end{circuitikz}
+\stepframe[直流偏置电路（求 $Q$ 点）]{交流电流源开路，$D$ 换为 $0.7$ V，算得 $I_D = 1$ mA、$r_d = V_T/I_D = 25\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.7) rectangle (10.5,4.2);
+\draw (0,2.8) to[V, l_={$10.7\,\mathrm{V}$}] (0,0);
+\draw (0,2.8) to[R, l={$10\kohm$}] (3.4,2.8) node[circ]{} -- (6.2,2.8);
+\draw (3.4,2.8) -- (3.4,2.1) node[ocirc, color=norange]{};
+\draw (3.4,0.7) node[ocirc, color=norange]{} -- (3.4,0);
+\draw[nblue, very thick] (6.2,2.8) to[V, l_={$0.7\,\mathrm{V}$}] (6.2,0);
+\draw (0,0) -- (6.2,0); \draw (3.4,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.6,0.45) rectangle (4.2,2.35);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (4.85,0.25) rectangle (7.0,2.55);
+\end{scope}
+\node[norange, font=\scriptsize] at (3.4,1.4) {AC open};
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (4.6,3.15) -- (5.8,3.15) node[midway, above, font=\scriptsize]{$I_D = 1\,\mathrm{mA}$};
+\node[nblue, font=\scriptsize, anchor=west] at (7.15,1.4) {$r_d = \dfrac{V_T}{I_D} = 25\ohm$};
+\end{circuitikz}
+\stepframe[交流小信号电路]{直流电压源短路，$D$ 换为小信号电阻 $r_d = 25\ohm$，与 $10\kohm$ 并联得 $v_d \approx 0.50\sin\omega t$ mV。}
+\begin{circuitikz}
+\useasboundingbox (-2.4,-0.7) rectangle (10.5,4.2);
+\draw[norange, very thick] (0,2.8) -- (0,0);
+\draw (0,2.8) to[R, l={$10\kohm$}] (3.4,2.8) node[circ]{} -- (6.2,2.8);
+\draw (3.4,0) to[I, l={$20\sin\omega t\,\mu\mathrm{A}$}] (3.4,2.8);
+\draw[ngreen, very thick] (6.2,2.8) to[R, l_={$r_d = 25\ohm$}, v^={$v_d$}] (6.2,0);
+\draw (0,0) -- (6.2,0); \draw (3.4,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.7,0.45) rectangle (0.7,2.35);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (4.35,0.25) rectangle (7.2,2.55);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=east] at (-0.8,1.4) {DC short};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.35,1.4) {$v_d \approx 0.50\sin\omega t\,\mathrm{mV}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+先求直流工作点：关掉交流电流源（开路），剩下 $10.7$ V、$10\kohm$ 与二极管串联。用恒压降模型得
+\[
+I_D = \frac{10.7 - 0.7}{10\kohm} = 1\ \text{mA},\qquad V_D = 0.7\ \text{V},
+\]
+由此得小信号电阻 $r_d = 25\ \text{mV}/1\ \text{mA} = 25\ohm$。
+
+再求交流响应：直流电源短路，$10\kohm$ 左端接地，与 $r_d$ 并联并由 $20\sin\omega t\ \mu$A 驱动：
+\[
+v_d = \frac{10\kohm \times 25\ohm}{10\kohm + 25\ohm} \times 20\sin\omega t\ \mu\text{A} = 24.94\ohm \times 20\sin\omega t\ \mu\text{A} \approx 0.50\sin\omega t\ \text{mV}.
+\]
+因 $10\kohm \gg r_d$，交流电流几乎全部流过二极管。
+
+叠加得 $v_D(t) = 700 + 0.50\sin\omega t$ mV。交流幅度 $0.5$ mV $\ll V_T = 25$ mV，小信号线性化有效。
+\end{solution}
+\end{example}
+
+\begin{problem}[Davis 5.7-4]\label{prob:diode-davis-5-7-4}
+图中二极管 $I_s = 10^{-14}$ A，$V_T = 25$ mV，$v_s(t) = 0.1\sin\omega t$ V。分别对 (a) $V_S = -1$ V、(b) $V_S = 1$ V、(c) $V_S = 10$ V 求 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$V_S$}] (0,0);
+\draw (0,2.4) to[V, l={$v_s$}, invert] (2.4,2.4) to[R, l={$1\kohm$}] (4.6,2.4) node[circ]{} -- (6,2.4) node[ocirc]{} node[right]{$v$};
+\draw (4.6,2.4) to[D*, l_={$D$}] (4.6,0);
+\draw (0,0) -- (4.6,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+$V_S$ 的 $+$ 在上；$v_s$ 的 $+$ 在右，所以加到电阻上的电压是 $V_S + v_s$。
+\begin{hint}
+先看直流时二极管通不通。导通时用指数模型迭代求 $I_D$（参考练习~\ref{prob:diode-davis-5-7-1}），再算 $r_d$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[不同直流偏置下的二极管状态与小信号等效]
+\stepframe[(a) $V_S = -1$ V：二极管截止]{直流缺口电压 $-1$ V 远低于 $\Von$，$D$ 反向截止开路，交流信号全部传至输出 $v(t) = -1 + 0.1\sin\omega t$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.95) rectangle (9.8,3.95);
+\draw (0,2.6) to[V, l_={$-1\,\mathrm{V}$}] (0,0);
+\draw (0,2.6) to[V, l={$v_s$}, invert] (2.4,2.6) to[R, l={$1\kohm$}] (4.6,2.6) node[circ, color=nred]{} -- (6.0,2.6) node[ocirc, color=nred]{} node[right, nred]{$v$};
+\draw (4.6,2.6) -- (4.6,2.1) node[ocirc, color=nred]{};
+\draw (4.6,0.65) node[ocirc, color=nred]{} -- (4.6,0);
+\draw (0,0) -- (4.6,0) node[ground]{};
+\begin{scope}[opacity=0.25]
+  \draw (4.6,2.1) to[D*] (4.6,0.65);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (3.95,0.45) rectangle (5.25,2.3);
+\end{scope}
+\node[nred, font=\scriptsize, anchor=west] at (5.45,1.85) {$D$ OFF ($v_{\mathrm{gap}} = -1\,\mathrm{V}$)};
+\node[nred, font=\scriptsize, anchor=west] at (5.45,1.15) {$i_D \approx 0 \Rightarrow$ no drop on $1\kohm$};
+\node[nblue, font=\scriptsize, anchor=west] at (5.45,0.45) {$v(t) = -1 + 0.1\sin\omega t\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(b) $V_S = 1$ V：DC 偏置求 $r_d$]{交流源 $v_s$ 短路，迭代求得 $I_D = 0.390$ mA、$V_D = 0.610$ V，小信号电阻 $r_d = V_T / I_D = 64.1\ohm$。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.95) rectangle (9.8,3.95);
+\draw (0,2.6) to[V, l_={$1\,\mathrm{V}$}] (0,0);
+\draw[norange, very thick] (0,2.6) -- (2.4,2.6);
+\draw (2.4,2.6) to[R, l={$1\kohm$}] (4.6,2.6) node[circ, color=nblue]{} -- (6.0,2.6) node[ocirc, color=nblue]{} node[right, nblue]{$V_D$};
+\draw[nblue, very thick] (4.6,2.6) to[D*, l_={$D$}] (4.6,0);
+\draw (0,0) -- (4.6,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (0.35,2.15) rectangle (2.05,3.25);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (3.9,0.25) rectangle (5.3,2.4);
+\end{scope}
+\node[norange, font=\scriptsize] at (1.2,2.95) {AC short};
+\node[nblue, font=\scriptsize, anchor=west] at (5.45,1.85) {ON: $I_D = 0.390\,\mathrm{mA}$};
+\node[nblue, font=\scriptsize, anchor=west] at (5.45,1.2) {$V_D = 0.610\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (5.45,0.5) {$r_d = \dfrac{V_T}{I_D} = 64.1\ohm$};
+\end{circuitikz}
+\stepframe[(b) $V_S = 1$ V：AC 小信号分压]{直流源 $V_S$ 短路，$D$ 换为 $r_d = 64.1\ohm$ 与 $1\kohm$ 分压，得 $v_d = 6.0\sin\omega t$ mV。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.95) rectangle (9.8,3.95);
+\draw[norange, very thick] (0,2.6) -- (0,0);
+\draw (0,2.6) to[V, l={$v_s$}, invert] (2.4,2.6) to[R, l={$1\kohm$}] (4.6,2.6) node[circ, color=ngreen]{} -- (6.0,2.6) node[ocirc, color=ngreen]{} node[right, ngreen]{$v_d$};
+\draw[ngreen, very thick] (4.6,2.6) to[R, l_={$64.1\ohm$}] (4.6,0);
+\draw (0,0) -- (4.6,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.65,0.35) rectangle (0.55,2.25);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.45,0.25) rectangle (5.3,2.4);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=east] at (-0.75,1.3) {DC short};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.45,1.85) {$v_d = \dfrac{64.1}{1064.1}\,v_s$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.45,1.15) {$= 6.0\sin\omega t\,\mathrm{mV}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.45,0.45) {$v(t) = 0.610 + 0.0060\sin\omega t\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(c) $V_S = 10$ V：强偏置更小 $r_d$]{直流电流升至 $9.31$ mA 使 $r_d$ 降至 $2.68\ohm$，交流幅值压缩至 $0.27$ mV $\ll V_T$，电压更“硬”。}
+\begin{circuitikz}
+\useasboundingbox (-1.5,-0.95) rectangle (9.8,3.95);
+\draw[norange, very thick] (0,2.6) -- (0,0);
+\draw (0,2.6) to[V, l={$v_s$}, invert] (2.4,2.6) to[R, l={$1\kohm$}] (4.6,2.6) node[circ, color=ngreen]{} -- (6.0,2.6) node[ocirc, color=ngreen]{} node[right, ngreen]{$v_d$};
+\draw[ngreen, very thick] (4.6,2.6) to[R, l_={$2.68\ohm$}] (4.6,0);
+\draw (0,0) -- (4.6,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-0.65,0.35) rectangle (0.55,2.25);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.45,0.25) rectangle (5.3,2.4);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=east] at (-0.75,1.3) {DC short};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.45,1.85) {DC: $I_D = 9.31\,\mathrm{mA},\; V_D = 0.689\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.45,1.15) {$r_d = 2.68\ohm \Rightarrow v_d = 0.27\sin\omega t\,\mathrm{mV}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.45,0.45) {$0.27\,\mathrm{mV} \ll V_T = 25\,\mathrm{mV}$ (accurate)};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 直流 $V_S = -1$ V，缺口电压 $-1$ V 远低于导通电压，二极管反向截止，漏电流 $-I_s = -10^{-14}$ A 可忽略。电阻上无压降，故
+\[
+v(t) = V_S + v_s = -1 + 0.1\sin\omega t\ \text{V}.
+\]
+
+(b) $V_S = 1$ V，缺口电压 $1$ V $> 0.7$ V，导通。由 $I_D = (1 - V_D)/1\kohm$ 与 $V_D = 0.025\ln(I_D/I_s)$，从 $V_D = 0.7$ V 迭代：$I_D = 0.300$ mA $\to V_D = 0.6031$ V $\to I_D = 0.397$ mA $\to V_D = 0.6101$ V $\to I_D = 0.390$ mA $\to V_D = 0.6097$ V，收敛于 $I_D = 0.390$ mA、$V_D = 0.610$ V。由此得 $r_d = 25\ \text{mV}/0.390\ \text{mA} = 64.1\ohm$。
+
+交流电路中 $v_s$ 经 $1\kohm$ 与 $r_d$ 分压：
+\[
+v_d = \frac{64.1}{1000 + 64.1} \times 0.1\sin\omega t = 6.0\sin\omega t\ \text{mV}.
+\]
+叠加得 $v(t) = 0.610 + 0.0060\sin\omega t$ V。因 $6$ mV 约占 $V_T$ 的四分之一，小信号近似勉强可用；直接解指数方程得实际变化为 $+5.4$ mV 和 $-6.8$ mV，上下不对称，与小信号相差 $10\%$～$13\%$。
+
+(c) $V_S = 10$ V，迭代得 $I_D = 9.300$ mA $\to V_D = 0.6890$ V $\to I_D = 9.311$ mA，$r_d = 25/9.311 = 2.68\ohm$，$v_d = \frac{2.68}{1002.68} \times 0.1\sin\omega t = 0.27\sin\omega t$ mV，故 $v(t) = 0.689 + 0.00027\sin\omega t$ V。因 $0.27$ mV $\ll 25$ mV，小信号近似很准确。
+
+三种情况对比：二极管截止时交流电压全部落在输出端；导通时 $r_d$ 很小，输出几乎不随 $v_s$ 变，直流电流越大电压越“硬”。
+\end{solution}
+\begin{answer}
+(a) $v = -1 + 0.1\sin\omega t$ V；(b) $v \approx 0.610 + 0.0060\sin\omega t$ V（$r_d = 64\ohm$）；(c) $v \approx 0.689 + 0.00027\sin\omega t$ V（$r_d = 2.7\ohm$）。
+\end{answer}
+\end{problem}
+
+\section[练习]{本章练习}\label{sec:diode-practice}
+
+\begin{problem}[Davis 5.7-2 和 5.7-3：两个不同的二极管]\label{prob:diode-davis-5-7-2}
+二极管 $D_1$ 的 $I_s = 10^{-14}$ A，$D_2$ 的 $I_s = 4 \times 10^{-14}$ A，$V_T = 25$ mV。(a) 左图（Davis 5.7-2）：两个二极管串联，由 $2$ mA 电流源驱动，求 $V$。(b) 右图（Davis 5.7-3）：两个二极管并联，由 $8$ mA 电流源驱动，求 $V$ 和每个二极管的电流。(c) 两个二极管都用恒压降模型（$0.7$ V）再做一遍，结果有什么问题？
+\begin{center}
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,0) to[I, l={$2$ mA}] (0,2.8) -- (2,2.8) node[circ]{} -- (3,2.8) node[ocirc]{} node[right]{$V$};
+\draw (2,2.8) to[D*, l={$D_1$}] (2,1.4) to[D*, l={$D_2$}] (2,0);
+\draw (0,0) -- (2,0); \draw (1,0) node[ground]{};
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,0) to[I, l={$8$ mA}] (0,2.8) -- (3.6,2.8) node[ocirc]{} node[right]{$V$};
+\draw (1.6,2.8) to[D*, l_={$D_1$}] (1.6,0); \draw (2.8,2.8) to[D*, l={$D_2$}] (2.8,0);
+\draw (0,0) -- (2.8,0); \draw (1.6,2.8) node[circ]{}; \draw (2.8,2.8) node[circ]{}; \draw (1.6,0) node[circ]{};
+\draw (1,0) node[ground]{};
+\end{circuitikz}
+\end{sidebyside}
+\end{center}
+电流源的箭头朝上，电流从上端流进二极管。
+\begin{hint}
+电流源把电流定死了，不需要迭代。串联时电流相同；并联时电压相同。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[不同 $I_s$ 的串并联二极管：指数模型 vs 恒压降模型]
+\stepframe[(a) 串联指数模型：共电流 $2$ mA]{电流源将 $I = 2$ mA 锁死，两管均导通；由指数公式反解得 $V_1 = 0.651$ V、$V_2 = 0.616$ V，总压 $V = 1.266$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.9) rectangle (9.6,3.95);
+\draw (0,0) to[I, l={$2\,\mathrm{mA}$}] (0,2.8) -- (2.4,2.8) node[circ, color=nblue]{} -- (3.5,2.8) node[ocirc, color=nblue]{} node[right, nblue]{$V = 1.266\,\mathrm{V}$};
+\draw[nblue, very thick] (2.4,2.8) to[D*, l_={$D_1$}] (2.4,1.4) to[D*, l_={$D_2$}] (2.4,0);
+\draw (0,0) -- (2.4,0); \draw (1.2,0) node[ground]{};
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (0.65,3.12) -- (1.85,3.12) node[midway, above, font=\scriptsize]{$I = 2\,\mathrm{mA}$};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (1.65,0.2) rectangle (3.1,2.6);
+\end{scope}
+\node[nblue, font=\scriptsize, anchor=west] at (5.35,2.3) {$V_1 = V_T\ln(I/I_{s1}) = 0.651\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (5.35,1.55) {$V_2 = V_T\ln(I/I_{s2}) = 0.616\,\mathrm{V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.35,0.8) {$I_{s2} = 4I_{s1} \Rightarrow \Delta V = V_T\ln 4 = 34.7\,\mathrm{mV}$};
+\end{circuitikz}
+\stepframe[(b) 并联指数模型：共电压按 $I_s$ 分流]{两管并联电压相同，电流按 $I_2 / I_1 = I_{s2} / I_{s1} = 4$ 分配：$I_1 = 1.6$ mA、$I_2 = 6.4$ mA，$V = 0.645$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.9) rectangle (9.6,3.95);
+\draw (0,0) to[I, l={$8\,\mathrm{mA}$}] (0,2.8) -- (4.2,2.8) node[ocirc, color=ngreen]{} node[right, ngreen]{$V = 0.645\,\mathrm{V}$};
+\draw[ngreen, very thick] (1.8,2.8) to[D*, l_={$D_1$}] (1.8,0);
+\draw[ngreen, very thick] (3.4,2.8) to[D*, l={$D_2$}] (3.4,0);
+\draw (0,0) -- (3.4,0);
+\draw (1.8,2.8) node[circ, color=ngreen]{}; \draw (3.4,2.8) node[circ, color=ngreen]{}; \draw (1.8,0) node[circ]{};
+\draw (0.9,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.15,0.2) rectangle (4.15,2.6);
+\end{scope}
+\node[ngreen, font=\scriptsize, anchor=west] at (5.35,2.3) {Same $V \Rightarrow I_2 = 4I_1$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.35,1.55) {$I_1 + 4I_1 = 8\,\mathrm{mA} \Rightarrow I_1 = 1.6\,\mathrm{mA}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.35,0.8) {$I_2 = 6.4\,\mathrm{mA},\quad V = 0.645\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(c) 恒压降串联：$V = 1.4$ V]{两管均换为 $0.7$ V 电池，串联总电压 $V = 0.7 + 0.7 = 1.4$ V（较指数模型偏高 $0.13$ V）。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.9) rectangle (9.6,3.95);
+\draw (0,0) to[I, l={$2\,\mathrm{mA}$}] (0,2.8) -- (2.4,2.8) node[circ, color=norange]{} -- (3.5,2.8) node[ocirc, color=norange]{} node[right, norange]{$V = 1.4\,\mathrm{V}$};
+\draw[norange, very thick] (2.4,2.8) to[V, l_={$0.7\,\mathrm{V}$}] (2.4,1.4) to[V, l_={$0.7\,\mathrm{V}$}] (2.4,0);
+\draw (0,0) -- (2.4,0); \draw (1.2,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, thick, dashed, rounded corners=6pt, fill=norange!8] (1.2,0.2) rectangle (3.1,2.6);
+\end{scope}
+\node[norange, font=\scriptsize, anchor=west] at (5.35,2.1) {Constant drop: $V = 0.7 + 0.7 = 1.4\,\mathrm{V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.35,1.35) {Unique solution ($+0.13\,\mathrm{V}$ error)};
+\end{circuitikz}
+\stepframe[(c) 恒压降并联：电流分配不定]{两个相同 $0.7$ V 电池直接并联，$V = 0.7$ V 但满足 $I_1 + I_2 = 8$ mA 的任意分配皆合法，无法解出各支路电流。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.9) rectangle (9.6,3.95);
+\draw (0,0) to[I, l={$8\,\mathrm{mA}$}] (0,2.8) -- (4.2,2.8) node[ocirc, color=nred]{} node[right, nred]{$V = 0.7\,\mathrm{V}$};
+\draw[nred, very thick] (1.8,2.8) to[V, l_={$0.7\,\mathrm{V}$}] (1.8,0);
+\draw[nred, very thick] (3.4,2.8) to[V, l={$0.7\,\mathrm{V}$}] (3.4,0);
+\draw (0,0) -- (3.4,0);
+\draw (1.8,2.8) node[circ, color=nred]{}; \draw (3.4,2.8) node[circ, color=nred]{}; \draw (1.8,0) node[circ]{};
+\draw (0.9,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (0.95,0.2) rectangle (4.35,2.6);
+\end{scope}
+\node[nred, font=\scriptsize, anchor=west] at (5.35,2.2) {$I_1 + I_2 = 8\,\mathrm{mA}$ (indeterminate!)};
+\node[nred, font=\scriptsize, anchor=west] at (5.35,1.45) {any $I_1, I_2 \ge 0$ satisfies $V = 0.7\,\mathrm{V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (5.35,0.7) {Need exp model or series $R_s$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 电流源向上推 $2$ mA，只能从 $D_1$、$D_2$ 往下流，所以两个都导通，电流都是 $2$ mA。电流已知，直接用指数公式反解电压：
+\[
+V_1 = V_T\ln\frac{I}{I_{s1}} = 0.025\ln\frac{2 \times 10^{-3}}{10^{-14}} = 0.6505\ \text{V},\qquad V_2 = 0.025\ln\frac{2 \times 10^{-3}}{4 \times 10^{-14}} = 0.6159\ \text{V}.
+\]
+$V = V_1 + V_2 = 1.266$ V。$D_2$ 的 $I_s$ 大 4 倍，同样的电流只需要少 $V_T\ln 4 = 34.7$ mV 的电压。
+
+(b) 并联时两个二极管电压相同，都是 $V$。$I_1 = I_{s1}e^{V/V_T}$，$I_2 = I_{s2}e^{V/V_T} = 4I_1$。KCL：$I_1 + I_2 = 5I_1 = 8$ mA，所以
+\[
+I_1 = 1.6\ \text{mA},\qquad I_2 = 6.4\ \text{mA},\qquad V = 0.025\ln\frac{1.6 \times 10^{-3}}{10^{-14}} = 0.645\ \text{V}.
+\]
+电流按 $I_s$ 的比例分配。
+
+(c) 串联：$V = 0.7 + 0.7 = 1.4$ V，比 $1.266$ V 高了 $0.13$ V。并联：$V = 0.7$ V，但\hot{两个电流分不出来}：$I_1 + I_2 = 8$ mA 且都 $\ge 0$ 的任何一种分法都满足恒压降模型（两个都导通、电压都是 $0.7$ V）。恒压降模型下，两个导通电压完全相同的二极管直接并联，解不唯一；要知道电流怎么分，必须用指数模型，或者每个二极管串一个电阻（分段线性模型的 $R_s$）。
+\end{solution}
+\begin{answer}
+(a) $V = 1.266$ V。(b) $V = 0.645$ V，$I_1 = 1.6$ mA，$I_2 = 6.4$ mA。(c) 串联得 $1.4$ V；并联得 $0.7$ V 但电流分配不确定。
+\end{answer}
+\end{problem}
+
+\begin{problem}[输入有内阻的 OR 门]\label{prob:diode-or-resist}
+二极管 OR 门的两个输入各有 $1\kohm$ 的内阻（图中 $V_A$、$V_B$ 是对地的理想电压源），下拉电阻 $10\kohm$，二极管 $\Von = 0.7$ V，$R_s = 0$。(a) $V_A = V_B = 5$ V：求 $v_Y$ 和每个二极管的电流。(b) $V_A = 5$ V，$V_B = 4.5$ V。有人照 (a) 假设两个都导通。检查这个假设，求正确的 $v_Y$。(c) 固定 $V_A = 5$ V，把 $V_B$ 从 0 往上调：$V_B$ 在什么范围内 $D_B$ 导通？$V_B$ 超过多少时 $D_A$ 截止？画出 $v_Y$ 随 $V_B$ 变化的曲线。
+\begin{center}
+\begin{circuitikz}
+\draw (0,3.4) node[ocirc]{} node[left]{$V_A$} to[R, l={$1\kohm$}] (2.2,3.4) node[circ]{} node[above]{$P$} to[D*, l={$D_A$}] (4.4,3.4) -- (4.4,2.2);
+\draw (0,1) node[ocirc]{} node[left]{$V_B$} to[R, l_={$1\kohm$}] (2.2,1) node[circ]{} node[below]{$Q$} to[D*, l_={$D_B$}] (4.4,1) -- (4.4,2.2);
+\draw (4.4,2.2) node[circ]{} -- (5.4,2.2) node[circ]{} node[above]{$Y$} to[R, l={$10\kohm$}] (5.4,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[带内阻 OR 门的状态假设、矛盾检验与转折区间]
+\stepframe[(a) $V_A = V_B = 5$ V：双管对称导通]{两支路对称，假设 $D_A$、$D_B$ 均换为 $0.7$ V 电池，算得 $v_Y = 4.095$ V，两电流均为 $0.205\text{ mA} > 0$，通过。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (10.3,4.55);
+\draw (0,3.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} to[R, l={$1\kohm$}] (2.2,3.4) node[circ, color=nblue]{} node[above, nblue]{$P$};
+\draw[nblue, very thick] (2.2,3.4) to[V, l={$0.7\,\mathrm{V}$}] (4.6,3.4) -- (4.6,2.2);
+\draw (0,1.0) node[ocirc]{} node[left]{$5\,\mathrm{V}$} to[R, l_={$1\kohm$}] (2.2,1.0) node[circ, color=nblue]{} node[below, nblue]{$Q$};
+\draw[nblue, very thick] (2.2,1.0) to[V, l_={$0.7\,\mathrm{V}$}] (4.6,1.0) -- (4.6,2.2);
+\draw (4.6,2.2) node[circ, color=nblue]{} -- (5.8,2.2) node[circ, color=nblue]{} node[above, nblue]{$Y$} to[R, l_={$10\kohm$}] (5.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.5,2.65) rectangle (4.3,4.25);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.5,0.15) rectangle (4.3,1.75);
+\end{scope}
+\node[nblue, font=\scriptsize, anchor=west] at (6.45,3.2) {$v_Y = 4.095\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (6.45,2.45) {$i_{DA} = i_{DB} = 0.205\,\mathrm{mA} > 0$};
+\node[ngreen, font=\scriptsize, anchor=west] at (6.45,1.7) {both ON verified};
+\end{circuitikz}
+\stepframe[(b) $V_B = 4.5$ V 试探双管（矛盾）]{继续假设两管导通得 $v_Y = 3.857$ V，但 $i_{DB} = -0.057\text{ mA} < 0$ 反向流动，假设失败！}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (10.3,4.55);
+\draw (0,3.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} to[R, l={$1\kohm$}] (2.2,3.4) node[circ, color=nblue]{} node[above, nblue]{$P$};
+\draw[nblue, very thick] (2.2,3.4) to[V, l={$0.7\,\mathrm{V}$}] (4.6,3.4) -- (4.6,2.2);
+\draw (0,1.0) node[ocirc]{} node[left]{$4.5\,\mathrm{V}$} to[R, l_={$1\kohm$}] (2.2,1.0) node[circ, color=nred]{} node[below, nred]{$Q$};
+\draw[nred, very thick] (2.2,1.0) to[V, l_={$0.7\,\mathrm{V}$}] (4.6,1.0) -- (4.6,2.2);
+\draw (4.6,2.2) node[circ]{} -- (5.8,2.2) node[circ]{} node[above]{$Y$} to[R, l_={$10\kohm$}] (5.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.5,2.65) rectangle (4.3,4.25);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (2.5,0.15) rectangle (4.3,1.75);
+\end{scope}
+\draw[nred, very thick, -{Stealth[length=6pt]}] (4.1,1.9) -- (2.7,1.9);
+\node[ngray, font=\scriptsize, anchor=west] at (6.45,3.2) {$v_Y = 3.857\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (6.45,2.45) {$i_{DB} = -0.057\,\mathrm{mA} < 0$};
+\node[nred, font=\scriptsize, anchor=west] at (6.45,1.7) {FAIL! Turn $D_B$ OFF};
+\end{circuitikz}
+\stepframe[(b) 修正：$D_A$ 导通、$D_B$ 截止]{断开 $D_B$ 得单支路分压 $v_Y = 3.909$ V，核验 $i_{DA} = 0.391\text{ mA} > 0$ 且 $v_{\mathrm{gap},B} = 0.591 \le 0.7$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (10.3,4.55);
+\draw (0,3.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} to[R, l={$1\kohm$}] (2.2,3.4) node[circ, color=ngreen]{} node[above, ngreen]{$P$};
+\draw[ngreen, very thick] (2.2,3.4) to[V, l={$0.7\,\mathrm{V}$}] (4.6,3.4) -- (4.6,2.2);
+\draw (0,1.0) node[ocirc]{} node[left]{$4.5\,\mathrm{V}$} to[R, l_={$1\kohm$}] (2.2,1.0) node[circ]{} node[below]{$Q$} -- (2.7,1.0) node[ocirc, color=nred]{};
+\draw (4.1,1.0) node[ocirc, color=nred]{} -- (4.6,1.0) -- (4.6,2.2);
+\begin{scope}[opacity=0.25]
+  \draw (2.7,1.0) to[D*] (4.1,1.0);
+\end{scope}
+\draw (4.6,2.2) node[circ, color=ngreen]{} -- (5.8,2.2) node[circ, color=ngreen]{} node[above, ngreen]{$Y$} to[R, l_={$10\kohm$}] (5.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (2.5,2.65) rectangle (4.3,4.25);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (2.55,0.45) rectangle (4.25,1.55);
+\end{scope}
+\node[nred, font=\scriptsize] at (3.4,0.15) {$D_B$ OFF};
+\node[ngreen, font=\scriptsize, anchor=west] at (6.45,3.25) {$v_Y = 3.909\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (6.45,2.5) {$i_{DA} = 0.391\,\mathrm{mA} > 0$};
+\node[nred, font=\scriptsize, anchor=west] at (6.45,1.75) {$v_{\mathrm{gap},B} = 4.5 - 3.909$};
+\node[nred, font=\scriptsize, anchor=west] at (6.45,1.15) {$= 0.591\,\mathrm{V} \le 0.7\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(c) $V_B > 5.43$ V：$D_A$ 截止、$D_B$ 导通]{当 $V_B$ 超过第二转折点 $5.43$ V 时 $v_Y > 4.3$ V，$D_A$ 反向截止，仅 $D_B$ 导通，$v_Y = (V_B - 0.7)/1.1$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.9) rectangle (10.3,4.55);
+\draw (0,3.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} to[R, l={$1\kohm$}] (2.2,3.4) node[circ]{} node[above]{$P$} -- (2.7,3.4) node[ocirc, color=nred]{};
+\draw (4.1,3.4) node[ocirc, color=nred]{} -- (4.6,3.4) -- (4.6,2.2);
+\begin{scope}[opacity=0.25]
+  \draw (2.7,3.4) to[D*] (4.1,3.4);
+\end{scope}
+\draw (0,1.0) node[ocirc]{} node[left]{$V_B$} to[R, l_={$1\kohm$}] (2.2,1.0) node[circ, color=nblue]{} node[below, nblue]{$Q$};
+\draw[nblue, very thick] (2.2,1.0) to[V, l_={$0.7\,\mathrm{V}$}] (4.6,1.0) -- (4.6,2.2);
+\draw (4.6,2.2) node[circ, color=nblue]{} -- (5.8,2.2) node[circ, color=nblue]{} node[above, nblue]{$Y$} to[R, l_={$10\kohm$}] (5.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (2.55,2.85) rectangle (4.25,3.95);
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (2.5,0.15) rectangle (4.3,1.75);
+\end{scope}
+\node[nred, font=\scriptsize] at (3.4,4.2) {$D_A$ OFF ($v_Y > 4.3\,\mathrm{V}$)};
+\node[ngray, font=\scriptsize, anchor=west] at (6.45,3.3) {$V_B < 4.609$: $D_A$ ON};
+\node[ngray, font=\scriptsize, anchor=west] at (6.45,2.6) {$4.609 < V_B < 5.43$: both};
+\node[nblue, font=\scriptsize, anchor=west] at (6.45,1.9) {$V_B > 5.43$: $D_B$ ON};
+\node[nblue, font=\scriptsize, anchor=west] at (6.45,1.2) {$v_Y = (V_B - 0.7)/1.1$};
+\end{circuitikz}
+\end{circuitsteps}
+
+记源内阻 $R = 1\kohm$，下拉电阻 $R_L = 10\kohm$。
+
+(a) 两个缺口电压对称，假设均导通。节点 $Y$ 的 KCL（流出为正）：
+\begin{gather*}
+\frac{v_Y - (V_A - \Von)}{R} + \frac{v_Y - (V_B - \Von)}{R} + \frac{v_Y}{R_L} = 0, \\
+v_Y = \frac{(V_A + V_B - 2\Von)R_L}{2R_L + R} = \frac{8.6 \times 10}{21} = 4.095\ \text{V}.
+\end{gather*}
+检查：两支路电流均为 $(4.3 - 4.095)/1 = 0.205$ mA $\ge 0$ $\checkmark$。比理想输入的 $4.3$ V 低 $0.2$ V，由内阻压降引起。
+
+(b) 若仍假设均导通，得 $v_Y = \frac{(5 + 4.5 - 1.4) \times 10}{21} = 3.857$ V，但 $i_{DB} = (4.5 - 0.7 - 3.857)/1 = -0.057$ mA $< 0$，\hot{矛盾}。改为 $D_B$ 截止、$D_A$ 导通，此时只剩 $V_A$、$R$、$D_A$、$R_L$ 串联：
+\[
+v_Y = (V_A - \Von)\frac{R_L}{R + R_L} = 4.3 \times \frac{10}{11} = 3.909\ \text{V}.
+\]
+检查：$i_{DA} = (4.3 - 3.909)/1 = 0.391$ mA $\ge 0$ $\checkmark$；$D_B$ 支路无电流，$v_Q = 4.5$ V，缺口电压 $4.5 - 3.909 = 0.591$ V $\le 0.7$ V $\checkmark$。故 $v_Y = 3.909$ V，$D_B$ 截止（截止条件是 \hot{$\le \Von$}，$0.591$ V 虽为正但不足以导通）。
+
+(c) 仅 $D_A$ 导通时 $v_Y = 3.909$ V，$D_B$ 缺口电压 $V_B - 3.909 = \Von$ 给出第一个转折点：
+\[
+V_{B1} = \Von + (V_A - \Von)\frac{R_L}{R + R_L} = 0.7 + 3.909 = 4.609\ \text{V}.
+\]
+$V_B > 4.609$ V 时两者均导通，$v_Y = \frac{(V_A + V_B - 2\Von)R_L}{2R_L + R} = \frac{V_B + 3.6}{2.1}$。继续增大 $V_B$ 使 $v_Y$ 升至 $4.3$ V 时，$i_{DA} = (4.3 - v_Y)/1$ 降为 0，由 $(V_{B2} - \Von)\frac{R_L}{R + R_L} = 4.3$ 得第二个转折点：
+\[
+V_{B2} = \Von + (V_A - \Von)\frac{R + R_L}{R_L} = 0.7 + 4.3 \times 1.1 = 5.43\ \text{V}.
+\]
+综上：$V_B < 4.609$ V 仅 $D_A$ 导通；$4.609 < V_B < 5.43$ V 两者导通；$V_B > 5.43$ V 仅 $D_B$ 导通，$v_Y = (V_B - 0.7)/1.1$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=5.4cm, axis lines=left, xmin=0, xmax=7.2, ymin=3, ymax=6, xlabel={$V_B$ (V)}, ylabel={$v_Y$ (V)}, xtick={4.609,5.43,7}, xticklabels={$4.609$,$5.43$,$7$}, ytick={3.909,4.3,5.727}, yticklabels={$3.909$,$4.3$,$5.73$}, tick label style={font=\scriptsize}]
+\fill[nblue!10] (axis cs:4.609,3) rectangle (axis cs:5.43,6);
+\addplot[nblue, very thick] coordinates {(0,3.909) (4.609,3.909) (5.43,4.3) (7,5.727)};
+\draw[ngray, dashed] (axis cs:0,4.3) -- (axis cs:5.43,4.3);
+\node[font=\scriptsize, anchor=south] at (axis cs:2.3,3.95) {$D_A$ ON};
+\node[font=\scriptsize, anchor=south] at (axis cs:5.02,5.3) {both};
+\node[font=\scriptsize, anchor=north west] at (axis cs:5.7,4.9) {$D_B$ ON};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+曲线在两个 breakpoint 处是连续的：在 $V_{B1}$，两段公式都给 $3.909$ V；在 $V_{B2}$，都给 $4.3$ V。
+\end{solution}
+\begin{answer}
+(a) $v_Y = 4.095$ V，各 $0.205$ mA。(b) 只有 $D_A$ 导通，$v_Y = 3.909$ V（$D_B$ 缺口电压 $0.591$ V）。(c) $D_B$ 在 $V_B > 4.609$ V 时导通；$V_B > 5.43$ V 时 $D_A$ 截止。
+\end{answer}
+\end{problem}
+
+\begin{problem}[设计一条折线 i–v]\label{prob:diode-ramp-design}
+只用“二极管 $+$ 直流电压源 $+$ 电阻”支路（图~\ref{fig:diode-ramp}，可以把二极管和电压源一起倒过来接）并联，设计一个二端网络，使它的 i–v 是下图的折线：$-1 \le v \le 2$ V 时 $i = 0$；$2 \le v \le 4$ V 时斜率 $0.5$ mA/V；$v \ge 4$ V 时斜率 $2$ mA/V；$v \le -1$ V 时斜率 $1$ mA/V。二极管都是 $\Von = 0.7$ V，$R_s = 0.1\kohm$。(a) 给出每条支路的 $V_0$、$R$ 和方向，画出网络。(b) 检查 $v = -3$、$3$、$5$ V 时的 $i$。(c) 把网络接到 $V_s$ 串 $1\kohm$ 上（$i$ 从 $V_s$ 流进网络），分别求 $V_s = 6$、$3$、$-6$ V 时的 $v$ 和 $i$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=5.6cm, xmin=-5, xmax=6.8, ymin=-4.6, ymax=5.6, xlabel={$v$ (V)}, ylabel={$i$ (mA)}, xtick={-1,2,4}, ytick={1,5}, tick label style={font=\scriptsize}]
+\addplot[nblue, very thick] coordinates {(-5,-4) (-1,0) (2,0) (4,1) (6,5)};
+\node[font=\scriptsize, anchor=west] at (axis cs:4.9,2.4) {slope $2$};
+\node[font=\scriptsize, anchor=south east] at (axis cs:3.2,0.7) {slope $0.5$};
+\node[font=\scriptsize, anchor=north west] at (axis cs:-3.6,-2.4) {slope $1$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{hint}
+每个 breakpoint 是一条支路开始导通的地方；斜率增加多少，就是那条支路的 $\frac{1}{R + R_s}$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[三支路折线网络的四个导通区间与等效电阻]
+\stepframe[死区 $-1 \le v \le 2$ V：全截止]{三条支路缺口电压均未超过 $0.7$ V，三只二极管全部断开，$i = 0$（斜率 $0$）。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.75) rectangle (10.8,5.4);
+\draw (0,4.4) node[ocirc]{} node[left]{$+$} -- (6.6,4.4);
+\draw (0,0) node[ocirc]{} node[left]{$-$} -- (6.6,0);
+\draw (-0.35,2.2) node{$v$};
+\foreach \x/\lbl in {1.8/$D_1$, 4.2/$D_2$} {
+  \draw (\x,4.4) -- (\x,4.05) node[ocirc, color=nred]{};
+  \draw (\x,3.05) node[ocirc, color=nred]{} -- (\x,2.8);
+  \begin{scope}[opacity=0.25]
+    \draw (\x,4.05) to[D*] (\x,3.05);
+    \draw (\x,2.8) to[V] (\x,1.5) to[R] (\x,0);
+  \end{scope}
+  \begin{scope}[on background layer]
+    \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] ({\x-0.55},2.9) rectangle ({\x+0.55},4.2);
+  \end{scope}
+  \node[nred, font=\scriptsize] at (\x,4.7) {\lbl\ OFF};
+}
+\draw (6.6,4.4) -- (6.6,4.05) node[ocirc, color=nred]{};
+\draw (6.6,3.05) node[ocirc, color=nred]{} -- (6.6,2.8);
+\begin{scope}[opacity=0.25]
+  \draw (6.6,3.05) to[D*] (6.6,4.05);
+  \draw (6.6,1.5) to[V] (6.6,2.8);
+  \draw (6.6,0) to[R] (6.6,1.5);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] (6.05,2.9) rectangle (7.15,4.2);
+\end{scope}
+\node[nred, font=\scriptsize] at (6.6,4.7) {$D_3$ OFF};
+\foreach \x in {1.8,4.2} {\draw (\x,4.4) node[circ]{}; \draw (\x,0) node[circ]{};}
+\node[norange, font=\scriptsize, anchor=west] at (7.45,3.25) {$-1 \le v \le 2\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.45,2.55) {all 3 branches OFF};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,1.85) {slope $= 0,\; i = 0$};
+\end{circuitikz}
+\stepframe[$2 < v \le 4$ V：支路 1 导通]{$D_1$ 导通（$\Von=0.7$ V、$R_s=0.1\kohm$ 合并为 $2.0$ V 串 $2.0\kohm$），支路 2、3 截止，斜率 $0.5$ mA/V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.75) rectangle (10.8,5.4);
+\draw (0,4.4) node[ocirc, color=nblue]{} node[left, nblue]{$+$} -- (6.6,4.4);
+\draw (0,0) node[ocirc]{} node[left]{$-$} -- (6.6,0);
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (0.2,4.75) -- (1.1,4.75) node[midway, above, font=\scriptsize]{$i$};
+\draw (-0.35,2.2) node[nblue]{$v$};
+\draw[nblue, very thick] (1.8,4.4) to[V, l_={$2.0\,\mathrm{V}$}] (1.8,2.2) to[R, l_={$2.0\kohm$}] (1.8,0);
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (0.55,0.25) rectangle (2.45,4.15);
+\end{scope}
+\node[nblue, font=\scriptsize] at (1.8,4.7) {$D_1$ ON};
+\draw (4.2,4.4) -- (4.2,4.05) node[ocirc, color=nred]{};
+\draw (4.2,3.05) node[ocirc, color=nred]{} -- (4.2,2.8);
+\begin{scope}[opacity=0.25]
+  \draw (4.2,4.05) to[D*] (4.2,3.05);
+  \draw (4.2,2.8) to[V] (4.2,1.5) to[R] (4.2,0);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] (3.65,2.9) rectangle (4.75,4.2);
+\end{scope}
+\node[nred, font=\scriptsize] at (4.2,4.7) {$D_2$ OFF};
+\draw (6.6,4.4) -- (6.6,4.05) node[ocirc, color=nred]{};
+\draw (6.6,3.05) node[ocirc, color=nred]{} -- (6.6,2.8);
+\begin{scope}[opacity=0.25]
+  \draw (6.6,3.05) to[D*] (6.6,4.05);
+  \draw (6.6,1.5) to[V] (6.6,2.8);
+  \draw (6.6,0) to[R] (6.6,1.5);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] (6.05,2.9) rectangle (7.15,4.2);
+\end{scope}
+\node[nred, font=\scriptsize] at (6.6,4.7) {$D_3$ OFF};
+\foreach \x in {1.8,4.2} {\draw (\x,4.4) node[circ]{}; \draw (\x,0) node[circ]{};}
+\node[nblue, font=\scriptsize, anchor=west] at (7.45,3.45) {$2 < v \le 4\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (7.45,2.75) {slope $= 1/2\kohm = 0.5\,\mathrm{mA/V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,2.05) {$v = 3\,\mathrm{V} \Rightarrow i = 0.5\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,1.35) {$V_s = 3\,\mathrm{V} \Rightarrow (2.67\,\mathrm{V}, 0.33\,\mathrm{mA})$};
+\end{circuitikz}
+\stepframe[$v > 4$ V：支路 1、2 并联导通]{$D_2$ 在 $v = 4$ V 加入（合并为 $4.0$ V 串 $0.667\kohm$），支路 1、2 并联使总斜率增至 $0.5 + 1.5 = 2.0$ mA/V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.75) rectangle (10.8,5.4);
+\draw (0,4.4) node[ocirc, color=ngreen]{} node[left, ngreen]{$+$} -- (6.6,4.4);
+\draw (0,0) node[ocirc]{} node[left]{$-$} -- (6.6,0);
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (0.2,4.75) -- (1.1,4.75) node[midway, above, font=\scriptsize]{$i$};
+\draw (-0.35,2.2) node[ngreen]{$v$};
+\draw[ngreen, very thick] (1.8,4.4) to[V, l_={$2.0\,\mathrm{V}$}] (1.8,2.2) to[R, l_={$2.0\kohm$}] (1.8,0);
+\draw[ngreen, very thick] (4.2,4.4) to[V, l_={$4.0\,\mathrm{V}$}] (4.2,2.2) to[R, l_={$0.67\kohm$}] (4.2,0);
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.55,0.25) rectangle (2.45,4.15);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (2.95,0.25) rectangle (4.85,4.15);
+\end{scope}
+\node[ngreen, font=\scriptsize] at (1.8,4.7) {$D_1$ ON};
+\node[ngreen, font=\scriptsize] at (4.2,4.7) {$D_2$ ON};
+\draw (6.6,4.4) -- (6.6,4.05) node[ocirc, color=nred]{};
+\draw (6.6,3.05) node[ocirc, color=nred]{} -- (6.6,2.8);
+\begin{scope}[opacity=0.25]
+  \draw (6.6,3.05) to[D*] (6.6,4.05);
+  \draw (6.6,1.5) to[V] (6.6,2.8);
+  \draw (6.6,0) to[R] (6.6,1.5);
+\end{scope}
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] (6.05,2.9) rectangle (7.15,4.2);
+\end{scope}
+\node[nred, font=\scriptsize] at (6.6,4.7) {$D_3$ OFF};
+\foreach \x in {1.8,4.2} {\draw (\x,4.4) node[circ]{}; \draw (\x,0) node[circ]{};}
+\node[ngreen, font=\scriptsize, anchor=west] at (7.45,3.45) {$v > 4\,\mathrm{V}$: $D_1, D_2$ ON};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.45,2.75) {slope $= 0.5 + 1.5 = 2.0\,\mathrm{mA/V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,2.05) {$v = 5\,\mathrm{V} \Rightarrow i = 3.0\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,1.35) {$V_s = 6\,\mathrm{V} \Rightarrow (4.33\,\mathrm{V}, 1.67\,\mathrm{mA})$};
+\end{circuitikz}
+\stepframe[$v < -1$ V：反向支路 3 导通]{$D_1$、$D_2$ 截止，反接的支路 3 导通（合并为下正上负 $1.0$ V 串 $1.0\kohm$），电流反向流出，斜率 $1.0$ mA/V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.75) rectangle (10.8,5.4);
+\draw (0,4.4) node[ocirc, color=npurple]{} node[left, npurple]{$+$} -- (6.6,4.4);
+\draw (0,0) node[ocirc]{} node[left]{$-$} -- (6.6,0);
+\draw[npurple, very thick, -{Stealth[length=5pt]}] (1.1,4.75) -- (0.2,4.75) node[midway, above, font=\scriptsize]{$i < 0$};
+\draw (-0.35,2.2) node[npurple]{$v$};
+\foreach \x/\lbl in {1.8/$D_1$, 4.2/$D_2$} {
+  \draw (\x,4.4) -- (\x,4.05) node[ocirc, color=nred]{};
+  \draw (\x,3.05) node[ocirc, color=nred]{} -- (\x,2.8);
+  \begin{scope}[opacity=0.25]
+    \draw (\x,4.05) to[D*] (\x,3.05);
+    \draw (\x,2.8) to[V] (\x,1.5) to[R] (\x,0);
+  \end{scope}
+  \begin{scope}[on background layer]
+    \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] ({\x-0.55},2.9) rectangle ({\x+0.55},4.2);
+  \end{scope}
+  \node[nred, font=\scriptsize] at (\x,4.7) {\lbl\ OFF};
+}
+\draw[npurple, very thick] (6.6,2.2) to[V, l_={$1.0\,\mathrm{V}$}] (6.6,4.4);
+\draw[npurple, very thick] (6.6,0) to[R, l_={$1.0\kohm$}] (6.6,2.2);
+\begin{scope}[on background layer]
+  \draw[npurple, thick, dashed, rounded corners=6pt, fill=npurple!8] (5.35,0.25) rectangle (7.25,4.15);
+\end{scope}
+\node[npurple, font=\scriptsize] at (6.6,4.7) {$D_3$ ON};
+\foreach \x in {1.8,4.2} {\draw (\x,4.4) node[circ]{}; \draw (\x,0) node[circ]{};}
+\node[npurple, font=\scriptsize, anchor=west] at (7.45,3.45) {$v < -1\,\mathrm{V}$: $D_3$ ON};
+\node[npurple, font=\scriptsize, anchor=west] at (7.45,2.75) {slope $= 1/1\kohm = 1.0\,\mathrm{mA/V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,2.05) {$v = -3\,\mathrm{V} \Rightarrow i = -2.0\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.45,1.35) {$V_s = -6\,\mathrm{V} \Rightarrow (-3.5\,\mathrm{V}, -2.5\,\mathrm{mA})$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 用图~\ref{fig:diode-ramp} 的结论：一条支路在 $v = V_0 + \Von$ 开始导通，之后斜率增加 $\frac{1}{R + R_s}$。
+\begin{itemize}
+\item $v = 2$ V 处斜率从 0 变成 $0.5$：支路 1，$V_0 = 2 - 0.7 = 1.3$ V，$R + R_s = 1/0.5 = 2\kohm$，$R = 1.9\kohm$。
+\item $v = 4$ V 处斜率从 $0.5$ 变成 $2$，增加 $1.5$ mA/V：支路 2，$V_0 = 3.3$ V，$R + R_s = 1/1.5 = 0.667\kohm$，$R = 0.567\kohm$。
+\item $v \le -1$ V 时有电流，方向是负的：支路 3 要倒过来接（二极管 cathode 朝 $+$ 端，电压源 $+$ 朝下）。它在 $v < -(V_0 + \Von)$ 时导通，所以 $V_0 = 0.3$ V；斜率 1，$R = 1 - 0.1 = 0.9\kohm$。
+\end{itemize}
+\begin{center}
+\begin{circuitikz}
+\draw (0,4.4) node[ocirc]{} node[left]{$+$} -- (6.8,4.4);
+\draw (0,0) node[ocirc]{} node[left]{$-$} -- (6.8,0);
+\draw[-{Stealth[length=5pt]}] (0.2,4.75) -- (0.9,4.75) node[midway, above]{$i$};
+\draw (-0.35,2.2) node{$v$};
+\draw (1.8,4.4) to[D*, l_={$D_1$}] (1.8,3.2) to[V, l_={$1.3$ V}] (1.8,1.8) to[R, l_={$1.9\kohm$}] (1.8,0);
+\draw (4.2,4.4) to[D*, l_={$D_2$}] (4.2,3.2) to[V, l_={$3.3$ V}] (4.2,1.8) to[R, l_={$0.567\kohm$}] (4.2,0);
+\draw (6.6,3.2) to[D*, l_={$D_3$}] (6.6,4.4);
+\draw (6.6,1.8) to[V, l_={$0.3$ V}] (6.6,3.2);
+\draw (6.6,0) to[R, l_={$0.9\kohm$}] (6.6,1.8);
+\foreach \x in {1.8,4.2} {\draw (\x,4.4) node[circ]{}; \draw (\x,0) node[circ]{};}
+\end{circuitikz}
+\end{center}
+支路 1、2 的电压源 $+$ 在上；支路 3 的电压源 $+$ 在下，二极管 anode 在下。
+
+(b) 计算各支路缺口电压（支路 1、2 为 $v - V_0$，支路 3 为 $-0.3 - v$）：
+\begin{itemize}
+\item $v = -3$ V：只有支路 3 导通（缺口 $2.7 > 0.7$），电流从 $-$ 端流到 $+$ 端：$i = -\frac{2.7 - 0.7}{1} = -2$ mA。
+\item $v = 3$ V：支路 1 缺口 $1.7$，导通，$\frac{1.7 - 0.7}{2} = 0.5$ mA；支路 2 缺口 $-0.3$，截止；支路 3 截止。$i = 0.5$ mA。
+\item $v = 5$ V：支路 1：$\frac{3.7 - 0.7}{2} = 1.5$ mA；支路 2：$\frac{1.7 - 0.7}{0.667} = 1.5$ mA。$i = 3$ mA。
+\end{itemize}
+都和目标折线一致。
+
+(c) 电源和 $1\kohm$ 给出 \term{load line}（负载线）$i = (V_s - v)/1\kohm$。工作点是它和网络 i–v 的交点。先猜交点在哪一段，解出来再检查 $v$ 确实在那一段：
+\begin{itemize}
+\item $V_s = 6$ V：猜 $v > 4$，那一段 $i = 0.5(v - 2) + 1.5(v - 4) = 2v - 7$。令 $2v - 7 = 6 - v$：$v = 4.333$ V（$> 4$ $\checkmark$），$i = 1.667$ mA。
+\item $V_s = 3$ V：猜 $2 < v < 4$：$0.5(v - 2) = 3 - v$，$v = 2.667$ V $\checkmark$，$i = 0.333$ mA。
+\item $V_s = -6$ V：猜 $v < -1$：$v + 1 = -6 - v$，$v = -3.5$ V $\checkmark$，$i = -2.5$ mA。
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=6cm, axis lines=left, xmin=-5, xmax=7, ymin=-4.6, ymax=5.6, xlabel={$v$ (V)}, ylabel={$i$ (mA)}, xtick={-3.5,2.667,4.333}, xticklabels={$-3.5$,$2.67$,$4.33$}, ytick={-2.5,1.667}, yticklabels={$-2.5$,$1.67$}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:-5,0) -- (axis cs:7,0);
+\draw[ngray, thin] (axis cs:0,-4.6) -- (axis cs:0,5.6);
+\addplot[nblue, very thick] coordinates {(-5,-4) (-1,0) (2,0) (4,1) (6,5)};
+\addplot[nred, dashed, domain=1.5:7] {6-x};
+\addplot[norange, dashed, domain=-0.5:5] {3-x};
+\addplot[ngreen, dashed, domain=-5:-1.5] {-6-x};
+\addplot[only marks, mark=*, mark size=1.6pt] coordinates {(4.333,1.667) (2.667,0.333) (-3.5,-2.5)};
+\node[font=\scriptsize, nred, anchor=south west] at (axis cs:1.6,4.5) {$V_s = 6$};
+\node[font=\scriptsize, norange, anchor=south east] at (axis cs:-0.5,3.5) {$V_s = 3$};
+\node[font=\scriptsize, ngreen, anchor=east] at (axis cs:-3.1,-4.0) {$V_s = -6$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+(a) 支路 1：$1.3$ V、$1.9\kohm$；支路 2：$3.3$ V、$0.567\kohm$；支路 3（反接）：$0.3$ V、$0.9\kohm$。(b) $-2$、$0.5$、$3$ mA。(c) $(4.333\ \text{V}, 1.667\ \text{mA})$、$(2.667\ \text{V}, 0.333\ \text{mA})$、$(-3.5\ \text{V}, -2.5\ \text{mA})$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[桥式整流给电池充电]\label{prob:diode-bridge-charger}
+$v_s = 18\sin(377t)$ V（$v_s = v_a - v_b$）经桥式整流、$R = 2\ohm$ 给 $V_B = 12$ V 的电池充电。四个二极管 $\Von = 0.8$ V，$R_s = 0$。(a) $v_s$ 满足什么条件时电池在充电？求每个二极管的导通角、占空比，以及一个周期里电池在充电的时间比例。(b) 第一个周期里两对二极管各从什么时刻导通到什么时刻？(c) 求充电电流的峰值和平均值，画出 $i(t)$。(d) 截止的二极管承受的最大反向电压是多少？(e) 改成半波：只用一个二极管（$\Von = 0.8$ V）串 $R$ 和电池。平均充电电流是多少？和桥式比较。
+\begin{center}
+\begin{circuitikz}
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw (L) to[D*, l={$D_1$}] (T); \draw (Rr) to[D*, l_={$D_2$}] (T);
+\draw (B) to[D*, l={$D_3$}] (L); \draw (B) to[D*, l_={$D_4$}] (Rr);
+\draw (L) -- (2,2.2) to[sV, l={$v_s$}] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw (T) -- (7.2,4.4) to[R, l_={$R = 2\,\Omega$}, i>^={$i$}] (7.2,2.2) to[V, l_={$V_B = 12$ V}] (7.2,0) -- (B);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ]{};
+\end{circuitikz}
+\end{center}
+电池 $+$ 在上；$i$ 是流进电池 $+$ 端的充电电流。
+\begin{hint}
+同一条导通路径上有两个二极管，门槛是 $V_B + 2\Von$。桥式每个周期有两个导通窗口。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[桥式整流电池充电器的三个工作区间]
+\stepframe[死区 $|v_s| \le 13.6$ V：四管截止]{每条通路需克服 $V_B + 2\Von = 13.6$ V；$|v_s| \le 13.6$ V 时四管均截止，充电电流 $i = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-1.0) rectangle (10.8,5.35);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[ngray!55] (L) -- ($(L)!0.32!(T)$) node[ocirc, color=nred]{}; \draw[ngray!55] ($(L)!0.68!(T)$) node[ocirc, color=nred]{} -- (T);
+\draw[nred, dashed] ($(L)!0.32!(T)$) -- ($(L)!0.68!(T)$) node[midway, above left, font=\scriptsize, nred]{$D_1$ OFF};
+\draw[ngray!55] (Rr) -- ($(Rr)!0.32!(T)$) node[ocirc, color=nred]{}; \draw[ngray!55] ($(Rr)!0.68!(T)$) node[ocirc, color=nred]{} -- (T);
+\draw[nred, dashed] ($(Rr)!0.32!(T)$) -- ($(Rr)!0.68!(T)$) node[midway, above right, font=\scriptsize, nred]{$D_2$ OFF};
+\draw[ngray!55] (B) -- ($(B)!0.32!(L)$) node[ocirc, color=nred]{}; \draw[ngray!55] ($(B)!0.68!(L)$) node[ocirc, color=nred]{} -- (L);
+\draw[nred, dashed] ($(B)!0.32!(L)$) -- ($(B)!0.68!(L)$) node[midway, below left, font=\scriptsize, nred]{$D_3$ OFF};
+\draw[ngray!55] (B) -- ($(B)!0.32!(Rr)$) node[ocirc, color=nred]{}; \draw[ngray!55] ($(B)!0.68!(Rr)$) node[ocirc, color=nred]{} -- (Rr);
+\draw[nred, dashed] ($(B)!0.32!(Rr)$) -- ($(B)!0.68!(Rr)$) node[midway, below right, font=\scriptsize, nred]{$D_4$ OFF};
+\draw (L) -- (2,2.2) to[sV, l={$v_s$}] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw (T) -- (7.2,4.4) to[R, l_={$2\ohm$}] (7.2,2.2) to[V, l_={$12\,\mathrm{V}$}] (7.2,0) -- (B);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[norange, very thick, dashed, rounded corners=8pt, fill=norange!8] (0.1,-0.3) rectangle (5.9,4.85);
+\end{scope}
+\node[norange, font=\scriptsize] at (3,5.1) {$|v_s| \le V_B + 2\Von = 13.6\,\mathrm{V}$: all 4 OFF};
+\node[ngray, font=\scriptsize, anchor=west] at (7.75,2.5) {$i = 0$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.75,1.85) {(no charge)};
+\end{circuitikz}
+\stepframe[正半周 $v_s > 13.6$ V：$D_1, D_4$ 充电]{$D_1$、$D_4$ 各换为 $0.8$ V 导通，$D_2$、$D_3$ 截止（反压最高 $17.2$ V）；充电电流 $i = (v_s - 13.6)/2\ohm$ 流入电池。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-1.0) rectangle (10.8,5.35);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[nblue, very thick] (L) to[V, l={$0.8\,\mathrm{V}$}] (T);
+\draw[nblue, very thick] (B) to[V, l_={$0.8\,\mathrm{V}$}] (Rr);
+\draw[ngray!45] (Rr) -- ($(Rr)!0.32!(T)$) node[ocirc, color=nred]{}; \draw[ngray!45] ($(Rr)!0.68!(T)$) node[ocirc, color=nred]{} -- (T);
+\draw[nred, dashed] ($(Rr)!0.32!(T)$) -- ($(Rr)!0.68!(T)$) node[midway, above right, font=\scriptsize, nred]{$D_2$ OFF};
+\draw[ngray!45] (B) -- ($(B)!0.32!(L)$) node[ocirc, color=nred]{}; \draw[ngray!45] ($(B)!0.68!(L)$) node[ocirc, color=nred]{} -- (L);
+\draw[nred, dashed] ($(B)!0.32!(L)$) -- ($(B)!0.68!(L)$) node[midway, below left, font=\scriptsize, nred]{$D_3$ OFF};
+\draw[nblue, very thick] (L) -- (2,2.2); \draw (2,2.2) to[sV, l={$v_s$}] (4,2.2); \draw[nblue, very thick] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw[nblue, very thick] (T) -- (7.2,4.4) to[R, l_={$2\ohm$}] (7.2,2.2) to[V, l_={$12\,\mathrm{V}$}] (7.2,0) -- (B);
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (4.6,4.65) -- (5.8,4.65);
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (7.75,3.8) -- (7.75,2.4) node[midway, right, font=\scriptsize]{$i$ down};
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (5.8,-0.25) -- (4.6,-0.25);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ, color=nblue]{};
+\node[nblue, font=\scriptsize] at (3,5.08) {$v_s > 13.6\,\mathrm{V}$: $D_1, D_4$ ON ($2.27\text{--}6.06\,\mathrm{ms}$)};
+\node[nblue, font=\scriptsize, anchor=west] at (7.75,1.65) {$i_{\mathrm{pk}} = 2.2\,\mathrm{A}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.75,0.95) {$\mathrm{PIV} = 17.2\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[负半周 $v_s < -13.6$ V：$D_2, D_3$ 充电]{$D_2$、$D_3$ 各换为 $0.8$ V 导通，$D_1$、$D_4$ 截止；电流仍向下充入 $12$ V 电池，总充电占空比 $45.5\%$，$\bar{I} = 0.661$ A。}
+\begin{circuitikz}
+\useasboundingbox (-0.4,-1.0) rectangle (10.8,5.35);
+\coordinate (T) at (3,4.4); \coordinate (L) at (0.6,2.2); \coordinate (Rr) at (5.4,2.2); \coordinate (B) at (3,0);
+\draw[ngray!45] (L) -- ($(L)!0.32!(T)$) node[ocirc, color=nred]{}; \draw[ngray!45] ($(L)!0.68!(T)$) node[ocirc, color=nred]{} -- (T);
+\draw[nred, dashed] ($(L)!0.32!(T)$) -- ($(L)!0.68!(T)$) node[midway, above left, font=\scriptsize, nred]{$D_1$ OFF};
+\draw[ngray!45] (B) -- ($(B)!0.32!(Rr)$) node[ocirc, color=nred]{}; \draw[ngray!45] ($(B)!0.68!(Rr)$) node[ocirc, color=nred]{} -- (Rr);
+\draw[nred, dashed] ($(B)!0.32!(Rr)$) -- ($(B)!0.68!(Rr)$) node[midway, below right, font=\scriptsize, nred]{$D_4$ OFF};
+\draw[ngreen, very thick] (Rr) to[V, l_={$0.8\,\mathrm{V}$}] (T);
+\draw[ngreen, very thick] (B) to[V, l={$0.8\,\mathrm{V}$}] (L);
+\draw[ngreen, very thick] (L) -- (2,2.2); \draw (2,2.2) to[sV, l={$v_s$}] (4,2.2); \draw[ngreen, very thick] (4,2.2) -- (Rr);
+\node[font=\scriptsize] at (2.50,1.75) {$+$}; \node[font=\scriptsize] at (3.50,1.75) {$-$};
+\node[above] at (1.3,2.2) {$a$}; \node[above] at (4.7,2.2) {$b$};
+\draw[ngreen, very thick] (T) -- (7.2,4.4) to[R, l_={$2\ohm$}] (7.2,2.2) to[V, l_={$12\,\mathrm{V}$}] (7.2,0) -- (B);
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (4.6,4.65) -- (5.8,4.65);
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (7.75,3.8) -- (7.75,2.4) node[midway, right, font=\scriptsize]{$i$ still down};
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (5.8,-0.25) -- (4.6,-0.25);
+\foreach \p in {T,L,Rr,B} \draw (\p) node[circ, color=ngreen]{};
+\node[ngreen, font=\scriptsize] at (3,5.08) {$v_s < -13.6\,\mathrm{V}$: $D_2, D_3$ ON ($10.61\text{--}14.39\,\mathrm{ms}$)};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.75,1.65) {duty $= 45.5\%$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.75,0.95) {$\bar{I} = 0.661\,\mathrm{A}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) $v_s > 0$ 时导通路径为 $a \to D_1 \to R \to$ 电池 $\to D_4 \to b$（同例题~\ref{ex:diode-bridge}）。拿掉两二极管后 $R$ 上无电流，总缺口电压为 $v_s - V_B$，导通要求 $v_s - V_B > 2\Von$：
+\[
+V_{\mathrm{th}} = V_B + 2\Von = 13.6\ \text{V}.
+\]
+$v_s < 0$ 时 $D_2$、$D_3$ 导通，条件为 $-v_s > 13.6$ V。
+
+由 $\theta_1 = \arcsin\frac{13.6}{18} = 0.8565$ rad（$49.07^\circ$），$D_1$、$D_4$ 在 $[\theta_1, \pi - \theta_1]$ 导通，$D_2$、$D_3$ 在 $[\pi + \theta_1, 2\pi - \theta_1]$ 导通，每个二极管导通角 $\pi - 2\theta_1 = 1.4286$ rad（$81.85^\circ$），占空比 $\frac{1.4286}{2\pi} = 0.2274$。两对轮流导通，电池充电时间占 $2 \times 22.74\% = 45.5\%$。
+
+(b) 周期 $T = 2\pi/377 = 16.67$ ms，两对二极管的导通时段为
+\begin{gather*}
+D_1, D_4:\ t = \frac{0.8565}{377} = 2.272\ \text{ms} \ \text{到}\ \frac{\pi - 0.8565}{377} = 6.061\ \text{ms}; \\
+D_2, D_3:\ t = \frac{\pi + 0.8565}{377} = 10.605\ \text{ms} \ \text{到}\ \frac{2\pi - 0.8565}{377} = 14.394\ \text{ms}.
+\end{gather*}
+
+(c) 导通时 $i = \frac{18|\sin\omega t| - 13.6}{2}$ A，峰值 $\frac{18 - 13.6}{2} = 2.2$ A。每周期有两个相同窗口，平均电流为例题~\ref{ex:diode-charger} (d) 公式的两倍：
+\begin{align*}
+\bar{I} &= \frac{2V_m\cos\theta_1 - V_{\mathrm{th}}(\pi - 2\theta_1)}{\pi R} \\
+&= \frac{2 \times 18 \times 0.6551 - 13.6 \times 1.4286}{2\pi} = \frac{23.58 - 19.43}{6.283} = 0.661\ \text{A}.
+\end{align*}
+
+(d) 取 $D_1$、$D_4$ 导通并以 $B$ 点为参考：$v_b = -0.8$ V，$v_T = v_s - 1.6$ V。截止的 $D_2$ 端电压 $v_{D2} = v_b - v_T = 0.8 - v_s$，在 $v_s = 18$ V 时达 $-17.2$ V（$D_3$ 相同），反向峰值电压 $V_m - \Von = 17.2$ V。
+
+(e) 半波：门槛只有一个 $\Von$，$V_{\mathrm{th}} = 12.8$ V，$\theta_1 = \arcsin\frac{12.8}{18} = 0.7911$ rad（$45.33^\circ$），导通角 $1.5594$ rad（$89.35^\circ$），占空比 $0.2482$，峰值 $\frac{18 - 12.8}{2} = 2.6$ A。
+\begin{align*}
+\bar{I}_{\text{half}} &= \frac{2V_m\cos\theta_1 - V_{\mathrm{th}}(\pi - 2\theta_1)}{2\pi R} \\
+&= \frac{36 \times 0.7031 - 12.8 \times 1.5594}{4\pi} = \frac{25.31 - 19.96}{12.57} = 0.426\ \text{A}.
+\end{align*}
+桥式每条路径多一个 $\Von$，每个窗口短一点（$81.9^\circ$ 对 $89.4^\circ$），峰值也小一点；但它每个周期充两次，平均电流 $0.661$ A，比半波多 $55\%$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=5cm, axis lines=left, xmin=0, xmax=17.5, ymin=0, ymax=3.1, xlabel={$t$ (ms)}, ylabel={$i$ (A)}, xtick={2.272,6.061,10.605,14.394,16.67}, xticklabels={$2.27$,$6.06$,$10.61$,$14.39$,$16.67$}, ytick={2.2,2.6}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:2.272,0) rectangle (axis cs:6.061,3.1);
+\fill[nblue!12] (axis cs:10.605,0) rectangle (axis cs:14.394,3.1);
+\addplot[nred, thick, dashed, domain=0:16.67, samples=500] {max(0, (18*sin(deg(0.377*x))-12.8)/2)};
+\addplot[nblue, very thick, domain=0:16.67, samples=500] {max(0, (18*abs(sin(deg(0.377*x)))-13.6)/2)};
+\node[font=\scriptsize, nblue] at (axis cs:4.17,2.85) {$D_1, D_4$ ON};
+\node[font=\scriptsize, nblue] at (axis cs:12.5,2.5) {$D_2, D_3$ ON};
+\node[font=\scriptsize, nred, anchor=west] at (axis cs:5.6,1.9) {half-wave};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线是桥式的充电电流，阴影是两对二极管各自的导通时间；红虚线是半波，只有前半个周期有一个稍宽、稍高的脉冲。
+\end{solution}
+\begin{answer}
+(a) $v_s > 13.6$ V 或 $v_s < -13.6$ V；每个二极管导通角 $1.429$ rad，占空比 $0.227$；电池充电时间 $45.5\%$。(b) $2.272$～$6.061$ ms，$10.605$～$14.394$ ms。(c) 峰值 $2.2$ A，平均 $0.661$ A。(d) $17.2$ V。(e) $0.426$ A。
+\end{answer}
+\end{problem}
+
+\begin{problem}[峰值检测器的导通区间]\label{prob:diode-peak-duty}
+图~\ref{fig:diode-peak} 的峰值检测器，理想二极管，$v_s = 10\sin\omega t$ V，$\omega = 100\pi$ rad/s，$C = 100\,\mu\mathrm{F}$，$R = 1\kohm$，已到稳态。(a) 估算纹波和输出最低值 $V_{\min}$。(b) 每个周期二极管大约在什么角度开始导通？(c) 二极管导通时 $\vout = v_s$。写出这时的 $i_D(t)$，求二极管停止导通的角度。(d) 估算二极管的占空比。为什么不能直接用第~\ref{sec:diode-duty-cycle}~节的公式？(e) 二极管导通瞬间的电流大约是多少？和负载电流比较。
+\begin{hint}
+(c) 导通时二极管电流同时给 capacitor 充电（$C\,\dd v_s/\dd t$）和给 $R$ 供电（$v_s/R$）。它降到 0 时二极管截止。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[峰值检测器稳态一周期内的不对称导通与截止]
+\stepframe[自由放电阶段：$D$ 截止]{当 $v_s < \vout$ 时理想二极管反偏断开，电容 $C$ 经 $R$ 放电（$\tau = RC = 100$ ms $= 5T$），$\vout$ 由 $10$ V 降至约 $8$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.85) rectangle (10.5,4.15);
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6) -- (0.7,2.6) node[ocirc, color=nred]{};
+\draw (2.1,2.6) node[ocirc, color=nred]{} -- (3.2,2.6);
+\begin{scope}[opacity=0.25]
+  \draw (0.7,2.6) to[D*] (2.1,2.6);
+\end{scope}
+\draw[norange, very thick] (3.2,2.6) -- (5.2,2.6) to[R, l_={$1\kohm$}] (5.2,0) -- (3.2,0) to[C, l={$100\,\mu\mathrm{F}$}] (3.2,2.6);
+\draw (0,0) -- (3.2,0); \draw (5.2,2.6) -- (6.3,2.6) node[ocirc]{} node[right]{$\vout$};
+\draw (5.2,0) -- (6.3,0) node[ocirc]{};
+\foreach \x in {3.2,5.2} {\draw (\x,2.6) node[circ]{}; \draw (\x,0) node[circ]{};}
+\draw[norange, very thick, -{Stealth[length=6pt]}] (3.7,2.95) -- (4.7,2.95) node[midway, above, font=\scriptsize]{$i_R \approx 9\,\mathrm{mA}$};
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (0.55,2.05) rectangle (2.25,3.15);
+  \draw[norange, thick, dashed, rounded corners=6pt, fill=norange!8] (2.45,-0.35) rectangle (5.75,3.4);
+\end{scope}
+\node[nred, font=\scriptsize] at (1.4,3.45) {$D$ OFF ($v_s < \vout$)};
+\node[norange, font=\scriptsize, anchor=west] at (7.0,2.8) {$RC = 100\,\mathrm{ms} = 5T$};
+\node[norange, font=\scriptsize, anchor=west] at (7.0,2.05) {$\Delta V \approx 10\cdot\frac{20}{100} = 2\,\mathrm{V}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.0,1.3) {$V_{\min} \approx 8\,\mathrm{V}$ (sim $8.35\,\mathrm{V}$)};
+\end{circuitikz}
+\stepframe[导通瞬间 $\theta_{\mathrm{on}} \approx 53.1^\circ$]{$v_s$ 追上 $V_{\min}$ 时理想二极管短路导通，瞬时大电流 $i_D = i_C + i_R \approx 196$ mA 同时给电容充电与给负载供电。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.85) rectangle (10.5,4.15);
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6);
+\draw[nblue, very thick] (0,2.6) -- (5.2,2.6) -- (6.3,2.6) node[ocirc, color=nblue]{} node[right, nblue]{$\vout = v_s$};
+\draw[nblue, very thick] (3.2,2.6) to[C, l_={$100\,\mu\mathrm{F}$}] (3.2,0);
+\draw[nblue, very thick] (5.2,2.6) to[R, l_={$1\kohm$}] (5.2,0);
+\draw (0,0) -- (6.3,0) node[ocirc]{};
+\foreach \x in {3.2,5.2} {\draw (\x,2.6) node[circ, color=nblue]{}; \draw (\x,0) node[circ]{};}
+\draw[nblue, very thick, -{Stealth[length=6pt]}] (0.7,2.95) -- (2.1,2.95) node[midway, above, font=\scriptsize]{$i_D \approx 196\,\mathrm{mA}$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (3.55,1.95) -- (3.55,0.85) node[midway, right, font=\scriptsize]{$i_C$};
+\draw[nblue, very thick, -{Stealth[length=5pt]}] (5.55,1.95) -- (5.55,0.85) node[midway, right, font=\scriptsize]{$i_R$};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (0.55,2.15) rectangle (2.25,3.55);
+\end{scope}
+\node[nblue, font=\scriptsize] at (1.4,1.8) {$D$ ON (short)};
+\node[nblue, font=\scriptsize, anchor=west] at (7.0,2.8) {$\theta_{\mathrm{on}} = \arcsin(0.8) = 53.1^\circ$};
+\node[nblue, font=\scriptsize, anchor=west] at (7.0,2.05) {$i_C = 188.5\,\mathrm{mA},\; i_R = 8\,\mathrm{mA}$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.0,1.3) {$20\times$ load current surge};
+\end{circuitikz}
+\stepframe[越过峰值至 $\theta_{\mathrm{off}} = 91.8^\circ$]{刚过 $\pi/2$ 时 $\dd v_s/\dd t < 0$ 使 $i_C < 0$，但电容放电尚不足以独自支撑 $i_R$，$D$ 继续导通至 $i_D = i_C + i_R = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.85) rectangle (10.5,4.15);
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6);
+\draw[ngreen, very thick] (0,2.6) -- (5.2,2.6) -- (6.3,2.6) node[ocirc, color=ngreen]{} node[right, ngreen]{$\vout = v_s$};
+\draw[ngreen, very thick] (3.2,2.6) to[C, l_={$100\,\mu\mathrm{F}$}] (3.2,0);
+\draw[ngreen, very thick] (5.2,2.6) to[R, l_={$1\kohm$}] (5.2,0);
+\draw (0,0) -- (6.3,0) node[ocirc]{};
+\foreach \x in {3.2,5.2} {\draw (\x,2.6) node[circ, color=ngreen]{}; \draw (\x,0) node[circ]{};}
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (0.7,2.95) -- (2.1,2.95) node[midway, above, font=\scriptsize]{$i_D \to 0^+$};
+\draw[norange, very thick, -{Stealth[length=5pt]}] (3.55,0.85) -- (3.55,1.95) node[midway, right, font=\scriptsize]{$-i_C$};
+\draw[ngreen, very thick, -{Stealth[length=5pt]}] (5.55,1.95) -- (5.55,0.85) node[midway, right, font=\scriptsize]{$i_R$};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.55,2.15) rectangle (2.25,3.55);
+\end{scope}
+\node[ngreen, font=\scriptsize] at (1.4,1.8) {$D$ still ON};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.0,2.85) {$i_D = C\dot{v}_s + v_s/R = 0$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.0,2.1) {$\tan\theta_{\mathrm{off}} = -\omega RC = -31.4$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.0,1.35) {$\theta_{\mathrm{off}} = 91.8^\circ$ (past peak!)};
+\end{circuitikz}
+\stepframe[再次截止：不对称占空比]{超过 $91.8^\circ$ 后 $v_s$ 下降比 $RC$ 自由衰减更快，$D$ 截止，导通窗 $[53.1^\circ,\,91.8^\circ]$ 关于 $90^\circ$ 不对称，占空比约 $10.8\%$。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.85) rectangle (10.5,4.15);
+\draw (0,0) to[sV, l={$v_s$}] (0,2.6) -- (0.7,2.6) node[ocirc, color=nred]{};
+\draw (2.1,2.6) node[ocirc, color=nred]{} -- (3.2,2.6);
+\begin{scope}[opacity=0.25]
+  \draw (0.7,2.6) to[D*] (2.1,2.6);
+\end{scope}
+\draw[norange, very thick] (3.2,2.6) -- (5.2,2.6) to[R, l_={$1\kohm$}] (5.2,0) -- (3.2,0) to[C, l={$100\,\mu\mathrm{F}$}] (3.2,2.6);
+\draw (0,0) -- (3.2,0); \draw (5.2,2.6) -- (6.3,2.6) node[ocirc]{} node[right]{$\vout$};
+\draw (5.2,0) -- (6.3,0) node[ocirc]{};
+\foreach \x in {3.2,5.2} {\draw (\x,2.6) node[circ]{}; \draw (\x,0) node[circ]{};}
+\begin{scope}[on background layer]
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (0.55,2.05) rectangle (2.25,3.15);
+\end{scope}
+\node[nred, font=\scriptsize] at (1.4,3.45) {$D$ OFF again};
+\node[nblue, font=\scriptsize, anchor=west] at (7.0,2.85) {window: $[53.1^\circ,\,91.8^\circ]$};
+\node[nblue, font=\scriptsize, anchor=west] at (7.0,2.1) {duty $\approx 10.8\%$ (sim $9.8\%$)};
+\node[ngray, font=\scriptsize, anchor=west] at (7.0,1.35) {asymmetric around $90^\circ$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 理想二极管 $V_p = 10$ V，$T = 2\pi/\omega = 20$ ms，$RC = 100$ ms $= 5T$，可用线性纹波近似：$\Delta V \approx 10 \times \frac{20}{100} = 2$ V，$V_{\min} \approx 8$ V。
+
+(b) 输出降至 $V_{\min}$ 附近时 $v_s$ 追上 $\vout$，二极管开始导通：
+\[
+V_m\sin\theta_{\mathrm{on}} = V_{\min} \;\Rightarrow\; \theta_{\mathrm{on}} \approx \arcsin\frac{8}{10} = 0.927\ \text{rad}\ (53.1^\circ),\quad t = 2.95\ \text{ms}.
+\]
+
+(c) 二极管导通时 $\vout = v_s$。输出节点的 KCL：二极管电流一部分流进 capacitor，一部分流进 $R$：
+\[
+i_D = C\frac{\dd v_s}{\dd t} + \frac{v_s}{R} = CV_m\omega\cos\omega t + \frac{V_m}{R}\sin\omega t .
+\]
+导通要求 $i_D \ge 0$。过了峰值 $\cos\omega t < 0$，$i_D$ 降到 0 时二极管截止：
+\begin{gather*}
+\tan\theta_{\mathrm{off}} = -\omega RC, \\
+\theta_{\mathrm{off}} = \pi - \arctan(\omega RC) = \pi - \arctan 31.4 = 1.6026\ \text{rad}\ (91.8^\circ),\quad t = 5.10\ \text{ms}.
+\end{gather*}
+它比峰值晚一点点截止：刚过峰值时 $v_s$ 下降得很慢，比 capacitor 单独经 $R$ 放电还慢，二极管还得继续供一部分负载电流。等 $v_s$ 下降得比自由放电快了，二极管就截止，capacitor 独自供电。
+
+(d) 占空比 $\approx \frac{\theta_{\mathrm{off}} - \theta_{\mathrm{on}}}{2\pi} = \frac{1.6026 - 0.927}{2\pi} = 0.108$。第~\ref{sec:diode-duty-cycle}~节的公式假设门槛是固定的，导通窗口关于 $\pi/2$ 对称；这里门槛就是 capacitor 电压，它在变，窗口从 $53^\circ$ 到 $92^\circ$，一点也不对称。
+
+(e) 理想二极管一导通，电流就从 0 跳到最大值，之后逐渐减小：
+\[
+i_D(\theta_{\mathrm{on}}) = 100\,\mu\mathrm{F} \times 10 \times 314.2 \times \cos 53.1^\circ + \frac{8}{1\kohm} = 188.5 + 8 = 196\ \text{mA}.
+\]
+负载电流只有约 $9$ mA。二极管在 $11\%$ 的时间里补回整个周期的电荷，所以电流脉冲是负载电流的 20 多倍。
+
+和仿真比较：稳态输出在 $8.345$ V 和 $10$ V 之间（纹波 $1.655$ V，估算的 $2$ V 偏大，因为 $RC$ 只有 $5T$）；二极管从 $0.988$ rad（$56.6^\circ$，$3.145$ ms）导通到 $1.602$ rad（$91.8^\circ$，$5.10$ ms），占空比 $0.098$；导通瞬间电流 $181$ mA。用仿真的 $V_{\min}$ 代入 (b)：$\arcsin 0.8345 = 0.987$ rad，和仿真一致。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=top, width=11cm, height=4.6cm, axis lines=left, xmin=0, xmax=21, ymin=7.6, ymax=10.5, ylabel={$v$ (V)}, xtick={3.145,5.10,20}, xticklabels=\empty, ytick={8.345,10}, yticklabels={$8.345$,$10$}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:3.145,7.6) rectangle (axis cs:5.10,10.5);
+\addplot[ngray, dashed, domain=0:20, samples=300] {10*sin(deg(0.314159*x))};
+\addplot[nblue, very thick, domain=0:20, samples=400] {x<3.145 ? 9.9949*exp(-(x+20-5.1013)/100) : (x<5.1013 ? 10*sin(deg(0.314159*x)) : 9.9949*exp(-(x-5.1013)/100))};
+\node[font=\scriptsize, nblue, anchor=south] at (axis cs:13,9.35) {$\vout$};
+\node[font=\scriptsize, ngray, anchor=west] at (axis cs:8.3,8.0) {$v_s$};
+\end{axis}
+\begin{axis}[at={(top.south)}, anchor=north, yshift=-0.9cm, width=11cm, height=4.4cm, axis lines=left, xmin=0, xmax=21, ymin=0, ymax=210, xlabel={$t$ (ms)}, ylabel={$i_D$ (mA)}, xtick={3.145,5.10,20}, xticklabels={$3.145$,$5.10$,$20$}, ytick={181}, tick label style={font=\scriptsize}]
+\fill[nblue!12] (axis cs:3.145,0) rectangle (axis cs:5.10,210);
+\addplot[nblue, very thick, domain=0:20, samples=800] {(x>3.145 && x<5.1013) ? 314.159*cos(deg(0.314159*x)) + 10*sin(deg(0.314159*x)) : 0};
+\draw[nblue, very thick] (axis cs:3.145,0) -- (axis cs:3.145,181);
+\node[font=\scriptsize, anchor=west] at (axis cs:5.6,150) {ON at $3.145$ ms, OFF at $5.10$ ms};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+上图：稳态的 $\vout$（蓝）和 $v_s$（灰虚线），阴影是二极管导通的时间。下图：二极管电流在导通瞬间跳到 $181$ mA，然后减小，在 $5.10$ ms 降到 0。
+\end{solution}
+\begin{answer}
+(a) $\Delta V \approx 2$ V，$V_{\min} \approx 8$ V（仿真 $8.345$ V）。(b) $\approx 53.1^\circ$（仿真 $56.6^\circ$）。(c) $i_D = CV_m\omega\cos\omega t + (V_m/R)\sin\omega t$，$\theta_{\mathrm{off}} = \pi - \arctan(\omega RC) = 91.8^\circ$。(d) $\approx 0.11$（仿真 $0.098$）。(e) 约 $196$ mA（仿真 $181$ mA），负载约 $9$ mA。
+\end{answer}
+\end{problem}
+
+\begin{problem}[AND 门接 OR 门：上拉电阻太大]\label{prob:diode-and-or}
+AND 门（输入 $A$、$B$，上拉电阻 $R_u$ 接 $+5$ V）的输出 $X$ 经 $D_X$ 接到 OR 门；OR 门的另一个输入是 $C$，下拉电阻 $10\kohm$。所有二极管 $\Von = 0.7$ V，输入都是对地的理想电压源，$0$ V 读作 0，$5$ V 读作 1，分界线 $2.5$ V。(a) $A = B = 5$ V，$C = 0$，$R_u = 10\kohm$：求 $v_X$、$v_Y$。$Y$ 读出来对吗？(b) 解释原因，求让 $v_Y \ge 3$ V 的最大 $R_u$。(c) $R_u = 1\kohm$ 时 $v_X$、$v_Y$ 是多少？(d) $R_u = 10\kohm$，$A = 0$，$B = C = 5$ V：求 $v_X$、$v_Y$。
+\begin{center}
+\begin{circuitikz}
+\draw (2.4,3.8) to[D*, l_={$D_A$}] (0,3.8) node[ocirc]{} node[left]{$A$};
+\draw (2.4,2.4) to[D*, l={$D_B$}] (0,2.4) node[ocirc]{} node[left]{$B$};
+\draw (2.4,3.8) -- (2.4,2.4);
+\draw (2.4,3.1) node[circ]{} -- (3.4,3.1) node[circ]{} node[below left]{$X$};
+\draw (3.4,3.1) to[R, l_={$R_u$}] (3.4,5.4) node[above]{$+5$ V};
+\draw (3.4,3.1) to[D*, l={$D_X$}] (5.8,3.1) -- (5.8,2.3);
+\draw (3.4,1.5) node[ocirc]{} node[left]{$C$} to[D*, l_={$D_C$}] (5.8,1.5) -- (5.8,2.3);
+\draw (5.8,2.3) node[circ]{} -- (6.8,2.3) node[circ]{} node[above]{$Y$} to[R, l={$10\kohm$}] (6.8,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[AND 级联 OR 的负载效应与二极管隔离]
+\stepframe[原电路：AND 门接 OR 门]{所有二极管 $\Von = 0.7$ V，逻辑高 $= 5$ V、低 $= 0$ V，判决门限 $2.5$ V；观察 $R_u$ 与后级 $10\kohm$ 的相互作用。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.8) rectangle (10.7,6.05);
+\draw (2.4,3.8) to[D*, l_={$D_A$}] (0,3.8) node[ocirc]{} node[left]{$A$};
+\draw (2.4,2.4) to[D*, l={$D_B$}] (0,2.4) node[ocirc]{} node[left]{$B$};
+\draw (2.4,3.8) -- (2.4,2.4);
+\draw (2.4,3.1) node[circ]{} -- (3.4,3.1) node[circ]{} node[below left]{$X$};
+\draw (3.4,3.1) to[R, l_={$R_u$}] (3.4,5.4) node[above]{$+5\,\mathrm{V}$};
+\draw (3.4,3.1) to[D*, l={$D_X$}] (5.8,3.1) -- (5.8,2.3);
+\draw (3.4,1.5) node[ocirc]{} node[left]{$C$} to[D*, l_={$D_C$}] (5.8,1.5) -- (5.8,2.3);
+\draw (5.8,2.3) node[circ]{} -- (6.8,2.3) node[circ]{} node[above]{$Y$} to[R, l={$10\kohm$}] (6.8,0) node[ground]{};
+\node[ngray, font=\scriptsize, anchor=west] at (7.55,3.5) {AND stage: $D_A, D_B, R_u$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.55,2.7) {OR stage: $D_X, D_C, 10\kohm$};
+\node[ngray, font=\scriptsize, anchor=west] at (7.55,1.9) {threshold $= 2.5\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(a) $R_u = 10\kohm$：分压误读为 0]{$A = B = 5$ V、$C = 0$ V：仅 $D_X$ 导通（橙），$R_u$ 与 $10\kohm$ 对 $4.3$ V 平分得 $v_Y = 2.15\text{ V} < 2.5$ V，逻辑出错！}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.8) rectangle (10.7,6.05);
+\draw (0,3.8) node[ocirc]{} node[left]{$5\,\mathrm{V}$} -- (0.5,3.8) node[ocirc, color=nred]{};
+\draw (1.9,3.8) node[ocirc, color=nred]{} -- (2.4,3.8);
+\draw (0,2.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} -- (0.5,2.4) node[ocirc, color=nred]{};
+\draw (1.9,2.4) node[ocirc, color=nred]{} -- (2.4,2.4);
+\draw (3.4,1.5) node[ocirc]{} node[left]{$0\,\mathrm{V}$} -- (3.9,1.5) node[ocirc, color=nred]{};
+\draw (5.3,1.5) node[ocirc, color=nred]{} -- (5.8,1.5) -- (5.8,2.3);
+\begin{scope}[opacity=0.25]
+  \draw (1.9,3.8) to[D*] (0.5,3.8);
+  \draw (1.9,2.4) to[D*] (0.5,2.4);
+  \draw (3.9,1.5) to[D*] (5.3,1.5);
+\end{scope}
+\draw (2.4,3.8) -- (2.4,2.4); \draw (2.4,3.1) node[circ]{} -- (3.4,3.1);
+\draw[norange, very thick] (3.4,5.4) node[above, black]{$+5\,\mathrm{V}$} to[R, l={$10\kohm$}] (3.4,3.1) node[circ, color=norange]{} node[below left, norange]{$X$};
+\draw[norange, very thick] (3.4,3.1) to[V, l={$0.7\,\mathrm{V}$}] (5.8,3.1) -- (5.8,2.3) node[circ, color=norange]{} -- (6.8,2.3) node[circ, color=norange]{} node[above, norange]{$Y$} to[R, l_={$10\kohm$}] (6.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[norange, thick, dashed, rounded corners=6pt, fill=norange!8] (3.65,2.45) rectangle (5.55,3.95);
+\end{scope}
+\node[nred, font=\scriptsize] at (1.2,4.35) {$D_A$ OFF};
+\node[nred, font=\scriptsize] at (1.2,1.85) {$D_B$ OFF};
+\node[nred, font=\scriptsize] at (4.6,0.95) {$D_C$ OFF};
+\node[norange, font=\scriptsize, anchor=west] at (7.55,3.8) {$i = \frac{5 - 0.7}{10 + 10} = 0.215\,\mathrm{mA}$};
+\node[norange, font=\scriptsize, anchor=west] at (7.55,3.0) {$v_X = 2.85\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.55,2.2) {$v_Y = 2.15\,\mathrm{V} < 2.5\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (7.55,1.5) {reads 0 (logic FAIL!)};
+\end{circuitikz}
+\stepframe[(b)(c) 减小 $R_u = 1\kohm$：恢复读 1]{令 $R_u \le 4.33\kohm$ 即可保证 $v_Y \ge 3$ V；取 $R_u = 1\kohm$ 时 $v_X = 4.61$ V、$v_Y = 3.91$ V，正确读出 1。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.8) rectangle (10.7,6.05);
+\draw (0,3.8) node[ocirc]{} node[left]{$5\,\mathrm{V}$} -- (0.5,3.8) node[ocirc, color=nred]{};
+\draw (1.9,3.8) node[ocirc, color=nred]{} -- (2.4,3.8);
+\draw (0,2.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} -- (0.5,2.4) node[ocirc, color=nred]{};
+\draw (1.9,2.4) node[ocirc, color=nred]{} -- (2.4,2.4);
+\draw (3.4,1.5) node[ocirc]{} node[left]{$0\,\mathrm{V}$} -- (3.9,1.5) node[ocirc, color=nred]{};
+\draw (5.3,1.5) node[ocirc, color=nred]{} -- (5.8,1.5) -- (5.8,2.3);
+\begin{scope}[opacity=0.25]
+  \draw (1.9,3.8) to[D*] (0.5,3.8);
+  \draw (1.9,2.4) to[D*] (0.5,2.4);
+  \draw (3.9,1.5) to[D*] (5.3,1.5);
+\end{scope}
+\draw (2.4,3.8) -- (2.4,2.4); \draw (2.4,3.1) node[circ]{} -- (3.4,3.1);
+\draw[ngreen, very thick] (3.4,5.4) node[above, black]{$+5\,\mathrm{V}$} to[R, l={$1\kohm$}] (3.4,3.1) node[circ, color=ngreen]{} node[below left, ngreen]{$X$};
+\draw[ngreen, very thick] (3.4,3.1) to[V, l={$0.7\,\mathrm{V}$}] (5.8,3.1) -- (5.8,2.3) node[circ, color=ngreen]{} -- (6.8,2.3) node[circ, color=ngreen]{} node[above, ngreen]{$Y$} to[R, l_={$10\kohm$}] (6.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.65,2.45) rectangle (5.55,3.95);
+\end{scope}
+\node[nred, font=\scriptsize] at (1.2,4.35) {$D_A$ OFF};
+\node[nred, font=\scriptsize] at (1.2,1.85) {$D_B$ OFF};
+\node[nred, font=\scriptsize] at (4.6,0.95) {$D_C$ OFF};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,3.8) {$R_u \le 4.33\kohm \Rightarrow v_Y \ge 3\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,3.0) {$i = 0.391\,\mathrm{mA},\; v_X = 4.61\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,2.2) {$v_Y = 3.91\,\mathrm{V} > 2.5\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,1.5) {reads 1 (OK)};
+\end{circuitikz}
+\stepframe[(d) $A = 0, B = C = 5$ V：$D_X$ 截止隔离两级]{$D_A$ 导通钳位 $v_X = 0.7$ V，$D_C$ 导通抬升 $v_Y = 4.3$ V；$D_X$ 缺口电压 $-3.6$ V 反偏断开，两级互不加载。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.8) rectangle (10.7,6.05);
+\draw[nblue, very thick] (3.4,5.4) node[above, black]{$+5\,\mathrm{V}$} to[R, l={$10\kohm$}] (3.4,3.1) node[circ, color=nblue]{} node[below left, nblue]{$X$} -- (2.4,3.1) node[circ, color=nblue]{} -- (2.4,3.8) to[V, l_={$0.7\,\mathrm{V}$}] (0,3.8) node[ocirc, color=nblue]{} node[left, nblue]{$0\,\mathrm{V}$};
+\draw (0,2.4) node[ocirc]{} node[left]{$5\,\mathrm{V}$} -- (0.5,2.4) node[ocirc, color=nred]{};
+\draw (1.9,2.4) node[ocirc, color=nred]{} -- (2.4,2.4) -- (2.4,3.1);
+\draw (3.4,3.1) -- (3.9,3.1) node[ocirc, color=nred]{};
+\draw (5.3,3.1) node[ocirc, color=nred]{} -- (5.8,3.1) -- (5.8,2.3);
+\begin{scope}[opacity=0.25]
+  \draw (1.9,2.4) to[D*] (0.5,2.4);
+  \draw (3.9,3.1) to[D*] (5.3,3.1);
+\end{scope}
+\draw[ngreen, very thick] (3.4,1.5) node[ocirc, color=ngreen]{} node[left, ngreen]{$5\,\mathrm{V}$} to[V, l_={$0.7\,\mathrm{V}$}] (5.8,1.5) -- (5.8,2.3) node[circ, color=ngreen]{} -- (6.8,2.3) node[circ, color=ngreen]{} node[above, ngreen]{$Y$} to[R, l_={$10\kohm$}] (6.8,0) node[ground]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (0.25,3.15) rectangle (2.15,4.65);
+  \draw[nred, very thick, dashed, rounded corners=6pt, fill=nred!8] (3.75,2.6) rectangle (5.45,3.6);
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (3.65,0.65) rectangle (5.55,2.15);
+\end{scope}
+\node[nred, font=\scriptsize] at (1.2,1.85) {$D_B$ OFF};
+\node[nred, font=\scriptsize] at (4.6,3.95) {$D_X$ OFF ($-3.6\,\mathrm{V}$)};
+\node[nblue, font=\scriptsize, anchor=west] at (7.55,3.8) {$D_A$ ON $\Rightarrow v_X = 0.7\,\mathrm{V}$ (0)};
+\node[ngreen, font=\scriptsize, anchor=west] at (7.55,3.0) {$D_C$ ON $\Rightarrow v_Y = 4.3\,\mathrm{V}$ (1)};
+\node[nred, font=\scriptsize, anchor=west] at (7.55,2.2) {$D_X$ isolates stages!};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) AND 部分 $A = B = 5$ V，OR 部分 $X$ 高于 $C = 0$，假设仅 $D_X$ 导通。电流沿 $+5\text{ V} \to R_u \to X \to D_X \to Y \to 10\kohm \to$ 地流动：
+\[
+i = \frac{5 - 0.7}{R_u + 10\kohm} = \frac{4.3}{20} = 0.215\ \text{mA},\qquad v_Y = 10 \times 0.215 = 2.15\ \text{V},\qquad v_X = 2.85\ \text{V}.
+\]
+检查：$i_{DX} = 0.215$ mA $\ge 0$ $\checkmark$；$D_A$、$D_B$ 缺口电压 $2.85 - 5 < 0.7$ $\checkmark$；$D_C$ 缺口电压 $0 - 2.15 < 0.7$ $\checkmark$。逻辑上 AND 与 OR 均应为 1，但 $v_Y = 2.15$ V $< 2.5$ V，\hot{读成了 0}。
+
+(b) AND 门的“1”由上拉电阻 $R_u$ 提供；后级 OR 门取电流时，$R_u$ 与 $10\kohm$ 构成分压：
+\[
+v_Y = (5 - \Von)\frac{10}{R_u + 10} \ge 3 \;\Longleftrightarrow\; R_u \le \frac{4.3 \times 10}{3} - 10 = 4.33\kohm.
+\]
+
+(c) $R_u = 1\kohm$：$i = 4.3/11 = 0.391$ mA，$v_Y = 3.909$ V，$v_X = 4.609$ V，读成 1。代价是 AND 输出为 0 时，$R_u$ 上的电流变成 $4.3$ mA，耗电多十倍。
+
+(d) AND 部分 cathode 最低的是 $A = 0$，假设 $D_A$ 导通得 $v_X = 0.7$ V；OR 部分 anode 最高的是 $C = 5$ V，假设 $D_C$ 导通得 $v_Y = 4.3$ V。检查：$i_{DA} = (5 - 0.7)/10 = 0.43$ mA $\checkmark$；$i_{DC} = 4.3/10 = 0.43$ mA $\checkmark$；$D_X$ 缺口电压 $0.7 - 4.3 = -3.6 \le 0.7$ $\checkmark$；$D_B$ 缺口电压 $0.7 - 5 < 0.7$ $\checkmark$。$X$ 读 0、$Y$ 读 1，正确；$D_X$ 截止隔离了两级，避免了 (a) 中的分压。
+\end{solution}
+\begin{answer}
+(a) $v_X = 2.85$ V，$v_Y = 2.15$ V，读成 0（错）。(b) $R_u \le 4.33\kohm$。(c) $v_X = 4.61$ V，$v_Y = 3.91$ V。(d) $v_X = 0.7$ V，$v_Y = 4.3$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[PSet 4 P3：一步一步搭出倍压电路]\label{prob:diode-pset4-p3}
+这道题从最简单的电路开始，一步一步搭出倍压电路。二极管的模型是理想二极管串一个电阻 $R_{\mathrm{on}}$，也就是 $\Von = 0$、$R_s = R_{\mathrm{on}}$ 的分段线性模型。所有 capacitor 都是 $C = 1$ mF，开始时没有电荷。
+\begin{center}
+\begin{sidebyside}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$\vin$}] (0,0);
+\draw (0,2.4) to[D*, l={$D$}] (2.4,2.4) to[short, -o] (3.6,2.4);
+\draw (2.4,2.4) to[C, l_={$C$}] (2.4,0);
+\draw (0,0) -- (3.6,0) node[ocirc]{};
+\draw (2.4,2.4) node[circ]{}; \draw (2.4,0) node[circ]{};
+\draw (3.6,2.4) to[open, v^={$\vout$}] (3.6,0);
+\end{circuitikz}
+\begin{circuitikz}
+\draw (0,2.4) to[V, l_={$\vin$}] (0,0);
+\draw (0,2.4) to[C, l_={$C$}, v^={$v_C$}] (2.4,2.4) to[short, -o] (3.6,2.4);
+\draw (2.4,0) to[D*, l={$D$}] (2.4,2.4);
+\draw (0,0) -- (3.6,0) node[ocirc]{};
+\draw (2.4,2.4) node[circ]{}; \draw (2.4,0) node[circ]{};
+\draw (3.6,2.4) to[open, v^={$\vout$}] (3.6,0);
+\end{circuitikz}
+\end{sidebyside}
+\end{center}
+左：电路 1（峰值检测器，不带负载）。右：电路 2（钳位电路，二极管 anode 接地）。$\vin$ 的 $+$ 在上。
+
+(a) 电路 1，输入是一个 $1$ V、宽 $T = 1$ ms 的单个脉冲（从 $t = 0$ 开始）。分别对 $R_{\mathrm{on}} = 1\ohm$ 和 $0\ohm$ 求并画出 $\vout(t)$。$T$ 至少要多长，$\vout$ 才能达到输入的 $95\%$？
+
+(b) 电路 1，输入换成下图的方波（$-1$ V 和 $+1$ V，每段 $0.25$ ms，先低后高）。分别对 $R_{\mathrm{on}} = 1\ohm$ 和 $0\ohm$ 画出 $0$ 到 $2$ ms 的 $\vout(t)$。
+
+(c) 电路 2，输入同 (b)。分别对 $R_{\mathrm{on}} = 1\ohm$ 和 $0\ohm$ 画出 $\vout(t)$。
+
+(d) 电路 2 后面接电路 1，就是图~\ref{fig:diode-doubler} 的倍压器。$R_{\mathrm{on}} = 0$，输入同 (c)：画出 $\vout(t)$，求稳态值。
+
+(e) 把两个 (d) 的电路级联成下面的两级电路。$R_{\mathrm{on}} = 0$，输入同 (c)：稳态 $\vout$ 是多少？
+
+(f) 推广到 $N$ 级（$2N$ 个二极管、$2N$ 个 capacitor）：稳态 $\vout$ 是多少？如果 capacitor 的耐压是 $300$ V，二极管的反向耐压是 $200$ V，输入方波的幅度可以任意选，在什么都不坏的前提下 $\vout$ 最大是多少？
+
+(g) 如果输入是峰值相同的正弦波，(e) 的结果会怎样变？
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=3.6cm, axis lines=left, xmin=0, xmax=2.1, ymin=-1.4, ymax=1.5, xlabel={$t$ (ms)}, ylabel={$\vin$ (V)}, xtick={0.25,0.5,1,1.5,2}, ytick={-1,1}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:2.1,0);
+\addplot[nblue, very thick, const plot] coordinates {(0,-1) (0.25,1) (0.5,-1) (0.75,1) (1,-1) (1.25,1) (1.5,-1) (1.75,1) (2,1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l={$\vin$}, invert] (0,3);
+\draw (0,3) to[C] (2.6,3) node[circ]{} node[above]{$A_1$} to[C] (5.2,3) node[circ]{} node[above]{$A_2$};
+\draw (0,0) -- (1.3,0) node[circ]{} to[C] (3.9,0) node[circ]{} node[below]{$B_1$} to[C] (6.5,0) node[circ]{} to[short, -o] (7.5,0) node[right]{$\vout$};
+\draw (1.3,0) to[D*] (2.6,3); \draw (2.6,3) to[D*] (3.9,0);
+\draw (3.9,0) to[D*] (5.2,3); \draw (5.2,3) to[D*] (6.5,0);
+\draw (0.6,0) node[ground]{};
+\end{circuitikz}
+\end{center}
+两级电路（第~\ref{sec:diode-multiplier}~节的 Cockcroft–Walton 电路取两级）。$\vout$ 是 $B_2$ 对地的电压。
+\begin{hint}
+(b) 低电平时二极管截止，capacitor 保持不动，所以只有高电平的那些时间在充电。(d) 用倍压器的递推式。(e)(f) 用第~\ref{sec:diode-multiplier}~节“每个 capacitor 都是电池”的推理。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[从峰值检测与钳位逐步搭出两级倍压器]
+\stepframe[(a)(b) 电路 1：峰值检测器]{$\vin = +1$ V 时二极管换为 $R_{\mathrm{on}} = 1\ohm$ 给电容充电（$\tau = 1$ ms）；$\vin = -1$ V 时 $D$ 截止，电容保持电压逐周期逼近 $1$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.95) rectangle (10.8,4.25);
+\draw (0,2.6) to[V, l_={$\vin = +1\,\mathrm{V}$}] (0,0);
+\draw[nblue, very thick] (0,2.6) to[R, l={$R_{\mathrm{on}} = 1\ohm$}] (2.8,2.6) node[circ, color=nblue]{} -- (4.0,2.6) node[ocirc, color=nblue]{} node[right, nblue]{$\vout$};
+\draw[nblue, very thick] (2.8,2.6) to[C, l_={$1\,\mathrm{mF}$}] (2.8,0);
+\draw (0,0) -- (4.0,0) node[ocirc]{}; \draw (2.8,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[nblue, thick, dashed, rounded corners=6pt, fill=nblue!6] (0.55,1.95) rectangle (2.35,3.55);
+\end{scope}
+\node[nblue, font=\scriptsize] at (1.45,1.65) {$D$ ON (high phase)};
+\node[nblue, font=\scriptsize, anchor=west] at (5.15,2.9) {High ($+1\,\mathrm{V}$): $D$ ON, $\tau = R_{\mathrm{on}}C = 1\,\mathrm{ms}$};
+\node[nred, font=\scriptsize, anchor=west] at (5.15,2.1) {Low ($-1\,\mathrm{V}$): $D$ OFF, $C$ holds voltage};
+\node[ngray, font=\scriptsize, anchor=west] at (5.15,1.3) {Peaks: $0.221, 0.393, 0.528, 0.632 \to 1\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(c) 电路 2：二极管钳位]{$\vin = -1$ V 时 $D$ 导通将 $\vout$ 拉向 $0$ V 并充电容至 $v_C \to -1$ V；$\vin$ 跳回 $+1$ V 时 $D$ 截止，$\vout = \vin - v_C \to +2$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.95) rectangle (10.8,4.25);
+\draw (0,2.6) to[V, l_={$\vin = -1\,\mathrm{V}$}] (0,0);
+\draw[ngreen, very thick] (0,2.6) to[C, l={$C$}, v^={$v_C$}] (2.8,2.6) node[circ, color=ngreen]{} -- (4.0,2.6) node[ocirc, color=ngreen]{} node[right, ngreen]{$\vout$};
+\draw[ngreen, very thick] (2.8,0) to[R, l_={$R_{\mathrm{on}}$}] (2.8,2.6);
+\draw (0,0) -- (4.0,0) node[ocirc]{}; \draw (2.8,0) node[circ]{};
+\draw[ngreen, very thick, -{Stealth[length=6pt]}] (3.4,0.6) -- (3.4,2.0);
+\begin{scope}[on background layer]
+  \draw[ngreen, thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.9,0.3) rectangle (3.75,2.35);
+\end{scope}
+\node[ngreen, font=\scriptsize, anchor=west] at (5.15,2.9) {Low ($-1\,\mathrm{V}$): $D$ ON, $\vout \to 0$, $v_C \to -1\,\mathrm{V}$};
+\node[nred, font=\scriptsize, anchor=west] at (5.15,2.1) {High ($+1\,\mathrm{V}$): $D$ OFF, $\vout = \vin - v_C$};
+\node[ngreen, font=\scriptsize, anchor=west] at (5.15,1.3) {Clamped output swings $0\,\mathrm{V} \leftrightarrow +2\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(d) 级联为倍压器（$R_{\mathrm{on}} = 0$）]{负半周 $D_1$ 导通重置 $v_{C1} = -1$ V；正半周 $D_1$ 截止、$D_2$ 短路导通，将电荷泵入 $C_2$，$V_k = \frac{2+V_{k-1}}{2} \to 2$ V。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.95) rectangle (10.8,4.25);
+\draw (0,2.6) to[V, l_={$+1\,\mathrm{V}$}] (0,0);
+\draw[nblue, very thick] (0,2.6) to[C, l={$C_1$}] (2.4,2.6) node[circ, color=nblue]{} node[above, nblue]{$X$};
+\draw (2.4,0) -- (2.4,0.6) node[ocirc, color=nred]{};
+\draw (2.4,2.0) node[ocirc, color=nred]{} -- (2.4,2.6);
+\begin{scope}[opacity=0.25]
+  \draw (2.4,0.6) to[D*] (2.4,2.0);
+\end{scope}
+\draw[nblue, very thick] (2.4,2.6) -- (4.6,2.6) node[circ, color=nblue]{} -- (5.5,2.6) node[ocirc, color=nblue]{} node[right, nblue]{$\vout$};
+\draw[nblue, very thick] (4.6,2.6) to[C, l_={$C_2$}] (4.6,0);
+\draw (0,0) -- (5.5,0) node[ocirc]{}; \draw (2.4,0) node[circ]{}; \draw (4.6,0) node[circ]{};
+\begin{scope}[on background layer]
+  \draw[nred, thick, dashed, rounded corners=5pt, fill=nred!8] (1.85,0.45) rectangle (2.95,2.15);
+  \draw[nblue, thick, dashed, rounded corners=5pt, fill=nblue!6] (2.75,2.2) rectangle (4.25,3.25);
+\end{scope}
+\node[nred, font=\scriptsize, anchor=east] at (1.75,1.3) {$D_1$ OFF};
+\node[nblue, font=\scriptsize] at (3.5,3.0) {$D_2$ ON};
+\node[ngreen, font=\scriptsize, anchor=west] at (6.3,2.9) {Low: $D_1$ ON $\Rightarrow v_{C1} = -1\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, anchor=west] at (6.3,2.1) {High: $D_2$ ON $\Rightarrow V_k = \frac{2 + V_{k-1}}{2}$};
+\node[nblue, font=\scriptsize, anchor=west] at (6.3,1.3) {$1,\,1.5,\,1.75,\,1.875 \to 2V_p = 2\,\mathrm{V}$};
+\end{circuitikz}
+\stepframe[(e)(f) 两级倍压阶梯：每级抬升 $2V_p$]{向上二极管（绿）在负半周钉住各节点底值，向下二极管（蓝）在正半周将峰值传至下排；稳态 $\vout = 2NV_p$，耐压受二极管 $2V_p \le 200$ V 限制。}
+\begin{circuitikz}
+\useasboundingbox (-1.1,-0.95) rectangle (10.8,4.25);
+\draw (0,0) to[V, l={$\vin$}, invert] (0,2.8);
+\draw (0,2.8) to[C] (2.1,2.8) node[circ, color=ngreen]{} to[C] (4.2,2.8) node[circ, color=ngreen]{};
+\draw (0,0) -- (1.05,0) node[circ]{} to[C] (3.15,0) node[circ, color=nblue]{} to[C] (5.25,0) node[circ, color=nblue]{} to[short, -o] (6.0,0) node[right, nblue]{$\vout$};
+\draw[ngreen, very thick] (1.05,0) to[D*] (2.1,2.8);
+\draw[nblue, very thick] (2.1,2.8) to[D*] (3.15,0);
+\draw[ngreen, very thick] (3.15,0) to[D*] (4.2,2.8);
+\draw[nblue, very thick] (4.2,2.8) to[D*] (5.25,0);
+\draw (0.5,0) node[ground]{};
+\node[ngreen, font=\scriptsize, above] at (2.1,2.9) {$A_1: 0\text{--}2\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, above] at (4.2,2.9) {$A_2: 2\text{--}4\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, below] at (3.15,-0.15) {$B_1 = 2\,\mathrm{V}$};
+\node[nblue, font=\scriptsize, below] at (5.25,-0.15) {$B_2 = 4\,\mathrm{V}$};
+\node[ngreen, font=\scriptsize, anchor=west] at (6.8,3.0) {Up diodes: ON at $-V_p$};
+\node[nblue, font=\scriptsize, anchor=west] at (6.8,2.25) {Down diodes: ON at $+V_p$};
+\node[nblue, font=\scriptsize, anchor=west] at (6.8,1.5) {$N$ stages $\Rightarrow \vout = 2NV_p$};
+\node[nred, font=\scriptsize, anchor=west] at (6.8,0.75) {$\mathrm{PIV} = 2V_p \le 200\,\mathrm{V} \Rightarrow 200N\,\mathrm{V}$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\paragraph{(a)}$0 < t < 1$ ms：拿掉二极管，缺口电压是 $\vin - \vout = 1 - 0 > 0$，二极管导通。电路是 $1$ V 经 $R_{\mathrm{on}}$ 给 capacitor 充电，time constant $\tau = R_{\mathrm{on}}C = 1\ohm \times 1\ \text{mF} = 1$ ms。capacitor 经电阻接到恒定电压 $V$ 上时，电压按 $v(t) = V + (v(0) - V)e^{-t/\tau}$ 变化（后面讲一阶电路的一章会推导），所以
+\[
+\vout(t) = 1 - e^{-t/\tau}\ \text{V},\qquad \vout(1\ \text{ms}) = 1 - e^{-1} = 0.632\ \text{V}.
+\]
+脉冲结束后 $\vin = 0$，缺口电压 $0 - 0.632 < 0$，二极管截止。没有负载，capacitor 永远保持 $0.632$ V。这就是第~\ref{sec:diode-peak-detector}~节的峰值检测器：输出记住它到过的最大值。
+
+$95\%$：$1 - e^{-T/\tau} = 0.95$，$T = \tau\ln 20 = 3.0$ ms。
+
+$R_{\mathrm{on}} = 0$：$\tau = 0$，capacitor 在 $t = 0^+$ 立刻充到 $1$ V 并保持，任何 $T > 0$ 都够。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=4.6cm, axis lines=left, xmin=0, xmax=3.3, ymin=0, ymax=1.2, xlabel={$t$ (ms)}, ylabel={$\vout$ (V)}, xtick={1,2,3}, ytick={0.632,1}, tick label style={font=\scriptsize}]
+\addplot[ngray, dashed, const plot] coordinates {(0,1) (1,0) (3.2,0)};
+\addplot[nred, thick, dashed] coordinates {(0,0) (0,1) (3.2,1)};
+\addplot[nblue, very thick, domain=0:3.2, samples=200] {x<1 ? 1-exp(-x) : 0.632};
+\node[font=\scriptsize, nblue, anchor=north] at (axis cs:2.2,0.6) {$R_{\mathrm{on}} = 1\,\Omega$};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:2.2,1.01) {$R_{\mathrm{on}} = 0$};
+\node[font=\scriptsize, ngray, anchor=west] at (axis cs:1.03,0.3) {$\vin$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{(b)}第一段低电平：缺口电压 $-1 - 0 < 0$，截止，$\vout = 0$。高电平：缺口电压 $1 - \vout > 0$，导通，按 $\tau = 1$ ms 向 $1$ V 充电。下一段低电平：缺口电压 $-1 - \vout < 0$，截止，没有负载，$\vout$ 保持不变。
+
+所以 capacitor 只在高电平时充电，低电平时原地等待。把所有高电平段拼起来，就是 (a) 里一段连续的充电。经过 $n$ 个高电平（总共 $0.25n$ ms 充电时间）：
+\[
+\vout = 1 - e^{-0.25n}:\quad 0.221,\ 0.393,\ 0.528,\ 0.632\ \text{V}\quad (t = 0.5,\ 1,\ 1.5,\ 2\ \text{ms}).
+\]
+到 $2$ ms 时总共充了 $1$ ms，和 (a) 的 $0.632$ V 相同。之后继续一级一级逼近 $1$ V。$R_{\mathrm{on}} = 0$：$t = 0.25$ ms 第一次变高时立刻跳到 $1$ V，之后不变。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.6cm, axis lines=left, xmin=0, xmax=2.1, ymin=0, ymax=1.2, xlabel={$t$ (ms)}, ylabel={$\vout$ (V)}, xtick={0.25,0.5,1,1.5,2}, ytick={0.221,0.393,0.632,1}, tick label style={font=\scriptsize}]
+\addplot[nred, thick, dashed] coordinates {(0,0) (0.25,0) (0.25,1) (2,1)};
+\addplot[nblue, very thick] coordinates {(0.0000,0.0000) (0.2500,0.0005) (0.3000,0.0492) (0.3500,0.0956) (0.4000,0.1397) (0.4500,0.1816) (0.5000,0.2212) (0.7500,0.2215) (0.8000,0.2595) (0.8500,0.2956) (0.9000,0.3299) (0.9500,0.3626) (1.0000,0.3934) (1.2500,0.3937) (1.3000,0.4233) (1.3500,0.4514) (1.4000,0.4781) (1.4500,0.5036) (1.5000,0.5275) (1.7500,0.5278) (1.8000,0.5508) (1.8500,0.5727) (1.9000,0.5935) (1.9500,0.6134) (2.0000,0.6320)};
+\node[font=\scriptsize, nblue, anchor=north west] at (axis cs:1.05,0.35) {$R_{\mathrm{on}} = 1\,\Omega$};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:1.0,1.01) {$R_{\mathrm{on}} = 0$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{(c)}由外圈 KVL 得 $\vout = \vin - v_C$（$v_C$ 左正右负）；二极管 anode 接地，缺口电压为 $-\vout$，$\vout < 0$ 时导通（$\Von = 0$）。
+
+$R_{\mathrm{on}} = 1\ohm$：$t = 0$ 时 $\vin = -1$、$v_C = 0$，故 $\vout = -1 < 0$，二极管导通。电容经 $R_{\mathrm{on}}$ 充电，$\vout = -e^{-t/\tau}$ 按 $\tau = 1$ ms 向 0 衰减，至 $0.25$ ms 时达 $-0.779$ V。
+
+$t = 0.25$ ms 时 $\vin$ 跳变 $+2$ V，电容电压不突变，$\vout$ 同步跳至 $1.221$ V，缺口电压为负而二极管截止，$\vout$ 保持 $1.221$ V。
+
+$t = 0.5$ ms 时 $\vin$ 跳 $-2$ V，$\vout$ 落至 $-0.779$ V 再次导通并继续向 0 衰减，至 $0.75$ ms 时达 $-0.779e^{-0.25} = -0.607$ V，随后跳至 $1.393$ V。依次类推：低电平末值为 $-0.779$、$-0.607$、$-0.472$、$-0.368$ V，高电平为 $1.221$、$1.393$、$1.528$、$1.632$ V，低电平逐周期逼近 0，整个波形上移 $1$ V。
+
+$R_{\mathrm{on}} = 0$：$t = 0$ 时电容瞬间充至 $v_C = -1$ V（$\vout = 0$），此后 $\vout = \vin + 1$，在 $0$ V 与 $2$ V 之间跳变。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=5cm, axis lines=left, xmin=0, xmax=2.1, ymin=-1.2, ymax=2.4, xlabel={$t$ (ms)}, ylabel={$\vout$ (V)}, xtick={0.25,0.5,1,1.5,2}, ytick={-0.779,1.221,2}, yticklabels={$-0.779$,$1.221$,$2$}, tick label style={font=\scriptsize}]
+\draw[ngray, thin] (axis cs:0,0) -- (axis cs:2.1,0);
+\addplot[nred, thick, dashed, const plot] coordinates {(0,0) (0.25,2) (0.5,0) (0.75,2) (1,0) (1.25,2) (1.5,0) (1.75,2) (2,2)};
+\addplot[nblue, very thick] coordinates {(0.0000,-0.9995) (0.0500,-0.9508) (0.1000,-0.9044) (0.1500,-0.8603) (0.2000,-0.8184) (0.2495,-0.7788) (0.2500,1.2212) (0.4995,1.2212) (0.5000,-0.7785) (0.5500,-0.7405) (0.6000,-0.7044) (0.6500,-0.6701) (0.7000,-0.6374) (0.7495,-0.6066) (0.7500,1.3934) (0.9995,1.3934) (1.0000,-0.6063) (1.0500,-0.5767) (1.1000,-0.5486) (1.1500,-0.5219) (1.2000,-0.4964) (1.2495,-0.4725) (1.2500,1.5275) (1.4995,1.5275) (1.5000,-0.4722) (1.5500,-0.4492) (1.6000,-0.4273) (1.6500,-0.4065) (1.7000,-0.3866) (1.7495,-0.3680) (1.7500,1.6320) (1.9995,1.6320)};
+\node[font=\scriptsize, nblue] at (axis cs:1.125,-1.0) {$R_{\mathrm{on}} = 1\,\Omega$};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:0.375,2.0) {$R_{\mathrm{on}} = 0$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+$R_{\mathrm{on}} = 1\ohm$ 时二极管只在低电平导通（蓝线向 0 爬的那几段）。
+
+\paragraph{(d)}记 $v_X = \vin - v_{C1}$，这里 $\Von = 0$：
+\begin{itemize}
+\item $0$～$0.25$ ms，$\vin = -1$：$D_1$ 缺口电压 $-v_X = 1 > 0$ 而导通，$v_X = 0$，$v_{C1} = -1$ V，$\vout = 0$。
+\item $0.25$ ms，$\vin \to 1$：$v_X = 2$ V，$D_2$ 导通，$C_1$、$C_2$ 串联通过同一电荷 $q$：$v_{C1} = -1 + q/C$，$\vout = q/C$。由 KVL 得 $1 = (-1 + q/C) + q/C \Rightarrow q/C = 1$，$\vout = 1$ V。
+\item $0.5$ ms，$\vin \to -1$：$v_{C1} = 0$，$v_X = -1$，$D_1$ 导通使 $v_X = 0$、$v_{C1} = -1$ V；$D_2$ 截止，$\vout$ 保持 $1$ V。
+\item $0.75$ ms：$1 = (-1 + q/C) + (1 + q/C) \Rightarrow q/C = 0.5$，$\vout = 1.5$ V。
+\end{itemize}
+每逢负半周 $v_{C1}$ 均重置为 $-1$ V，故 $V_k = \frac{2 + V_{k-1}}{2}$，数列为 $1,\ 1.5,\ 1.75,\ 1.875,\ \ldots$，与 $2$ V 的差距每周期减半，稳态 $\vout = 2V_p = 2$ V。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10cm, height=4.6cm, axis lines=left, xmin=0, xmax=2.1, ymin=0, ymax=2.3, xlabel={$t$ (ms)}, ylabel={$v$ (V)}, xtick={0.25,0.75,1.25,1.75}, ytick={1,1.5,2}, yticklabels={$1$,$1.5$,$2$}, tick label style={font=\scriptsize}]
+\draw[nred, dashed] (axis cs:0,2) -- (axis cs:2.05,2);
+\addplot[norange, thick, const plot] coordinates {(0,0) (0.25,1) (0.5,0) (0.75,1.5) (1,0) (1.25,1.75) (1.5,0) (1.75,1.875) (2,1.875)};
+\addplot[nblue, very thick, const plot] coordinates {(0,0) (0.25,1) (0.75,1.5) (1.25,1.75) (1.75,1.875) (2,1.875)};
+\node[font=\scriptsize, nblue, anchor=south] at (axis cs:1.0,1.5) {$\vout$};
+\node[font=\scriptsize, norange, anchor=west] at (axis cs:0.52,0.35) {$v_X$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+蓝线 $\vout$ 每次 $\vin$ 变高时上一个台阶；橙线 $v_X$ 是钳位后的输入，低电平时为 0，高电平时等于 $\vout$。
+
+\paragraph{(e)}用第~\ref{sec:diode-multiplier}~节的推理（$V_p = 1$ V，$\Von = 0$）：$A_1$ 的最低点被往上的二极管钉在 $B_0 = 0$，摆动 $2V_p$，所以 $A_1$ 在 $0$～$2$ V 之间，$B_1 = 2$ V；$A_2$ 在 $2$～$4$ V 之间，$B_2 = 4$ V。稳态 $\vout = 4V_p = 4$ V。
+
+充电过程（仿真，理想二极管）：第一次变高时两个往下的二极管同时导通，四个节点都到 $1$ V；第一次变低时，往上的二极管（$B_1 \to A_2$）把 $B_1$ 的一半电荷分给 $A_2$，$B_1$ 降到 $0.5$ V。$B_2$ 和 $B_1$ 之间只隔着一个没有电流的 capacitor，所以 $\vout$ 也跟着降到 $0.5$ V。所以 $\vout$ 在高电平上升、在低电平回落一点，整体往上爬：高电平时 $1$、$1.5$、$1.875$、$2.188$、$2.453$ V，……，约 $8.75$ ms（17.5 个周期）到 $3.8$ V（$95\%$）。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=11cm, height=4.8cm, axis lines=left, xmin=0, xmax=10.3, ymin=0, ymax=4.7, xlabel={$t$ (ms)}, ylabel={$\vout$ (V)}, xtick={0,2,4,6,8,10}, ytick={1,2,3,4}, tick label style={font=\scriptsize}]
+\draw[nred, dashed] (axis cs:0,4) -- (axis cs:10.2,4);
+\addplot[nblue, thick, const plot] coordinates {(0.00,0.0000) (0.25,1.0000) (0.50,0.5000) (0.75,1.5000) (1.00,1.0000) (1.25,1.8750) (1.50,1.4375) (1.75,2.1875) (2.00,1.8125) (2.25,2.4531) (2.50,2.1328) (2.75,2.6797) (3.00,2.4062) (3.25,2.8730) (3.50,2.6396) (3.75,3.0381) (4.00,2.8389) (4.25,3.1790) (4.50,3.0089) (4.75,3.2992) (5.00,3.1541) (5.25,3.4018) (5.50,3.2779) (5.75,3.4894) (6.00,3.3837) (6.25,3.5642) (6.50,3.4739) (6.75,3.6280) (7.00,3.5510) (7.25,3.6825) (7.50,3.6167) (7.75,3.7290) (8.00,3.6729) (8.25,3.7687) (8.50,3.7208) (8.75,3.8026) (9.00,3.7617) (9.25,3.8315) (9.50,3.7966) (9.75,3.8562) (10.00,3.8562)};
+\node[font=\scriptsize, nred, anchor=south] at (axis cs:5,4.05) {steady state $4$ V};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{(f)}每加一级，输出多 $2V_p$：$N$ 级的稳态 $\vout = 2NV_p$。
+
+再看每个元件承受的电压（稳态）：
+\begin{itemize}
+\item 第一个 capacitor（输入到 $A_1$）：$\vin - A_1 = -V_p$，恒定，大小 $V_p$。
+\item 其余 capacitor：上排 $A_k - A_{k-1} = 2V_p$，下排 $B_k - B_{k-1} = 2V_p$。
+\item 二极管：往上的二极管（$B_{k-1}$ 到 $A_k$）在 $A_k$ 到最高点时反向电压 $A_k - B_{k-1} = 2V_p$；往下的二极管（$A_k$ 到 $B_k$）在 $A_k$ 到最低点时反向电压 $B_k - A_k = 2V_p$。
+\end{itemize}
+仿真两级电路的整个充电过程，没有一个元件超过这些值。所以：capacitor 要求 $2V_p \le 300$ V，即 $V_p \le 150$ V；二极管要求 $2V_p \le 200$ V，即 $V_p \le 100$ V。二极管先坏，取 $V_p = 100$ V：
+\[
+v_{\mathrm{out,max}} = 2N \times 100 = 200N\ \text{V}.
+\]
+例如 $N = 5$：$1000$ V。每个元件只承受 $2V_p$，和级数无关，这正是这种电路能做高压的原因。
+
+\paragraph{(g)}稳态不变，还是 $4$ V。(e) 的推理只用到输入的最高点和最低点（往上的二极管定“地板”，往下的二极管定“顶”），和波形形状无关。用理想二极管仿真，正弦输入在 $8.74$ ms 到 $3.8$ V，和方波（$8.75$ ms）几乎一样：每次电荷转移都在输入到达峰值时完成，到峰值的路径不影响结果。
+\end{solution}
+\begin{answer}
+(a) $\vout$ 停在 $0.632$ V（$R_{\mathrm{on}} = 1\ohm$）或 $1$ V（$R_{\mathrm{on}} = 0$）；$T \ge \tau\ln 20 = 3.0$ ms。(b) $0.221$、$0.393$、$0.528$、$0.632$ V（每个高电平结束时）；$R_{\mathrm{on}} = 0$ 时 $0.25$ ms 跳到 $1$ V。(c) 稳态在 $0$ 和 $2$ V 之间跳。(d) $1$、$1.5$、$1.75$、$1.875$、$\ldots \to 2$ V。(e) $4$ V。(f) $2NV_p$；$v_{\mathrm{out,max}} = 200N$ V（受二极管限制）。(g) 不变，$4$ V。
+\end{answer}
+\end{problem}

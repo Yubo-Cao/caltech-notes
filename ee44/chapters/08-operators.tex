@@ -1,0 +1,1660 @@
+\chapter[算子法与高阶电路]{算子法、高阶电路和稳定性}
+\chapterlede{把求导 $\dd/\dd t$ 写成一个字母 $p$，微分方程就变成代数。分压、节点法、Thévenin 原样搬过来，就能写出任何阶电路的微分方程；再用拆项（PFE）把答案翻译回时间函数，用极点的位置判断电路稳不稳定。}
+\chapterwhen{第 5–7 周 · 10/27–11/12 · Davis 第 8–10 章}
+
+\paragraph{记号。} 和 Davis 一样：所有信号在 $t \to -\infty$ 时为 0；开关接入的信号写成“某个函数乘 $u(t)$”；并且 $u(0) = 0$。卷积记作 $*$。
+
+\section[p 和 1/p]{Heaviside 算子：p 和 1/p}\label{sec:op-heaviside}
+
+\subsection{定义}
+
+\term{Heaviside 算子}（Heaviside operator，也叫微分算子）$p$ 的意思就是“对 $t$ 求导”：
+\[ p\,x(t) = \frac{\dd x}{\dd t}, \qquad p^2 x = \frac{\dd^2 x}{\dd t^2}, \quad \ldots \]
+例：$x = 3t^2u(t)$，那么 $p\,x = 6t\,u(t)$。
+
+$1/p$ 的意思是“从 $-\infty$ 积分到 $t$”：
+\[ \frac1p\,x(t) = \int_{-\infty}^{t} x(\lambda)\,\dd\lambda . \]
+例：$\frac1p\bigl[3e^{-2t}u(t)\bigr] = \int_0^t 3e^{-2\lambda}\,\dd\lambda = \frac32\bigl(1 - e^{-2t}\bigr)u(t)$。输入在 $t<0$ 时是 0，所以积分实际上从 0 开始。
+
+$p$ 和 $1/p$ 碰到 $u$、$\delta$ 时最常用的三条：
+\[ p\,u(t) = \delta(t), \qquad \frac1p\,\delta(t) = u(t), \qquad \frac1p\,u(t) = t\,u(t). \]
+例：$\frac1p\bigl[2\delta(t) + 3u(t)\bigr] = 2u(t) + 3t\,u(t)$。
+
+对开关信号求导要用\term{乘积法则}：
+\[ p\bigl[f(t)\,u(t)\bigr] = f'(t)\,u(t) + f(0)\,\delta(t). \]
+原因：$f(t)u(t)$ 在 $t = 0$ 从 0 跳到 $f(0)$，一个高度为 $f(0)$ 的跳变求导就是 $f(0)\delta(t)$。
+例：$p\bigl[(5 - 2e^{-t})u(t)\bigr] = 2e^{-t}u(t) + 3\,\delta(t)$，因为在 0 处跳了 $5 - 2 = 3$。
+
+\subsection{p 可以像数一样运算}
+
+$p$ 满足普通的代数规则：$p(x + y) = px + py$；常数可以提出来，$p(3x) = 3\,px$；$p^2 = p\cdot p$。所以一个多项式作用在 $y$ 上就是对应的导数组合。
+例：$(p^2 + 3p + 2)\,y = y'' + 3y' + 2y$。
+
+$p$ 和 $1/p$ 可以互相抵消：$p\cdot\frac1p\,x = x$（先积分再求导，回到原函数）。
+反过来 $\frac1p\cdot p\,x = x(t) - x(-\infty)$，因为 Davis 约定信号在 $-\infty$ 时为 0，所以也等于 $x$。
+这就是为什么开关之前电路里已经储存的能量，要用初始条件另外补进来（\ref{sec:op-forced} 节）。
+
+\begin{warn}[三个常见错误]
+\begin{itemize}
+\item \hot{$1/p$ 不是除法}。$\frac1p\bigl[3e^{-2t}u\bigr]$ 不是 $\frac{3e^{-2t}}{p}$，也不是 $-\frac32e^{-2t}$，而是 $\frac32(1 - e^{-2t})u$。积分下限给出的常数 $\frac32$ 不能丢。
+\item $p$ 只能和常数交换顺序，不能和 $t$ 的函数交换：$p\bigl[t\,x\bigr] = x + t\,px$，不是 $t\,px$。
+\item 对开关信号求导，别忘了跳变给出的 $\delta$。
+\end{itemize}
+\end{warn}
+
+\subsection{一阶算子 1/(p+a)}
+
+$y = \frac{1}{p+a}\,x$ 的意思是：$y$ 是 $(p + a)\,y = x$（也就是 $y' + ay = x$）在“$-\infty$ 时为 0”这个条件下的解。它的公式是
+\[ \frac{1}{p+a}\,x(t) = e^{-at}\,\frac1p\bigl[e^{at}x(t)\bigr] = \int_{-\infty}^{t} e^{-a(t-\lambda)}\,x(\lambda)\,\dd\lambda . \]
+推导：方程 $y' + ay = x$ 两边乘 $e^{at}$，左边正好是 $(e^{at}y)'$。所以 $(e^{at}y)' = e^{at}x$。从 $-\infty$ 积分得 $e^{at}y = \frac1p[e^{at}x]$，再乘 $e^{-at}$。
+
+例：$\frac{1}{p+3}\bigl[e^{-t}u(t)\bigr] = e^{-3t}\int_0^t e^{3\lambda}e^{-\lambda}\,\dd\lambda = e^{-3t}\,\frac{e^{2t} - 1}{2} = \frac12\bigl(e^{-t} - e^{-3t}\bigr)u(t)$。
+
+把输入取成 $\delta$，就得到这一章最重要的两条：
+\[ \frac{1}{p+a}\,\delta(t) = e^{-at}u(t), \qquad \frac{1}{(p+a)^{n+1}}\,\delta(t) = \frac{t^n}{n!}\,e^{-at}u(t). \]
+第一条：$e^{at}\delta(t) = e^{0}\delta(t) = \delta(t)$（$\delta$ 只在 $t=0$ 不为零），积分得 $u$，再乘 $e^{-at}$。
+第二条：把第一条的结果再送进 $\frac{1}{p+a}$，每送一次，$e^{at}$ 和 $e^{-at}$ 抵消，剩下对 $\frac{t^k}{k!}$ 积分，得到 $\frac{t^{k+1}}{(k+1)!}$。
+例：$\frac{5}{(p+1)^2}\,\delta = 5t\,e^{-t}u(t)$；$a = 0$ 时 $\frac{1}{p^2}\delta = t\,u(t)$。
+
+\subsection{信号也写成“算子乘 $\delta$”}
+
+常见输入都能写成 $X(p)\,\delta(t)$（表~\ref{tab:op-pairs}）。
+后四行由欧拉公式 $\cos\omega t = \frac12(e^{j\omega t} + e^{-j\omega t})$ 推得：把两个指数各写成 $\frac{1}{p \mp j\omega}\delta$ 再通分。
+最后两行用到\term{指数平移}（exponential shift）：$e^{-\alpha t}\,F(p)\,\delta = F(p+\alpha)\,\delta$。例：$t\,u = \frac{1}{p^2}\delta$，所以 $t\,e^{-2t}u = \frac{1}{(p+2)^2}\delta$。
+
+\begin{table}
+\centering
+\caption{信号和它的算子写法（$a$、$\alpha$、$\omega$ 是常数）。}\label{tab:op-pairs}
+\begin{tabular}{lll}
+\toprule
+信号 $x(t)$ & 写成 $X(p)\,\delta(t)$ & 数字例子 \\
+\midrule
+$\delta(t)$ & $1\cdot\delta$ & $4\delta \to 4\,\delta$ \\
+$u(t)$ & $\frac1p\,\delta$ & $3u \to \frac3p\,\delta$ \\
+$\frac{t^n}{n!}\,u(t)$ & $\frac{1}{p^{n+1}}\,\delta$ & $t^2u \to \frac{2}{p^3}\,\delta$ \\
+$e^{-at}u(t)$ & $\frac{1}{p+a}\,\delta$ & $e^{4t}u \to \frac{1}{p-4}\,\delta$ \\
+$\frac{t^n}{n!}\,e^{-at}u(t)$ & $\frac{1}{(p+a)^{n+1}}\,\delta$ & $t\,e^{-t}u \to \frac{1}{(p+1)^2}\,\delta$ \\
+$\cos(\omega t)\,u(t)$ & $\frac{p}{p^2+\omega^2}\,\delta$ & $\cos 3t\,u \to \frac{p}{p^2+9}\,\delta$ \\
+$\sin(\omega t)\,u(t)$ & $\frac{\omega}{p^2+\omega^2}\,\delta$ & $\sin 3t\,u \to \frac{3}{p^2+9}\,\delta$ \\
+$e^{-\alpha t}\cos(\omega t)\,u(t)$ & $\frac{p+\alpha}{(p+\alpha)^2+\omega^2}\,\delta$ & $e^{-t}\cos 2t\,u \to \frac{p+1}{(p+1)^2+4}\,\delta$ \\
+$e^{-\alpha t}\sin(\omega t)\,u(t)$ & $\frac{\omega}{(p+\alpha)^2+\omega^2}\,\delta$ & $e^{-t}\sin 2t\,u \to \frac{2}{(p+1)^2+4}\,\delta$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{微分方程写成算子形式}
+
+\begin{recipe}[微分方程 $\to$ $y = H(p)\,x$]
+\begin{enumerate}
+\item 把每个 $\dd^k/\dd t^k$ 换成 $p^k$。
+\item 含 $y$ 的项放左边，含 $x$ 的项放右边，各自提出公因式，得到 $D(p)\,y = N(p)\,x$。
+\item 写成 $y = \dfrac{N(p)}{D(p)}\,x$。这个分式只是“$D(p)\,y = N(p)\,x$”的简写。
+\item 能因式分解就分解：$\frac{1}{(p+a)(p+b)}$ 就是两个一阶算子串起来，可以一个一个用 $\frac{1}{p+a}$ 的公式。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[二阶方程 = 两个一阶系统串联]\label{ex:op-cascade}
+系统满足 $y'' + 3y' + 2y = x(t)$。(a) 写成算子形式。(b) 求 impulse response $h(t)$（输入 $x = \delta$、零初始条件时的输出）。
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+\node[draw, minimum width=1.6cm, minimum height=0.9cm] (A) at (2.6,0) {$\dfrac{1}{p+1}$};
+\node[draw, minimum width=1.6cm, minimum height=0.9cm] (B) at (5.8,0) {$\dfrac{1}{p+2}$};
+\draw[->] (0.6,0) node[left] {$\delta(t)$} -- (A);
+\draw[->] (A) -- node[above] {$w(t)$} (B);
+\draw[->] (B) -- (7.8,0) node[right] {$h(t)$};
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+(a) 第 1 步：$p^2y + 3py + 2y = x$。第 2 步：$(p^2 + 3p + 2)\,y = x$。第 3 步：$y = \frac{1}{p^2+3p+2}\,x$。
+第 4 步：$p^2 + 3p + 2 = (p+1)(p+2)$，所以
+\[ y = \frac{1}{p+2}\left[\frac{1}{p+1}\,x\right]. \]
+这就是上图：先过一个一阶系统 $\frac{1}{p+1}$，它的输出 $w$ 再进第二个一阶系统 $\frac{1}{p+2}$。
+
+(b) 第一级：$w = \frac{1}{p+1}\,\delta = e^{-t}u(t)$（查表）。
+第二级用 $\frac{1}{p+a}$ 的积分公式，$a = 2$：
+\[ h = \frac{1}{p+2}\bigl[e^{-t}u\bigr] = e^{-2t}\int_0^t e^{2\lambda}e^{-\lambda}\,\dd\lambda = e^{-2t}\bigl(e^{t} - 1\bigr) = \bigl(e^{-t} - e^{-2t}\bigr)u(t). \]
+检查：$h(0^+) = 1 - 1 = 0$。这是对的：$\delta$ 进第一级后 $w$ 只是跳到 1，第二级的输出是 $w$ 的积分，所以不会跳。
+$t \to \infty$ 时 $h \to 0$。顺序无所谓：先过 $\frac{1}{p+2}$ 再过 $\frac{1}{p+1}$ 答案一样，因为两个因子相乘可以交换。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=0, xmax=6.5, ymin=0, ymax=0.3, xlabel={$t$}, ylabel={$h(t)$}, ytick={0.1,0.2}, trig format plots=rad]
+\addplot[nblue, domain=0:6] {exp(-x) - exp(-2*x)};
+\addplot[only marks, mark=*, mark size=1.5pt, nred] coordinates {(0.693,0.25)};
+\node[anchor=west, font=\small] at (axis cs:1.0,0.26) {peak $\tfrac14$ at $t=\ln 2$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+（峰值：$h' = -e^{-t} + 2e^{-2t} = 0$ 给 $e^{-t} = \frac12$，$t = \ln 2$，$h = \frac12 - \frac14 = \frac14$。）
+\end{solution}
+\end{example}
+
+\section[广义阻抗]{广义阻抗：电阻电路的方法原样搬过来}\label{sec:op-impedance}
+
+有了 $p$，电感和电容的元件方程就和欧姆定律长得一样：
+\[ v = R\,i, \qquad v = Lp\;i, \qquad v = \frac{1}{Cp}\;i . \]
+每个元件都像一个“阻值是 $p$ 的函数”的电阻。这个函数叫\term{广义阻抗}（generalized impedance，Davis 叫 operator impedance）$Z(p)$：
+\[ Z_R = R, \qquad Z_L = Lp, \qquad Z_C = \frac{1}{Cp}. \]
+它的倒数是\term{广义导纳}（admittance）$Y(p) = 1/Z(p)$：$Y_C = Cp$，$Y_L = \frac{1}{Lp}$。
+例：$L = 2$ H，$i = t\,u(t)$ A，那么 $v = 2p\bigl[t\,u\bigr] = 2u(t)$ V。
+$C = \frac12$ F，$i = 4u(t)$ A，那么 $v = \frac{1}{\frac12 p}\bigl[4u\bigr] = 2\cdot\frac1p[4u] = 8t\,u(t)$ V（电容被恒流充电，电压线性上升）。
+
+\begin{idea}[为什么电阻电路的方法全都能用]
+分压、分流、串并联、节点法、网孔法、Thévenin 的推导只用了三样东西：KCL、KVL（都是加减）、欧姆定律 $v = Ri$，再加上代数运算（加、减、乘、除）。
+现在元件方程是 $v = Z(p)\,i$，形式和欧姆定律一样；而 $p$ 和常数系数一起做代数完全没问题。所以这些方法\hot{一个字都不用改}，只是“电阻值”里多了字母 $p$。
+\end{idea}
+
+本节先设零初始条件（zero state）；非零初始条件在 \ref{sec:op-forced} 节加入。
+
+常用阻抗公式：
+\begin{itemize}
+\item 串联 $Z = Z_1 + Z_2$。例：$2\,\Omega$ 串 $1$ H：$Z = p + 2$。
+\item 并联 $Z = \frac{Z_1Z_2}{Z_1+Z_2}$。例：$1\,\Omega$ 并 $1$ F：$Z = \frac{1\cdot\frac1p}{1 + \frac1p} = \frac{1}{p+1}$。
+\item 分压 $v_2 = \frac{Z_2}{Z_1 + Z_2}\,v$。例：$v_s$ 经 $1\,\Omega$ 接 $1$ F 到地，电容电压 $v_C = \frac{1/p}{1 + 1/p}\,v_s = \frac{1}{p+1}\,v_s$，即 $v_C' + v_C = v_s$，正是 RC 电路的方程。
+\item Thévenin：从两个端点看进去，开路电压 $v_{oc}(t)$ 串一个 $Z_{eq}(p)$。例：上面这个 RC 电路从电容两端看进去，$v_{oc} = \frac{1}{p+1}v_s$，$Z_{eq} = 1 \parallelop \frac1p = \frac{1}{p+1}$。
+\end{itemize}
+
+\begin{recipe}[用广义阻抗写出电路的微分方程]
+\begin{enumerate}
+\item 每个元件换成广义阻抗：$R \to R$，$L \to Lp$，$C \to \frac{1}{Cp}$。独立源保持原样（写成 $v_s(t)$、$i_s(t)$）。
+\item 把它当成电阻电路，用分压、分流、串并联、节点法或 Thévenin 写出输出 $y$ 和输入 $x$ 的关系。
+\item 分子分母同乘 $p$ 的适当次幂，把繁分式化成两个 $p$ 的多项式之比 $\frac{N(p)}{D(p)}$。
+\item 交叉相乘得 $D(p)\,y = N(p)\,x$。把 $p^k$ 换回 $\dd^k/\dd t^k$，就是电路的微分方程。
+\item 检查：令 $p = 0$（直流：电感短路，电容开路），结果应该和直流电路一致。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[串联 RLC 的微分方程]\label{ex:op-series-ode}
+求下图中电容电压 $v_C$ 满足的微分方程。$R = 3\ohm$，$L = 1$ H，$C = \frac12$ F。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[R, l={$3\,\Omega$}] (2.5,2.6) to[L, l={$1\,\mathrm{H}$}] (5.0,2.6) to[C, l_={$\frac12\,\mathrm{F}$}, v^={$v_C$}] (5.0,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[串联 RLC 化为算子阻抗]
+\stepframe[原电路]{时域串联 RLC：$R = 3\ohm$，$L = 1$ H，$C = \frac12$ F。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.85) rectangle (6.4,4.0);
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[R, l={$3\,\Omega$}] (2.5,2.6) to[L, l={$1\,\mathrm{H}$}] (5.0,2.6) to[C, l_={$\frac12\,\mathrm{F}$}, v^={$v_C$}] (5.0,0) -- (0,0);
+\end{circuitikz}
+\stepframe[圈出 $L, C$]{将储能元件改写为广义阻抗：$L \to pL$，$C \to \frac{1}{pC}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.85) rectangle (6.4,4.0);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.75,2.25) rectangle (4.75,3.45);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.75,0.45) rectangle (6.05,2.15);
+\end{scope}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[R, l={$3\,\Omega$}] (2.5,2.6) to[L, l={$1\,\mathrm{H}$}] (5.0,2.6) to[C, l_={$\frac12\,\mathrm{F}$}, v^={$v_C$}] (5.0,0) -- (0,0);
+\node[norange, font=\footnotesize] at (3.75,3.72) {$L \to pL$};
+\node[norange, font=\footnotesize] at (5.0,-0.45) {$C \to 1/(pC)$};
+\end{circuitikz}
+\stepframe[算子阻抗]{原地换成阻抗 $3$、$p$、$\frac{2}{p}$，直接按串联分压求 $v_C$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-0.85) rectangle (6.4,4.0);
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6);
+\draw[nblue] (0,2.6) to[R, l={$3$}] (2.5,2.6) to[generic, l={$p$}] (5.0,2.6) to[generic, l_={$\frac{2}{p}$}, v^={$v_C$}] (5.0,0);
+\draw (5.0,0) -- (0,0);
+\end{circuitikz}
+\end{circuitsteps}
+
+第 1 步：三个阻抗是 $3$、$1\cdot p = p$、$\frac{1}{\frac12 p} = \frac{2}{p}$。
+
+第 2 步：三个元件串联，$v_C$ 是电容上的分压：
+\[ v_C = \frac{\frac{2}{p}}{3 + p + \frac{2}{p}}\;v_s . \]
+
+第 3 步：分子分母同乘 $p$：
+\[ v_C = \frac{2}{p^2 + 3p + 2}\;v_s . \]
+
+第 4 步：$(p^2 + 3p + 2)\,v_C = 2\,v_s$，即
+\[ \frac{\dd^2 v_C}{\dd t^2} + 3\frac{\dd v_C}{\dd t} + 2v_C = 2v_s(t). \]
+
+第 5 步：$p = 0$ 时 $\frac{2}{0 + 0 + 2} = 1$，$v_C = v_s$。直流时电容开路，没有电流，电阻和电感上都没有压降，$v_C$ 确实等于 $v_s$。$\checkmark$
+
+一般的 $R$、$L$、$C$ 做同样几步得到 $v_C = \dfrac{1/(LC)}{p^2 + (R/L)\,p + 1/(LC)}\,v_s$，\ref{sec:op-second-order} 节会用到。
+\end{solution}
+\end{example}
+
+\begin{example}[三阶电路：两个节点的节点法]\label{ex:op-third-order}
+求 $v_2$ 和 $i_s$ 之间的微分方程。$C_1 = 1$ F，$L = 1$ H，$C_2 = \frac{1}{10}$ F，$R = \frac53\ohm$（电导 $G = \frac35$ S）。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s(t)$] (0,2.6) -- (1.8,2.6) to[C, l_=$1\,\mathrm{F}$, v^=$v_1$] (1.8,0);
+\draw (1.8,2.6) to[L, l=$1\,\mathrm{H}$] (4.4,2.6) to[C, l_=$\frac{1}{10}\,\mathrm{F}$, v^=$v_2$] (4.4,0);
+\draw (4.4,2.6) -- (6,2.6) to[R, l=$\frac53\,\Omega$] (6,0) -- (0,0);
+\draw (1.8,2.6) node[circ]{} (4.4,2.6) node[circ]{} (1.8,0) node[circ]{} (4.4,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$C_1 \to \frac1p$（导纳 $p$），$L \to p$（导纳 $\frac1p$），$C_2 \to \frac{10}{p}$（导纳 $\frac{p}{10}$），$R \to \frac53$（导纳 $\frac35$）。
+
+第 2 步：节点法。对每个节点，把它当作“源”：流出去的电流为正。
+\begin{align*}
+\text{节点 1：}\quad & p\,v_1 + \frac{v_1 - v_2}{p} = i_s, \\
+\text{节点 2：}\quad & \frac{v_2 - v_1}{p} + \frac{p}{10}\,v_2 + \frac35\,v_2 = 0 .
+\end{align*}
+写成矩阵（左边是导纳矩阵）：
+\begin{equation*}
+\begin{bmatrix} p + \frac1p & -\frac1p \\[2pt] -\frac1p & \frac1p + \frac{p}{10} + \frac35 \end{bmatrix}
+\begin{bmatrix} v_1 \\ v_2 \end{bmatrix} = \begin{bmatrix} i_s \\ 0 \end{bmatrix}.
+\end{equation*}
+用 Cramer 法则：$v_2 = \dfrac{\frac1p\,i_s}{\Delta}$，其中 $\Delta$ 是矩阵的行列式：
+\[ \Delta = \Bigl(p + \frac1p\Bigr)\Bigl(\frac1p + \frac{p}{10} + \frac35\Bigr) - \frac{1}{p^2}. \]
+
+第 3 步：把 $\Delta$ 乘 $10p^2$ 化成多项式：$(p^2+1)(p^2 + 6p + 10) - 10 = p^4 + 6p^3 + 11p^2 + 6p = p\,(p^3 + 6p^2 + 11p + 6)$。所以 $\Delta = \frac{p^3 + 6p^2 + 11p + 6}{10p}$，
+\[ v_2 = \frac{\frac1p}{\frac{p^3+6p^2+11p+6}{10p}}\;i_s = \frac{10}{p^3 + 6p^2 + 11p + 6}\;i_s = \frac{10}{(p+1)(p+2)(p+3)}\;i_s . \]
+（$p$ 在分子分母里同时出现，像数一样约掉。）
+
+第 4 步：$v_2''' + 6v_2'' + 11v_2' + 6v_2 = 10\,i_s(t)$。三个储能元件，三阶方程。
+
+第 5 步：$p = 0$ 时 $\frac{10}{6} = \frac53$，$v_2 = \frac53\,i_s$。直流时电感短路、电容开路，$i_s$ 全部流过 $\frac53\,\Omega$，$v_2 = \frac53 i_s$。$\checkmark$
+\end{solution}
+\end{example}
+
+\begin{note}[约分]
+化简时，分子分母的公因式可以像数一样约掉（上例的 $p$），因为 Davis 约定信号在 $-\infty$ 为 0。
+但被约掉的因式仍然是电路本身的自然频率：它只是在这个输出、零初始条件下看不到。初始条件不为零时，它可能重新出现。
+\end{note}
+
+\section[系统函数和自然频率]{系统函数、特征多项式和自然频率}\label{sec:op-system-function}
+
+\subsection{名字}
+
+\begin{itemize}
+\item \term{系统函数}（system function，Davis 也叫 system operator）：$H(p) = \frac{N(p)}{D(p)}$，满足 $y = H(p)\,x$。它只由电路决定，和输入是什么无关。
+\item \term{特征多项式}（characteristic polynomial）：分母 $D(p)$。它的次数 $n$ 就是电路的阶数。
+\item \term{自然频率}（natural frequency）：$D(p) = 0$ 的根，也叫 $H$ 的\term{极点}（pole）。
+\item \term{零点}（zero）：$N(p) = 0$ 的根。
+\item \term{直流增益}（dc gain）：$H(0)$。直流输入 $X$ 进去，稳定以后输出是 $H(0)X$。
+\end{itemize}
+例：$H(p) = \frac{p+3}{p^2 + 3p + 2} = \frac{p+3}{(p+1)(p+2)}$。自然频率（极点）是 $-1$ 和 $-2$；零点是 $-3$；直流增益 $H(0) = \frac32$。
+
+\subsection{为什么分母的根这么重要}
+
+\term{自然响应}（natural response）是输入为零时电路自己的响应，满足 $D(p)\,y = 0$。试一个指数 $y = Ke^{st}$：因为
+\[ p\,e^{st} = s\,e^{st}, \qquad p^k e^{st} = s^k e^{st}, \qquad D(p)\,e^{st} = D(s)\,e^{st}, \]
+所以 $D(p)\,Ke^{st} = 0$ 当且仅当 $D(s) = 0$。也就是说，\hot{只有 $s$ 取自然频率时，$e^{st}$ 才能在没有输入时自己存在}。
+例：$D(p) = p^2 + 3p + 2$，根是 $-1$、$-2$，所以自然响应是 $y_n = K_1e^{-t} + K_2e^{-2t}$。常数 $K_1$、$K_2$ 由初始条件决定（\ref{sec:op-forced} 节）。
+
+根的种类决定自然响应里每一项的形状：
+
+\begin{table}
+\centering
+\caption{特征多项式的根和自然响应里对应的项。}\label{tab:op-modes}
+\begin{tabular}{lll}
+\toprule
+根 & 自然响应里的项 & 例子 \\
+\midrule
+单个实根 $r$ & $K\,e^{rt}$ & $p+4 \to K e^{-4t}$ \\
+$m$ 重实根 $r$ & $(K_1 + K_2 t + \cdots + K_m t^{m-1})\,e^{rt}$ & $(p+2)^2 \to (K_1 + K_2t)\,e^{-2t}$ \\
+复根对 $-\alpha \pm j\omega$ & $e^{-\alpha t}(A\cos\omega t + B\sin\omega t)$ & $(p+1)^2 + 4 \to e^{-t}(A\cos 2t + B\sin 2t)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+复根对为什么给出余弦和正弦：$e^{(-\alpha + j\omega)t}$ 和 $e^{(-\alpha - j\omega)t}$ 两项的系数互为共轭，加起来用欧拉公式就是 $e^{-\alpha t}$ 乘余弦、正弦的组合，结果是实数。
+
+\term{Impulse response} $h = H(p)\,\delta$ 也只由这些项组成（\ref{sec:op-pfe} 节会算）。零点不产生新的指数，只改变各项的系数。
+
+\begin{recipe}[从电路读出自然频率]
+\begin{enumerate}
+\item 用广义阻抗求 $H(p) = N(p)/D(p)$（\ref{sec:op-impedance} 节）。
+\item 因式分解 $D(p)$。二次式用求根公式；三次以上先试常数项的因数（例如 $\pm1, \pm2, \pm3$）。
+\item 每个根按表~\ref{tab:op-modes} 写一项，得到自然响应的形式。
+\item $N(p)$ 的根是零点；$H(0)$ 是直流增益，用“电感短路、电容开路”的直流电路检查。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[一个带零点的二阶电路]\label{ex:op-rlc-zero}
+求 $H(p) = v/v_s$、自然频率、零点、自然响应的形式和直流增益。$R_1 = 1\ohm$，$C = 1$ F，$L = \frac12$ H，$R_2 = 2\ohm$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s(t)$, invert] (0,2.8) to[R, l=$1\,\Omega$] (2.6,2.8) to[C, l_=$1\,\mathrm{F}$, v^=$v$] (2.6,0);
+\draw (2.6,2.8) -- (4.8,2.8) to[L, l=$\frac12\,\mathrm{H}$] (4.8,1.4) to[R, l=$2\,\Omega$] (4.8,0) -- (0,0);
+\draw (2.6,2.8) node[circ]{} (2.6,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：一个未知节点 $v$。电感和 $2\,\Omega$ 串联，阻抗 $\frac12 p + 2 = \frac{p+4}{2}$。节点法（流出为正）：
+\[ \frac{v - v_s}{1} + p\,v + \frac{2v}{p+4} = 0 . \]
+乘 $(p+4)$：$(p+4)v - (p+4)v_s + p(p+4)v + 2v = 0$，整理得 $(p^2 + 5p + 6)\,v = (p+4)\,v_s$：
+\[ H(p) = \frac{p+4}{p^2 + 5p + 6}. \]
+
+第 2 步：$p^2 + 5p + 6 = (p+2)(p+3)$，自然频率是 $-2$、$-3$。
+
+第 3 步：两个不同的实根，自然响应 $v_n = K_1e^{-2t} + K_2e^{-3t}$。
+
+第 4 步：零点 $p = -4$。它有物理意义：$p = -4$ 时电感–电阻支路的阻抗 $\frac{p+4}{2}$ 等于零，这条支路把输出短路了，所以 $e^{-4t}$ 形状的输入传不到 $v$。
+直流增益 $H(0) = \frac46 = \frac23$。直流时电容开路、电感短路，$v$ 是 $1\,\Omega$ 和 $2\,\Omega$ 的分压，$\frac{2}{1+2} = \frac23$。$\checkmark$
+\end{solution}
+\end{example}
+
+\section[拆项 PFE]{把答案翻译回时间：拆项（PFE）}\label{sec:op-pfe}
+
+要把 $y = H(p)\,x$ 翻译回时间函数，先将输入写成 $X(p)\,\delta$ 得 $y = F(p)\,\delta$，再做\term{部分分式展开}（partial fraction expansion，PFE，也叫拆项）把 $F(p)$ 拆成基本分式之和，逐项查表~\ref{tab:op-pairs}。
+例：$\frac{1}{(p+1)(p+2)} = \frac{1}{p+1} - \frac{1}{p+2}$，所以 $h = \frac{1}{(p+1)(p+2)}\delta = (e^{-t} - e^{-2t})\,u(t)$，与例题~\ref{ex:op-cascade} 一致。
+
+\begin{recipe}[用 PFE 求 $y(t)$]
+\begin{enumerate}
+\item 把输入写成 $X(p)\,\delta$（查表~\ref{tab:op-pairs}），令 $F(p) = H(p)X(p)$，于是 $y = F(p)\,\delta$。
+\item 如果 $F$ 的分子次数 $\ge$ 分母次数，先做多项式除法：$F = (\text{多项式}) + (\text{真分式})$。多项式部分给出 $\delta$、$p\delta$ 等冲激项。
+\item 把分母因式分解。
+\item 单根 $r$：系数 $k = \bigl[(p - r)\,F(p)\bigr]_{p = r}$（\term{遮住法}，cover-up）。
+\item $m$ 重根 $r$：最高次项 $\frac{k_m}{(p-r)^m}$ 用遮住法；其余的系数用 $k_{m-j} = \frac{1}{j!}\frac{\dd^j}{\dd p^j}\bigl[(p-r)^mF(p)\bigr]_{p=r}$，或者先减掉已知项再继续遮住。
+\item 复根对 $-\alpha \pm j\omega$：这一对合写成 $\frac{Bp + C}{(p+\alpha)^2 + \omega^2}$。先求完其他项，用“$F$ 减去已知项”或比较系数得到 $B$、$C$；再把分子凑成 $B(p+\alpha) + (C - B\alpha)$，按表~\ref{tab:op-pairs} 得到 $e^{-\alpha t}\bigl[B\cos\omega t + \frac{C - B\alpha}{\omega}\sin\omega t\bigr]$。
+\item 逐项翻译，合起来。检查 $y(0^+)$ 和 $y(\infty)$。
+\end{enumerate}
+\end{recipe}
+
+遮住法为什么对：$F = \frac{k_1}{p - r_1} + \frac{k_2}{p - r_2} + \cdots$ 两边乘 $(p - r_1)$，再令 $p = r_1$，右边只剩 $k_1$，其他项都乘了 $0$。
+
+第 2 步的例子：$\frac{p^2}{p^2+3p+2} = 1 - \frac{3p+2}{(p+1)(p+2)} = 1 + \frac{1}{p+1} - \frac{4}{p+2}$，所以 $\frac{p^2}{p^2+3p+2}\,\delta = \delta(t) + (e^{-t} - 4e^{-2t})\,u(t)$。分子次数和分母一样高时，响应里有一个冲激。
+
+\begin{example}[单根：step response]\label{ex:op-pfe-simple}
+例题~\ref{ex:op-rlc-zero} 的电路，$v_s = u(t)$，零初始条件。求 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$u(t)$, invert] (0,2.8) to[R, l=$1\,\Omega$] (2.6,2.8) to[C, l_=$1\,\mathrm{F}$, v^=$v$] (2.6,0);
+\draw (2.6,2.8) -- (4.8,2.8) to[L, l=$\frac12\,\mathrm{H}$] (4.8,1.4) to[R, l=$2\,\Omega$] (4.8,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$u = \frac1p\,\delta$，所以 $v = \dfrac{p+4}{p\,(p+2)(p+3)}\,\delta$。
+
+第 2 步：分子 1 次，分母 3 次，不用除法。第 3 步：分母已经分解好了，三个单根 $0$、$-2$、$-3$。
+
+第 4 步：遮住法。
+\begin{align*}
+p = 0:&\quad k_0 = \frac{0+4}{(0+2)(0+3)} = \frac23, \\
+p = -2:&\quad k_1 = \frac{-2+4}{(-2)(-2+3)} = \frac{2}{-2} = -1, \\
+p = -3:&\quad k_2 = \frac{-3+4}{(-3)(-3+2)} = \frac{1}{3}.
+\end{align*}
+
+第 7 步：$v = \Bigl[\frac23\cdot\frac1p - \frac{1}{p+2} + \frac13\cdot\frac{1}{p+3}\Bigr]\delta = \Bigl(\frac23 - e^{-2t} + \frac13e^{-3t}\Bigr)u(t)$ V。
+
+检查：$v(0^+) = \frac23 - 1 + \frac13 = 0$。电容电压不能跳，开始时是 0。$\checkmark$
+$v(\infty) = \frac23 = H(0)$，和直流增益一致。$\checkmark$
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=0, xmax=4.2, ymin=0, ymax=0.8, xlabel={$t$}, ylabel={$v(t)$}, ytick={0.2,0.4}, extra y ticks={0.6667}, extra y tick labels={$\tfrac23$}, trig format plots=rad]
+\addplot[nblue, domain=0:4] {2/3 - exp(-2*x) + exp(-3*x)/3};
+\addplot[ngray, dashed, domain=0:4] {2/3};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{example}[重根]\label{ex:op-pfe-repeated}
+系统 $H(p) = \dfrac{p+2}{(p+1)^2}$（11/12 课上的例子）。求它的 step response，并画出来。
+\begin{solution}
+第 1 步：$y = \dfrac{p+2}{p\,(p+1)^2}\,\delta$。第 3 步：单根 $0$，二重根 $-1$。所以
+\[ \frac{p+2}{p(p+1)^2} = \frac{k_0}{p} + \frac{k_2}{(p+1)^2} + \frac{k_1}{p+1}. \]
+
+第 4 步：$k_0 = \Bigl[\frac{p+2}{(p+1)^2}\Bigr]_{p=0} = 2$。
+
+第 5 步：最高次项用遮住法，遮住整个 $(p+1)^2$：$k_2 = \Bigl[\frac{p+2}{p}\Bigr]_{p=-1} = \frac{1}{-1} = -1$。
+下一个系数求一次导数：$\frac{\dd}{\dd p}\Bigl[\frac{p+2}{p}\Bigr] = \frac{\dd}{\dd p}\Bigl[1 + \frac2p\Bigr] = -\frac{2}{p^2}$，在 $p = -1$ 处等于 $-2$，所以 $k_1 = -2$。
+（另一种求 $k_1$ 的办法：代一个方便的值，比如 $p = 1$：左边 $\frac{3}{1\cdot 4} = \frac34$，右边 $2 - \frac14 + \frac{k_1}{2}$，解得 $k_1 = -2$。）
+
+第 7 步：查表，$\frac{1}{(p+1)^2}\delta = t\,e^{-t}u$：
+\[ y = \bigl(2 - 2e^{-t} - t\,e^{-t}\bigr)u(t). \]
+检查：$y(0^+) = 2 - 2 - 0 = 0$；$y(\infty) = 2 = H(0)$。$\checkmark$
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=4cm, xmin=0, xmax=7.5, ymin=0, ymax=2.4, xlabel={$t$}, ylabel={$y(t)$}, ytick={1,2}, trig format plots=rad]
+\addplot[nblue, domain=0:7] {2 - 2*exp(-x) - x*exp(-x)};
+\addplot[ngray, dashed, domain=0:7] {2};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{example}[复根：欠阻尼的串联 RLC]\label{ex:op-pfe-complex}
+$R = 2\ohm$，$L = 1$ H，$C = \frac15$ F，$v_s = u(t)$，零初始条件。求电容电压 $v_C(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$u(t)$, invert] (0,2.6) to[R, l=$2\,\Omega$] (2.6,2.6) to[L, l=$1\,\mathrm{H}$] (5,2.6) to[C, l_=$\frac15\,\mathrm{F}$, v^=$v_C$] (5,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+先求 $H$：分压，$v_C = \dfrac{5/p}{2 + p + 5/p}\,v_s = \dfrac{5}{p^2 + 2p + 5}\,v_s$。
+
+第 1 步：$v_C = \dfrac{5}{p\,(p^2 + 2p + 5)}\,\delta$。
+
+第 3 步：$p^2 + 2p + 5$ 的判别式 $4 - 20 < 0$，配方得 $(p+1)^2 + 4$，复根 $-1 \pm j2$，所以 $\alpha = 1$，$\omega = 2$。
+\[ \frac{5}{p\,\bigl[(p+1)^2 + 4\bigr]} = \frac{k_0}{p} + \frac{Bp + C}{(p+1)^2 + 4}. \]
+
+第 4 步：$k_0 = \bigl[\frac{5}{p^2+2p+5}\bigr]_{p=0} = 1$。
+
+第 6 步：减掉已知项：
+\[ \frac{5}{p(p^2+2p+5)} - \frac1p = \frac{5 - (p^2 + 2p + 5)}{p(p^2+2p+5)} = \frac{-p(p+2)}{p(p^2+2p+5)} = \frac{-(p+2)}{(p+1)^2 + 4}. \]
+所以 $B = -1$，$C = -2$。分子凑成 $(p+1)$ 加常数：$-(p+2) = -(p+1) - 1$。正弦那一项的分子要凑成 $\omega = 2$，所以把 $-1$ 写成 $-\frac12\cdot 2$：
+\[ \frac{-(p+1)}{(p+1)^2+4} - \frac12\cdot\frac{2}{(p+1)^2+4}. \]
+
+第 7 步：查表，
+\[ v_C = \Bigl[1 - e^{-t}\cos 2t - \tfrac12\,e^{-t}\sin 2t\Bigr]u(t)\ \text{V}. \]
+检查：$v_C(0^+) = 1 - 1 - 0 = 0$ $\checkmark$；$v_C(\infty) = 1 = H(0)$ $\checkmark$。响应冲过 1 再回来，振荡频率 2 rad/s，按 $e^{-t}$ 衰减。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4cm, xmin=0, xmax=6.5, ymin=0, ymax=1.4, xlabel={$t$}, ylabel={$v_C(t)$}, ytick={0.5,1}, trig format plots=rad]
+\addplot[nblue, domain=0:6] {1 - exp(-x)*cos(2*x) - 0.5*exp(-x)*sin(2*x)};
+\addplot[ngray, dashed, domain=0:6] {1};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{note}[复根的另一种算法]
+也可以把复根对拆成两个一次项 $\frac{k}{p + 1 - j2} + \frac{k^*}{p + 1 + j2}$，用遮住法算复数 $k$。两项合起来是 $2|k|\,e^{-\alpha t}\cos(\omega t + \angle k)$。
+上例中 $k = \bigl[\frac{5}{p\,(p + 1 + j2)}\bigr]_{p = -1 + j2} = \frac{5}{(-1+j2)(j4)} = -\frac12 + j\frac14$，$2|k| = 1.118$，$\angle k = 153.4^\circ$，
+$1.118\,e^{-t}\cos(2t + 153.4^\circ) = -e^{-t}\cos 2t - \frac12 e^{-t}\sin 2t$，结果一样。
+\end{note}
+
+\begin{warn}[拆项时最容易错的地方]
+\begin{itemize}
+\item \hot{重根的遮住法给的是最高次那一项} $\frac{k_m}{(p-r)^m}$ 的系数，不是 $\frac{1}{p-r}$ 的系数。
+\item 复根 $(p+\alpha)^2 + \omega^2$ 里的 $\omega$ 是平方以前的数：$(p+2)^2 + 9$ 的 $\omega = 3$，不是 9。
+\item 分子要凑成 $(p + \alpha)$ 加常数。$\frac{p}{(p+1)^2+4}$ 不是 $e^{-t}\cos 2t$，要先写成 $\frac{(p+1) - 1}{(p+1)^2+4}$。
+\item 最后一定检查 $y(0^+)$：电容电压、电感电流从 0 开始时，答案在 $0^+$ 必须是 0。
+\end{itemize}
+\end{warn}
+
+\section[强迫响应和全响应]{强迫响应、全响应和初始条件}\label{sec:op-forced}
+
+输入是指数 $e^{s_0t}$（包括直流和正弦）时，有一个比 PFE 快得多的办法：只要把一个数代进 $H$。
+
+\subsection{指数进，同一个指数出}
+
+因为 $p\,e^{s_0t} = s_0\,e^{s_0t}$，任何多项式 $D(p)$ 作用在 $e^{s_0t}$ 上都等于乘一个数 $D(s_0)$。所以
+\[ H(p)\,e^{s_0t} = H(s_0)\,e^{s_0t}. \]
+$e^{s_0t}$ 叫做系统的\term{特征函数}（eigenfunction）：进去什么形状，出来还是这个形状，只乘了一个数 $H(s_0)$。
+输出里和输入形状相同的这一部分叫\term{强迫响应}（forced response），记作 $y_f$：
+\[ y_f(t) = H(s_0)\,e^{s_0t}. \]
+例：$H(p) = \frac{1}{p+1}$，输入 $e^{2t}$：$y_f = H(2)\,e^{2t} = \frac13 e^{2t}$。代回方程检查：$y_f' + y_f = \frac23e^{2t} + \frac13e^{2t} = e^{2t}$。$\checkmark$
+
+用 PFE 也能看出同样的结论：$x = e^{s_0t}u = \frac{1}{p - s_0}\delta$，$y = \frac{H(p)}{p - s_0}\,\delta$。对 $p = s_0$ 这一项用遮住法，系数正好是 $H(s_0)$；其余各项的分母来自 $D(p)$，都是自然响应。
+
+\paragraph{直流输入。} 直流是 $e^{0t}$，$s_0 = 0$：$y_f = H(0)\,X$。例：$H = \frac{2}{p^2 + 3p + 2}$，输入 $4u(t)$，$y_f = 1\times 4 = 4$。
+
+\paragraph{正弦输入。} $\cos\omega t$ 是 $e^{j\omega t}$ 的实部，对应 $s_0 = j\omega$。$H$ 的系数都是实数，所以
+\[ x = X\cos(\omega t + \varphi) \quad\Longrightarrow\quad y_f = X\,\bigl|H(j\omega)\bigr|\cos\bigl(\omega t + \varphi + \angle H(j\omega)\bigr). \]
+例：$H = \frac{1}{p+1}$，输入 $\cos t$：$H(j1) = \frac{1}{1 + j} = 0.707\angle{-45^\circ}$，$y_f = 0.707\cos(t - 45^\circ)$。
+第 10 章的 phasor 方法就是这一条：把 $s_0 = j\omega$ 代进 $H$。
+
+\paragraph{特殊情况：$s_0$ 正好是自然频率。} 这时 $H(s_0) = \infty$，上面的公式不能用。分母里出现 $(p - s_0)^2$，PFE 多出一个 $t$。
+例：$\frac{1}{p+2}\bigl[e^{-2t}u\bigr] = \frac{1}{(p+2)^2}\delta = t\,e^{-2t}u(t)$。
+
+\subsection{全响应 = 强迫响应 + 自然响应}
+
+\term{全响应}（complete response）是 $y = y_f + y_n$。$y_f$ 由输入决定；$y_n$ 是 \ref{sec:op-system-function} 节的自然响应，带 $n$ 个待定常数。
+$n$ 阶电路要 $n$ 个条件：$y(0^+)$、$y'(0^+)$、…、$y^{(n-1)}(0^+)$。它们来自开关前储存的能量：
+\begin{itemize}
+\item 电容电压和电感电流不会跳变：$v_C(0^+) = v_C(0^-)$，$i_L(0^+) = i_L(0^-)$。
+\item 导数从元件方程来：$v_C'(0^+) = \frac{i_C(0^+)}{C}$，$i_L'(0^+) = \frac{v_L(0^+)}{L}$。
+\item $i_C(0^+)$、$v_L(0^+)$ 从 $t = 0^+$ 的电路求：这个瞬间，电容就是一个值为 $v_C(0)$ 的电压源，电感就是一个值为 $i_L(0)$ 的电流源。
+\end{itemize}
+例：串联 RLC 里电感电流就是电容电流。若 $i_L(0) = 0$，则 $v_C'(0^+) = 0/C = 0$。
+
+\begin{recipe}[全响应]
+\begin{enumerate}
+\item 求 $H(p)$ 和 $D(p)$ 的根，写出自然响应 $y_n$ 的形式（\ref{sec:op-system-function} 节）。
+\item 认出输入的 $s_0$（直流是 0，$e^{at}$ 是 $a$，$\cos\omega t$ 是 $j\omega$），算 $y_f = H(s_0)\times\text{输入}$。如果 $s_0$ 是自然频率，改用 PFE。
+\item 写出 $y = y_f + y_n$，里面有 $n$ 个未知常数。
+\item 用 $t < 0$ 的电路求 $v_C(0^-)$、$i_L(0^-)$。它们在 $0^+$ 不变。
+\item 画 $t = 0^+$ 的电路（电容换成电压源，电感换成电流源），求 $y(0^+)$、$y'(0^+)$、……
+\item 把第 3 步的 $y$ 和它的导数在 $t = 0^+$ 代入，解出常数。最后检查 $t\to\infty$。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[同一个系统，四种指数输入]\label{ex:op-forced-four}
+11/12 课上的系统 $y'' + 3y' + 2y = x' + 3x$，即 $H(p) = \dfrac{p+3}{(p+1)(p+2)}$。分别求输入为 $e^{-4t}$、$e^{-3t}$、$e^{-2t}u(t)$、$\cos t$ 时的强迫响应。
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+\node[draw, minimum width=2.6cm, minimum height=1cm] (H) at (0,0) {$\dfrac{p+3}{(p+1)(p+2)}$};
+\draw[->] (-3.2,0) node[left] {$x(t)$} -- (H);
+\draw[->] (H) -- (3.2,0) node[right] {$y(t)$};
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+自然频率 $-1$、$-2$，零点 $-3$（第 1 步）。
+
+(a) $e^{-4t}$：$s_0 = -4$，不是自然频率。$H(-4) = \frac{-4+3}{(-3)(-2)} = -\frac16$，所以 $y_f = -\frac16e^{-4t}$。
+
+(b) $e^{-3t}$：$s_0 = -3$ 正好是\hot{零点}，$H(-3) = 0$，强迫响应为 0。这个形状的输入被系统“挡住”了，输出里只剩自然响应。
+
+(c) $e^{-2t}u(t)$：$s_0 = -2$ 是自然频率，$H(-2) = \infty$，改用 PFE：
+\[ y = \frac{p+3}{(p+1)(p+2)^2}\,\delta = \Bigl[\frac{2}{p+1} - \frac{1}{(p+2)^2} - \frac{2}{p+2}\Bigr]\delta . \]
+（$p=-1$：$\frac{2}{1} = 2$；遮住 $(p+2)^2$：$\frac{1}{-1} = -1$；$\frac{\dd}{\dd p}\frac{p+3}{p+1} = \frac{-2}{(p+1)^2}$ 在 $-2$ 处是 $-2$。）
+所以 $y = \bigl(2e^{-t} - 2e^{-2t} - t\,e^{-2t}\bigr)u(t)$。和输入同形状的部分带了一个 $t$。
+
+(d) $\cos t$：$s_0 = j$。
+\[ H(j) = \frac{3 + j}{(1+j)(2+j)} = \frac{3+j}{1 + 3j} = \frac{(3+j)(1-3j)}{10} = 0.6 - j0.8 = 1\angle{-53.1^\circ}. \]
+所以 $y_f = \cos(t - 53.1^\circ)$：振幅不变，相位落后 $53.1^\circ$。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=3.8cm, xmin=0, xmax=13.5, ymin=-1.3, ymax=1.3, xlabel={$t$}, ytick={-1,1}, axis x line=bottom, legend style={font=\small, draw=none, fill=none, at={(0.5,1.03)}, anchor=south, legend columns=2}, trig format plots=rad]
+\addplot[ngray, thin, domain=0:13, forget plot] {0};
+\addplot[ngray, dashed, domain=0:13] {cos(x)}; \addlegendentry{$x=\cos t$}
+\addplot[nblue, domain=0:13] {cos(x - 0.9273)}; \addlegendentry{$y_f$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{example}[有初始条件的串联 RLC]\label{ex:op-total}
+例题~\ref{ex:op-series-ode} 的电路（$3\,\Omega$、$1$ H、$\frac12$ F）。开关前电容已有 $v_C(0^-) = 1$ V，电感电流 $i_L(0^-) = 0$。$t > 0$ 时 $v_s = 6e^{-3t}$ V。求 $v_C(t)$，$t > 0$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$6e^{-3t}$, invert] (0,2.6) to[R, l=$3\,\Omega$] (2.6,2.6) to[L, l_=$1\,\mathrm{H}$, f>^=$i_L$] (5,2.6) to[C, l_=$\frac12\,\mathrm{F}$, v^=$v_C$] (5,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$H(p) = \frac{2}{(p+1)(p+2)}$，自然响应 $K_1e^{-t} + K_2e^{-2t}$。
+
+第 2 步：$s_0 = -3$，$H(-3) = \frac{2}{(-2)(-1)} = 1$，$y_f = 6e^{-3t}$。
+
+第 3 步：$v_C = 6e^{-3t} + K_1e^{-t} + K_2e^{-2t}$。
+
+第 4 步：题目给出 $v_C(0) = 1$ V，$i_L(0) = 0$。
+
+第 5 步：$v_C(0^+) = 1$。串联电路里电容电流就是 $i_L$，所以 $v_C'(0^+) = \frac{i_L(0^+)}{C} = 0$。
+
+第 6 步：代入 $t = 0^+$：
+\begin{align*}
+v_C(0^+) &= 6 + K_1 + K_2 = 1, \\
+v_C'(0^+) &= -18 - K_1 - 2K_2 = 0 .
+\end{align*}
+第一式 $K_1 + K_2 = -5$，第二式 $K_1 + 2K_2 = -18$，相减得 $K_2 = -13$，$K_1 = 8$：
+\[ v_C(t) = 6e^{-3t} + 8e^{-t} - 13e^{-2t}\ \text{V}, \quad t > 0. \]
+检查：$v_C(0^+) = 6 + 8 - 13 = 1$ $\checkmark$；$t \to \infty$ 时所有项衰减到 0，输入也衰减到 0，合理。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8cm, height=5cm, xmin=0, xmax=6.5, ymin=-5.5, ymax=6.5, xlabel={$t$}, ytick={-5,1,6}, legend style={font=\small, draw=none, fill=none, at={(1,1)}, anchor=north east}, trig format plots=rad]
+\addplot[nblue, very thick, domain=0:6] {6*exp(-3*x) + 8*exp(-x) - 13*exp(-2*x)}; \addlegendentry{$v_C$}
+\addplot[norange, dashed, domain=0:6] {6*exp(-3*x)}; \addlegendentry{$y_f = 6e^{-3t}$}
+\addplot[ngreen, dotted, domain=0:6] {8*exp(-x) - 13*exp(-2*x)}; \addlegendentry{$y_n$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+$y_f$ 从 6 出发，$y_n$ 从 $-5$ 出发，两者相加正好从初始值 1 出发。
+\end{solution}
+\end{example}
+
+\begin{warn}[初始条件]
+\begin{itemize}
+\item 常数要用\hot{全响应} $y_f + y_n$ 去对初始条件，不能只用 $y_n$。
+\item 只有 $v_C$ 和 $i_L$ 可以把 $0^-$ 的值照抄到 $0^+$。电阻电压、$i_C$、$v_L$ 可以跳，要从 $0^+$ 电路算。
+\item 求 $y'(0^+)$ 时，先找 $y$ 是哪个元件的电压或电流，再用 $i_C = Cv_C'$ 或 $v_L = Li_L'$。
+\end{itemize}
+\end{warn}
+
+\section[二阶电路]{二阶电路：串联、并联 RLC 和三种阻尼}\label{sec:op-second-order}
+
+两个储能元件的电路最常见。它们的特征多项式都能写成同一个标准形式，读出两个数就知道响应长什么样。
+
+\subsection{标准形式}
+
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s$, invert] (0,2.4) to[R, l=$R$] (2.2,2.4) to[L, l=$L$] (4.4,2.4) to[C, l_=$C$, v^=$v_C$] (4.4,0) -- (0,0);
+\draw (7.2,0) to[I, l=$i_s$] (7.2,2.4) -- (12.6,2.4);
+\draw (8.9,2.4) to[R, l_=$R$] (8.9,0);
+\draw (10.7,2.4) to[L, l_=$L$] (10.7,0);
+\draw (12.6,2.4) to[C, l_=$C$, v^=$v$] (12.6,0) -- (7.2,0);
+\end{circuitikz}
+\end{center}
+左边是\term{串联 RLC}（series RLC），输出电容电压；右边是\term{并联 RLC}（parallel RLC），输出共同的电压 $v$。用广义阻抗：
+\begin{align*}
+\text{串联：}\quad & v_C = \frac{1/(LC)}{p^2 + \frac{R}{L}\,p + \frac{1}{LC}}\;v_s, \\
+\text{并联：}\quad & v = \frac{1}{\frac1R + \frac{1}{Lp} + Cp}\;i_s = \frac{p/C}{p^2 + \frac{1}{RC}\,p + \frac{1}{LC}}\;i_s .
+\end{align*}
+两个分母都写成\term{标准形式}：
+\[ D(p) = p^2 + 2\zeta\omega_0\,p + \omega_0^2 = p^2 + \frac{\omega_0}{Q}\,p + \omega_0^2 . \]
+\begin{itemize}
+\item $\omega_0$：\term{无阻尼自然频率}（undamped natural frequency），单位 rad/s。两种电路都是 $\omega_0 = \frac{1}{\sqrt{LC}}$。
+\item $\zeta$：\term{阻尼比}（damping ratio），没有单位。串联 $\zeta = \frac{R}{2}\sqrt{\frac CL}$；并联 $\zeta = \frac{1}{2R}\sqrt{\frac LC}$。
+\item $Q = \frac{1}{2\zeta}$：\term{品质因数}（quality factor）。串联 $Q = \frac1R\sqrt{\frac LC}$；并联 $Q = R\sqrt{\frac CL}$。
+\end{itemize}
+例：串联，$L = 1$ H，$C = \frac14$ F，$R = 1\ohm$：$\omega_0 = \frac{1}{\sqrt{1/4}} = 2$ rad/s，$\zeta = \frac12\sqrt{\frac{1/4}{1}} = \frac14$，$Q = 2$。核对：$D = p^2 + p + 4$，$2\zeta\omega_0 = 1$ $\checkmark$。
+第 10 章讲谐振（resonance）时，带宽 $\omega_0/Q$ 也是从这个标准形式读出来的。
+
+注意串联和并联里 $R$ 的作用相反：串联电阻越大阻尼越大；并联电阻越大，分走的电流越少，阻尼越小。
+
+\subsection{三种情况}
+
+根是 $p = -\zeta\omega_0 \pm \omega_0\sqrt{\zeta^2 - 1}$。根号里的符号决定一切。用 $Q$ 说：$\zeta > 1$ 就是 $Q < \frac12$，$\zeta = 1$ 就是 $Q = \frac12$，$\zeta < 1$ 就是 $Q > \frac12$。
+
+\begin{table}
+\centering
+\caption{二阶电路的三种阻尼（$\omega_0 > 0$，$\zeta > 0$）。}\label{tab:op-damping}
+\begin{tabular}{llll}
+\toprule
+情况 & 条件 & 根 & 自然响应 \\
+\midrule
+过阻尼（overdamped） & $\zeta > 1$ & 两个负实根 $s_1 \ne s_2$ & $K_1e^{s_1t} + K_2e^{s_2t}$ \\
+临界阻尼（critically damped） & $\zeta = 1$ & 二重根 $-\omega_0$ & $(K_1 + K_2t)\,e^{-\omega_0 t}$ \\
+欠阻尼（underdamped） & $\zeta < 1$ & $-\alpha \pm j\omega_d$ & $e^{-\alpha t}(A\cos\omega_dt + B\sin\omega_dt)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+欠阻尼时 $\alpha = \zeta\omega_0$（衰减有多快），$\omega_d = \omega_0\sqrt{1 - \zeta^2}$（振荡多快，叫 damped natural frequency）。
+例：$\omega_0 = 2$，$\zeta = \frac14$：$\alpha = \frac12$，$\omega_d = 2\sqrt{1 - \frac1{16}} = \frac{\sqrt{15}}{2} \approx 1.94$ rad/s。
+$\zeta = 0$（没有电阻消耗能量）时 $\alpha = 0$，电路以 $\omega_0$ 永远振荡下去。
+
+\begin{idea}[直觉]
+电感和电容来回交换能量，电阻每次都拿走一点。电阻拿走得多（$\zeta$ 大），能量还没来得及倒回去就耗掉了，响应慢慢爬过去、不振荡；拿走得少（$\zeta$ 小），能量来回倒很多次，响应就振荡着衰减。临界阻尼是“刚好不振荡”的那一点，也是不振荡的情况里最快到达终值的。
+\end{idea}
+
+\begin{recipe}[二阶电路]
+\begin{enumerate}
+\item 求 $H(p)$，把 $D(p)$ 写成 $p^2 + 2\zeta\omega_0 p + \omega_0^2$，读出 $\omega_0$ 和 $\zeta$（或 $Q$）。
+\item 按表~\ref{tab:op-damping} 判断情况，写出自然响应的形式（两个常数）。
+\item 求强迫响应。直流输入时 $y_f = H(0)\times\text{输入}$，也就是直流电路里的终值。
+\item 用 $t < 0$ 的电路求 $v_C(0)$、$i_L(0)$，再用 $0^+$ 电路求 $y(0^+)$ 和 $y'(0^+)$（\ref{sec:op-forced} 节）。
+\item 两个条件解两个常数。
+\item 检查 $y(0^+)$、$y(\infty)$，并看曲线形状是否和 $\zeta$ 相符。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[同一个串联 RLC，三个电阻]\label{ex:op-three-damping}
+$L = 1$ H，$C = \frac14$ F，$v_s = u(t)$ V，零初始条件。分别取 $R = 5\ohm$、$4\ohm$、$1\ohm$，求 $v_C(t)$ 并画在一起。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$u(t)$, invert] (0,2.6) to[R, l=$R$] (2.6,2.6) to[L, l_=$1\,\mathrm{H}$, f>^=$i$] (5,2.6) to[C, l_=$\frac14\,\mathrm{F}$, v^=$v_C$] (5,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+第 1 步：$D(p) = p^2 + R\,p + 4$，所以 $\omega_0 = 2$，$2\zeta\omega_0 = R$，$\zeta = \frac R4$。$H(p) = \frac{4}{p^2 + Rp + 4}$。
+
+第 3 步：直流增益 $H(0) = 1$，$y_f = 1$。
+
+第 4 步：零初始条件，$v_C(0^+) = 0$；$v_C'(0^+) = \frac{i(0^+)}{C} = 0$（电感电流不跳）。三种情况都用这两个条件。
+
+\textbf{$R = 5\ohm$}：$\zeta = 1.25 > 1$，过阻尼。$D = p^2 + 5p + 4 = (p+1)(p+4)$。
+$v_C = 1 + K_1e^{-t} + K_2e^{-4t}$。第 5 步：$1 + K_1 + K_2 = 0$，$-K_1 - 4K_2 = 0$，得 $K_1 = -\frac43$，$K_2 = \frac13$：
+\[ v_C = 1 - \tfrac43e^{-t} + \tfrac13e^{-4t}. \]
+
+\textbf{$R = 4\ohm$}：$\zeta = 1$，临界阻尼。$D = (p+2)^2$。
+$v_C = 1 + (K_1 + K_2t)e^{-2t}$。第 5 步：$1 + K_1 = 0$；$v_C' = (K_2 - 2K_1 - 2K_2t)e^{-2t}$，在 0 处 $K_2 - 2K_1 = 0$。得 $K_1 = -1$，$K_2 = -2$：
+\[ v_C = 1 - (1 + 2t)\,e^{-2t}. \]
+
+\textbf{$R = 1\ohm$}：$\zeta = 0.25 < 1$，欠阻尼。$\alpha = \frac12$，$\omega_d = \frac{\sqrt{15}}{2} \approx 1.936$。
+$v_C = 1 + e^{-t/2}(A\cos\omega_dt + B\sin\omega_dt)$。第 5 步：$1 + A = 0$；导数在 0 处 $-\frac12A + \omega_dB = 0$。得 $A = -1$，$B = \frac{-1/2}{\omega_d} = -\frac{1}{\sqrt{15}} \approx -0.258$：
+\[ v_C = 1 - e^{-t/2}\Bigl(\cos\tfrac{\sqrt{15}}{2}t + \tfrac{1}{\sqrt{15}}\sin\tfrac{\sqrt{15}}{2}t\Bigr). \]
+
+第 6 步：三条曲线都从 0 出发、斜率为 0，终值都是 1。过阻尼爬得最慢，临界阻尼最快到达而不过冲，欠阻尼冲过 1 以后振荡衰减。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=5cm, xmin=0, xmax=10.5, ymin=0, ymax=1.75, xlabel={$t$}, ylabel={$v_C(t)$}, ytick={0.5,1,1.5}, legend cell align=left, legend style={font=\small, draw=none, fill=none, at={(1,0.02)}, anchor=south east}, trig format plots=rad]
+\addplot[ngray, dashed, domain=0:10, forget plot] {1};
+\addplot[norange, thick, domain=0:10] {1 - 4/3*exp(-x) + exp(-4*x)/3}; \addlegendentry{$R=5$: overdamped}
+\addplot[ngreen, thick, domain=0:10] {1 - (1 + 2*x)*exp(-2*x)}; \addlegendentry{$R=4$: critical}
+\addplot[nblue, thick, domain=0:10] {1 - exp(-x/2)*(cos(1.9365*x) + 0.2582*sin(1.9365*x))}; \addlegendentry{$R=1$: underdamped}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\begin{example}[并联 RLC：开关断开以后]\label{ex:op-parallel-switch}
+电流源 $2$ A 接了很久，$t = 0$ 时开关断开，电流源离开电路。$R = \frac12\ohm$，$L = \frac15$ H，$C = 1$ F。求 $t > 0$ 时的 $v(t)$ 和 $i_L(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,2.6) to[opening switch, l={$t=0$}] (2.4,2.6) -- (7.6,2.6);
+\draw (2.8,2.6) to[R, l_={$\frac12\,\Omega$}] (2.8,0);
+\draw (5,2.6) to[L, l_={$\frac15\,\mathrm{H}$}, f>^={$i_L$}] (5,0);
+\draw (7.6,2.6) to[C, l_={$1\,\mathrm{F}$}, v^={$v$}] (7.6,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[并联 RLC：初值与算子导纳]
+\stepframe[原电路]{开关在 $t=0$ 断开，将 $2\text{ A}$ 电流源与并联 RLC 分离。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-0.95) rectangle (9.4,3.55);
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,2.6) to[opening switch, l={$t=0$}] (2.4,2.6) -- (7.6,2.6);
+\draw (2.8,2.6) to[R, l_={$\frac12\,\Omega$}] (2.8,0);
+\draw (5.0,2.6) to[L, l_={$\frac15\,\mathrm{H}$}, f>^={$i_L$}] (5.0,0);
+\draw (7.6,2.6) to[C, l_={$1\,\mathrm{F}$}, v^={$v$}] (7.6,0) -- (0,0);
+\node[circ] at (2.8,2.6) {}; \node[circ] at (5.0,2.6) {}; \node[circ] at (2.8,0) {}; \node[circ] at (5.0,0) {};
+\end{circuitikz}
+\stepframe[$t < 0$ 稳态]{开关闭合，直流稳态下 $L$ 短路、$C$ 开路 $\Rightarrow v(0^-) = 0$，$i_L(0^-) = 2\text{ A}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-0.95) rectangle (9.4,3.55);
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,2.6);
+\draw[nblue, very thick] (0,2.6) -- node[above, font=\footnotesize] {closed} (2.8,2.6);
+\draw (2.8,2.6) -- (7.6,2.6);
+\draw (2.8,2.6) to[R, l_={$\frac12\,\Omega$}] (2.8,0);
+\draw[nblue, very thick] (5.0,2.6) to[short, i={$2\,\mathrm{A}$}] (5.0,0);
+\draw[nblue, thick] (7.6,2.6) -- (7.6,1.8) node[ocirc]{};
+\draw[nblue, thick] (7.6,0.8) node[ocirc]{} -- (7.6,0);
+\node[nblue, font=\footnotesize, left] at (7.45,1.3) {open};
+\node[nblue, font=\footnotesize, right] at (7.75,1.3) {$v(0^-)=0$};
+\node[nblue, font=\footnotesize] at (5.0,-0.5) {$i_L(0^-)=2\,\mathrm{A},\quad v(0^-)=0$};
+\draw (7.6,0) -- (0,0);
+\node[circ] at (2.8,2.6) {}; \node[circ] at (5.0,2.6) {}; \node[circ] at (2.8,0) {}; \node[circ] at (5.0,0) {};
+\end{circuitikz}
+\stepframe[$t = 0^+$ 初值]{开关断开移去 $2\text{ A}$ 源，$C \to 0\text{ V}$ 短路、$L \to 2\text{ A}$ 向下电流源 $\Rightarrow i_C(0^+) = -2\text{ A}$，$v'(0^+) = -2\text{ V/s}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-0.95) rectangle (9.4,3.55);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.75,0.25) rectangle (9.1,2.35);
+\end{scope}
+\begin{scope}[color=ngray!30]
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,2.6) -- (0.8,2.6) node[ocirc]{};
+\draw (1.8,2.6) node[ocirc]{} -- (2.8,2.6);
+\draw (0,0) -- (2.8,0);
+\end{scope}
+\draw (2.8,2.6) -- (7.6,2.6);
+\draw (2.8,2.6) to[R, l_={$\frac12\,\Omega$}] (2.8,0);
+\draw[norange, thick] (5.0,2.6) to[I, l_={$2\,\mathrm{A}$}] (5.0,0);
+\draw[norange, very thick] (7.6,2.6) to[short, i={$i_C(0^+)$}] (7.6,0);
+\node[norange, font=\footnotesize, left] at (7.45,1.3) {$0\,\mathrm{V}$};
+\draw (7.6,0) -- (2.8,0);
+\node[norange, font=\footnotesize] at (5.2,-0.5) {$i_C(0^+)=-2\,\mathrm{A} \Rightarrow v'(0^+)=-2\,\mathrm{V/s}$};
+\node[circ] at (2.8,2.6) {}; \node[circ] at (5.0,2.6) {}; \node[circ] at (2.8,0) {}; \node[circ] at (5.0,0) {};
+\end{circuitikz}
+\stepframe[算子导纳]{用导纳 $Y_R = 2$、$Y_L = \frac{5}{p}$、$Y_C = p$ 原地替换，直接读出 $D(p) = p^2 + 2p + 5$。}
+\begin{circuitikz}
+\useasboundingbox (-1.2,-0.95) rectangle (9.4,3.55);
+\begin{scope}[color=ngray!30]
+\draw (0,0) to[I, l={$2\,\mathrm{A}$}] (0,2.6) -- (0.8,2.6) node[ocirc]{};
+\draw (1.8,2.6) node[ocirc]{} -- (2.8,2.6);
+\draw (0,0) -- (2.8,0);
+\end{scope}
+\draw (2.8,2.6) -- (7.6,2.6);
+\draw[ngreen] (2.8,2.6) to[generic, l_={$Y_R=2$}] (2.8,0);
+\draw[ngreen] (5.0,2.6) to[generic, l_={$Y_L=\frac{5}{p}$}] (5.0,0);
+\draw[ngreen] (7.6,2.6) to[generic, l_={$Y_C=p$}, v^={$v$}] (7.6,0);
+\draw (7.6,0) -- (2.8,0);
+\node[ngreen, font=\footnotesize] at (5.2,-0.5) {$Y(p) = 2 + \frac{5}{p} + p \Rightarrow D(p) = p^2 + 2p + 5$};
+\node[circ] at (2.8,2.6) {}; \node[circ] at (5.0,2.6) {}; \node[circ] at (2.8,0) {}; \node[circ] at (5.0,0) {};
+\end{circuitikz}
+\end{circuitsteps}
+
+第 1 步：$t > 0$ 是没有源的并联 RLC。$\omega_0^2 = \frac{1}{LC} = 5$，$2\zeta\omega_0 = \frac{1}{RC} = 2$，所以 $D(p) = p^2 + 2p + 5$，$\omega_0 = \sqrt5$，$\zeta = \frac{1}{\sqrt5} \approx 0.45$。
+
+第 2 步：欠阻尼，根 $-1 \pm j2$，$v = e^{-t}(A\cos 2t + B\sin 2t)$。
+
+第 3 步：$t > 0$ 没有源，$y_f = 0$。
+
+第 4 步：$t < 0$ 是直流稳态，电感短路，所以 $v(0^-) = 0$，$2$ A 全部流过电感：$i_L(0^-) = 2$ A（向下）。电容电压不跳：$v(0^+) = 0$。
+$0^+$ 时刻对上面节点写 KCL（流出为正）：$\frac{v}{R} + i_L + Cv' = 0$，即 $0 + 2 + 1\cdot v'(0^+) = 0$，$v'(0^+) = -2$ V/s。
+
+第 5 步：$A = 0$；$v' (0^+) = -A + 2B = -2$，$B = -1$：
+\[ v(t) = -e^{-t}\sin 2t\ \text{V}, \quad t > 0. \]
+电感电流从 KCL 得到：$i_L = -\frac{v}{R} - Cv' = 2e^{-t}\sin 2t - \bigl(e^{-t}\sin 2t - 2e^{-t}\cos 2t\bigr)$，
+\[ i_L(t) = e^{-t}\bigl(2\cos 2t + \sin 2t\bigr)\ \text{A}. \]
+
+第 6 步：$i_L(0^+) = 2$ $\checkmark$，$v(0^+) = 0$ $\checkmark$。电感里存的能量在 $L$、$C$ 之间来回倒，同时被电阻消耗，最后都衰减到 0。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm, height=4.2cm, xmin=0, xmax=5.3, ymin=-0.7, ymax=2.3, xlabel={$t$}, ytick={-0.5,0,1,2}, axis x line=bottom, legend cell align=left, legend style={font=\small, draw=none, fill=none, at={(1,1)}, anchor=north east}, trig format plots=rad]
+\addplot[ngray, thin, domain=0:5, forget plot] {0};
+\addplot[nblue, thick, domain=0:5] {-exp(-x)*sin(2*x)}; \addlegendentry{$v(t)$ [V]}
+\addplot[nred, thick, domain=0:5] {exp(-x)*(2*cos(2*x) + sin(2*x))}; \addlegendentry{$i_L(t)$ [A]}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\section[稳定性]{稳定性：极点在哪里}\label{sec:op-stability}
+
+一个电路稳不稳定，就看它的自然响应会不会自己衰减掉。自然响应里每一项都来自一个极点，所以\hot{稳定性完全由极点的位置决定}。
+
+\subsection{极点的位置和响应的形状}
+
+把极点 $s = \sigma + j\omega$ 画在复平面上（横轴实部 $\sigma$，纵轴虚部 $j\omega$），这个平面叫 \term{s 平面}（s-plane）。
+左边 $\sigma < 0$ 叫左半平面（LHP），右边 $\sigma > 0$ 叫右半平面（RHP），中间的纵轴叫 $j\omega$ 轴（虚轴）。
+\begin{itemize}
+\item 实极点 $r$ 给出 $e^{rt}$：$r < 0$ 衰减，$r = 0$ 是常数，$r > 0$ 增长。
+\item 复极点对 $\sigma \pm j\omega$ 给出 $e^{\sigma t}\cos(\omega t + \theta)$：振荡，包络 $e^{\sigma t}$ 由 $\sigma$ 的符号决定是衰减、不变还是增长。离虚轴越远衰减越快，离实轴越远振荡越快。
+\item 重极点多乘 $t$、$t^2$……：在左半平面仍然衰减（指数衰减比 $t$ 增长快）；在虚轴上就会增长，例如 $t\cos\omega t$。
+\end{itemize}
+例：极点 $-1 \pm j2$ 给出 $e^{-t}\cos(2t + \theta)$，每秒衰减到原来的 $e^{-1} \approx 0.37$，振荡周期 $2\pi/2 \approx 3.1$ s。
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+\draw[->] (-4.6,0) -- (4.9,0) node[right] {$\sigma$};
+\draw[->] (0,-2.5) -- (0,3.7) node[above] {$j\omega$};
+\node[ngreen] at (-3.9,-2.3) {LHP: decays};
+\node[nred] at (3.9,-2.3) {RHP: grows};
+\foreach \x/\y in {-2.2/0, 0/0, 2.2/0, -2.2/1.9, -2.2/-1.9, 0/1.9, 0/-1.9, 2.2/1.9, 2.2/-1.9} \node[nred, font=\large] at (\x,\y) {$\times$};
+\begin{scope}[shift={(-1.95,-1.35)}]
+\draw[ngray] (0,0) -- (1.6,0); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick, domain=0:1.6, samples=50] plot (\x, {0.8*exp(-2.5*\x)});
+\end{scope}
+\begin{scope}[shift={(0.25,-1.35)}]
+\draw[ngray] (0,0) -- (1.6,0); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick] (0,0.5) -- (1.6,0.5);
+\end{scope}
+\begin{scope}[shift={(2.45,-1.35)}]
+\draw[ngray] (0,0) -- (1.6,0); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick, domain=0:1.6, samples=50] plot (\x, {0.08*exp(1.4*\x)});
+\end{scope}
+\begin{scope}[shift={(-1.95,2.15)}]
+\draw[ngray] (0,0.45) -- (1.6,0.45); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick, domain=0:1.6, samples=120] plot (\x, {0.45 + 0.4*exp(-1.5*\x)*cos(12*\x r)});
+\end{scope}
+\begin{scope}[shift={(0.25,2.15)}]
+\draw[ngray] (0,0.45) -- (1.6,0.45); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick, domain=0:1.6, samples=120] plot (\x, {0.45 + 0.35*cos(12*\x r)});
+\end{scope}
+\begin{scope}[shift={(2.45,2.15)}]
+\draw[ngray] (0,0.45) -- (1.6,0.45); \draw[ngray] (0,0) -- (0,0.9);
+\draw[nblue, thick, domain=0:1.6, samples=120] plot (\x, {0.45 + 0.05*exp(1.4*\x)*cos(12*\x r)});
+\end{scope}
+\end{tikzpicture}
+\caption{极点（$\times$）的位置和它在 $h(t)$ 里产生的项。左半平面：衰减（稳定）；虚轴上：不衰减也不增长；右半平面：增长（不稳定）。下排是实极点，上排是复极点对（只在上方的那个极点旁画了波形，它的共轭在下方）。}\label{fig:op-splane}
+\end{figure}
+
+\subsection{三种稳定性}
+
+Davis 的定义（看约分以后 $H(p)$ 的极点）：
+\begin{itemize}
+\item \term{稳定}（stable）：所有极点都在左半平面（实部 $< 0$）。$h(t) \to 0$，自然响应总会消失。
+\item \term{临界稳定}（marginally stable）：没有极点在右半平面，虚轴上有极点，但都是单根。$h(t)$ 不衰减也不增长。
+\item \term{不稳定}（unstable）：有极点在右半平面，或者虚轴上有重根。$h(t)$ 无界增长。
+\end{itemize}
+另一个常用的定义是 \term{BIBO 稳定}（bounded-input bounded-output）：每一个有界的输入都产生有界的输出。对这一章的 $H(p)$，BIBO 稳定和“所有极点在左半平面”是一回事。
+\hot{临界稳定不是 BIBO 稳定}：只要输入的频率正好等于虚轴上的极点，输出就会越来越大。
+例：无损 LC 电路 $H(p) = \frac{4}{p^2 + 4}$，极点 $\pm j2$。输入有界的 $\cos 2t\,u(t)$，输出是 $\frac{4p}{(p^2+4)^2}\delta = t\sin 2t\,u(t)$，振幅随 $t$ 线性增长。
+
+只要电路稳定，$t \to \infty$ 时自然响应消失，剩下的就是强迫响应，叫\term{稳态响应}（steady-state response）。
+
+\begin{recipe}[判断稳定性]
+\begin{enumerate}
+\item 求 $H(p)$，约掉分子分母的公因式，得到极点（分母的根）。
+\item 能分解就直接看极点的实部；分解不了就用 Routh 表数右半平面的根（\ref{sec:op-routh} 节）。
+\item 全部实部 $< 0$：稳定。有实部 $> 0$ 的，或虚轴上有重根：不稳定。其余（虚轴上只有单根）：临界稳定。
+\item 快速检查：二次式 $p^2 + ap + b$ 稳定当且仅当 $a > 0$ 且 $b > 0$。任何次数，只要系数有正有负，或者中间缺项（系数为 0），就不可能稳定。
+\end{enumerate}
+\end{recipe}
+第 4 步的例：$p^3 + 2p^2 - p + 1$ 的系数有正有负，不稳定。$p^3 + 2p + 5$ 缺 $p^2$ 项，也不稳定。但反过来不成立：系数全为正，三次以上的多项式仍可能不稳定（下一节的例题）。
+
+\begin{example}[五个系统函数]\label{ex:op-classify}
+判断下面各系统的稳定性，并说出 $h(t)$ 的样子。
+(a) $\frac{2}{(p+1)(p+2)}$；(b) $\frac{p+1}{p^2+4}$；(c) $\frac{1}{p(p+3)}$；(d) $\frac{1}{p^2 - 2p + 5}$；(e) $\frac{1}{(p^2+1)^2}$。
+\begin{solution}
+第 1–3 步，逐个看极点（都没有可约的公因式）：
+\begin{description}
+\item[(a)] 极点 $-1$、$-2$，都在左半平面：\textbf{稳定}。$h = 2(e^{-t} - e^{-2t})u$，衰减到 0。
+\item[(b)] 极点 $\pm j2$，虚轴上的单根：\textbf{临界稳定}。$h$ 是 $\cos 2t$、$\sin 2t$ 的组合，一直振荡。
+\item[(c)] 极点 $0$、$-3$。$0$ 在虚轴上（单根）：\textbf{临界稳定}。$h = \frac13(1 - e^{-3t})u$ 趋于常数 $\frac13$。它不是 BIBO 稳定：输入有界的 $u(t)$，输出 $\frac{1}{p^2(p+3)}\delta = \bigl(\frac t3 - \frac19 + \frac19e^{-3t}\bigr)u$ 无界增长。
+\item[(d)] $p^2 - 2p + 5 = (p-1)^2 + 4$，极点 $1 \pm j2$ 在右半平面：\textbf{不稳定}。$h \propto e^{t}\sin 2t$，振荡着增长。第 4 步的快速检查也能看出：$p$ 的系数是负的。
+\item[(e)] 极点 $\pm j$ 各是二重根，虚轴上有重根：\textbf{不稳定}。$h = \frac12(\sin t - t\cos t)u$，振幅随 $t$ 增长。
+\end{description}
+对照图~\ref{fig:op-splane} 看每个极点的位置。
+\end{solution}
+\end{example}
+
+\section[Routh 判据]{Routh 判据：不分解也能数右半平面的根}\label{sec:op-routh}
+
+三次以上的多项式很难分解，带一个参数（比如放大倍数 $K$）时更没法分解。\term{Routh 判据}（Routh–Hurwitz criterion）只用系数做加减乘除，就能数出右半平面有几个根。
+
+\begin{recipe}[Routh 表]
+\begin{enumerate}
+\item 把 $D(s) = a_ns^n + a_{n-1}s^{n-1} + \cdots + a_0$ 的系数按降幂排好，缺的项写 0。
+\item 第一行（标 $s^n$）放 $a_n, a_{n-2}, a_{n-4}, \ldots$；第二行（标 $s^{n-1}$）放 $a_{n-1}, a_{n-3}, \ldots$。
+\item 下一行的每个数用它上面两行算：设上上行是 $a_1, a_2, a_3, \ldots$，上一行是 $b_1, b_2, b_3, \ldots$，则新的第 $j$ 个数是 $\dfrac{b_1a_{j+1} - a_1b_{j+1}}{b_1}$。右边没有数的位置当 0。
+\item 一直算到 $s^0$ 那一行（一共 $n+1$ 行）。
+\item 数第一列的\hot{符号变化次数}，它等于右半平面根的个数。第一列全部同号（且没有 0）就是稳定。
+\item 第一列出现 0，或者整行为 0：特殊情况，见 \ref{sec:op-routh-special} 节。
+\end{enumerate}
+\end{recipe}
+第 3 步的例：上上行 $1, 2$，上一行 $3, K$，新行的第一个数是 $\frac{3\cdot 2 - 1\cdot K}{3} = \frac{6-K}{3}$。
+
+\begin{example}[课上的两个多项式]\label{ex:op-routh-lecture}
+用 Routh 表数下面两个多项式在右半平面的根：(a) $s^4 + 10s^3 + 35s^2 + 50s + 24$；(b) $s^3 + s^2 + 4s + 30$。
+\begin{solution}
+(a) 第 2 步：第一行 $1, 35, 24$，第二行 $10, 50, 0$。第 3 步：
+\begin{align*}
+s^2\text{ 行：}&\ \frac{10\cdot 35 - 1\cdot 50}{10} = 30,\quad \frac{10\cdot 24 - 1\cdot 0}{10} = 24; \\
+s^1\text{ 行：}&\ \frac{30\cdot 50 - 10\cdot 24}{30} = 42; \\
+s^0\text{ 行：}&\ \frac{42\cdot 24 - 30\cdot 0}{42} = 24.
+\end{align*}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+行 & 第 1 列 & 第 2 列 & 第 3 列 \\
+\midrule
+$s^4$ & 1 & 35 & 24 \\
+$s^3$ & 10 & 50 & \\
+$s^2$ & 30 & 24 & \\
+$s^1$ & 42 & & \\
+$s^0$ & 24 & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+第 5 步：第一列 $1, 10, 30, 42, 24$ 全为正，没有符号变化：\textbf{稳定}。核对：这个多项式是 $(s+1)(s+2)(s+3)(s+4)$。
+
+(b) 系数全为正，快速检查看不出问题，还得列表。第一行 $1, 4$；第二行 $1, 30$。
+$s^1$ 行：$\frac{1\cdot 4 - 1\cdot 30}{1} = -26$。$s^0$ 行：$\frac{(-26)\cdot 30 - 1\cdot 0}{-26} = 30$。
+第一列 $1, 1, -26, 30$：符号 $+, +, -, +$，变了两次，\textbf{有 2 个根在右半平面}，不稳定。
+核对：$s = -3$ 是根（$-27 + 9 - 12 + 30 = 0$），除掉以后 $s^3 + s^2 + 4s + 30 = (s+3)(s^2 - 2s + 10)$，另两个根 $1 \pm j3$ 确实在右半平面。
+\end{solution}
+\end{example}
+
+\begin{example}[放大倍数 K 的稳定范围]\label{ex:op-routh-k}
+下面的反馈系统里，误差 $e = x - y$ 被放大后送进 $\frac{K}{p(p+1)(p+2)}$。求使系统稳定的 $K$ 的范围，以及 $K$ 在边界上时输出振荡的频率。
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+\node[draw, circle, inner sep=1.5pt] (S) at (0,0) {$+$};
+\node[draw, minimum width=2.6cm, minimum height=1cm] (G) at (3,0) {$\dfrac{K}{p(p+1)(p+2)}$};
+\draw[->] (-1.6,0) node[left] {$x$} -- (S);
+\draw[->] (S) -- node[above] {$e$} (G);
+\draw[->] (G) -- (6.4,0) node[right] {$y$};
+\draw[->] (5.6,0) -- (5.6,-1.2) -- (0,-1.2) -- (S) node[pos=0.85, right] {$-$};
+\end{tikzpicture}
+\end{center}
+\begin{solution}
+先求 $H(p)$：$y = \frac{K}{p(p+1)(p+2)}\,(x - y)$。乘开：$\bigl[p(p+1)(p+2) + K\bigr]\,y = K\,x$，所以
+\[ D(s) = s^3 + 3s^2 + 2s + K. \]
+第 2–4 步：
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+行 & 第 1 列 & 第 2 列 \\
+\midrule
+$s^3$ & 1 & 2 \\
+$s^2$ & 3 & $K$ \\
+$s^1$ & $\frac{3\cdot 2 - 1\cdot K}{3} = \frac{6-K}{3}$ & \\
+$s^0$ & $K$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+第 5 步：第一列 $1, 3, \frac{6-K}{3}, K$ 全为正，要求 $6 - K > 0$ 且 $K > 0$：
+\[ \text{稳定} \iff 0 < K < 6. \]
+$K > 6$ 时第一列是 $+, +, -, +$，两次变号，两个根在右半平面。
+
+$K = 6$ 时 $s^1$ 行整行为 0（特殊情况）。它上面一行给出\term{辅助多项式}（auxiliary polynomial）$3s^2 + 6$，它的根 $s = \pm j\sqrt2$ 也是 $D(s)$ 的根。核对：$s^3 + 3s^2 + 2s + 6 = (s+3)(s^2+2)$。$K = 6$ 时系统临界稳定，输出以 $\sqrt2 \approx 1.41$ rad/s 一直振荡。
+
+直觉：放大倍数太大，反馈“纠正过头”，越纠越偏。下图是 $x = u(t)$ 时三个 $K$ 的输出。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=9cm, height=5cm, xmin=0, xmax=16.5, ymin=-2.5, ymax=4, xlabel={$t$}, ylabel={$y(t)$}, ytick={-2,0,1,3}, axis x line=bottom, legend style={font=\small, draw=none, fill=none, at={(0.5,1.03)}, anchor=south, legend columns=3}, trig format plots=rad]
+\addplot[ngray, thin, domain=0:16, forget plot] {0};
+\addplot[ngreen, thick, smooth] coordinates {(0.00,0.000) (0.25,0.004) (0.50,0.029) (0.75,0.083) (1.00,0.166) (1.25,0.274) (1.50,0.402) (1.75,0.543) (2.00,0.688) (2.25,0.831) (2.50,0.966) (2.75,1.087) (3.00,1.190) (3.25,1.273) (3.50,1.333) (3.75,1.372) (4.00,1.388) (4.25,1.385) (4.50,1.364) (4.75,1.329) (5.00,1.282) (5.25,1.228) (5.50,1.169) (5.75,1.108) (6.00,1.050) (6.25,0.996) (6.50,0.948) (6.75,0.908) (7.00,0.877) (7.25,0.855) (7.50,0.842) (7.75,0.838) (8.00,0.842) (8.25,0.853) (8.50,0.869) (8.75,0.890) (9.00,0.914) (9.25,0.939) (9.50,0.964) (9.75,0.987) (10.00,1.009) (10.25,1.028) (10.50,1.043) (10.75,1.055) (11.00,1.063) (11.25,1.067) (11.50,1.067) (11.75,1.065) (12.00,1.059) (12.25,1.051) (12.50,1.042) (12.75,1.032) (13.00,1.022) (13.25,1.012) (13.50,1.002) (13.75,0.993) (14.00,0.986) (14.25,0.980) (14.50,0.976) (14.75,0.973) (15.00,0.972) (15.25,0.972) (15.50,0.974) (15.75,0.976) (16.00,0.980)}; \addlegendentry{$K=2$}
+\addplot[nblue, thick, domain=0:16, samples=300] {1 - 2/11*exp(-3*x) - 9/11*cos(1.41421*x) - 3*1.41421/11*sin(1.41421*x)}; \addlegendentry{$K=6$}
+\addplot[nred, thick, smooth] coordinates {(0.00,0.000) (0.25,0.017) (0.50,0.116) (0.75,0.324) (1.00,0.634) (1.25,1.007) (1.50,1.393) (1.75,1.730) (2.00,1.965) (2.25,2.057) (2.50,1.983) (2.75,1.751) (3.00,1.388) (3.25,0.949) (3.50,0.499) (3.75,0.110) (4.00,-0.154) (4.25,-0.246) (4.50,-0.143) (4.75,0.146) (5.00,0.583) (5.25,1.105) (5.50,1.633) (5.75,2.082) (6.00,2.378) (6.25,2.468) (6.50,2.327) (6.75,1.970) (7.00,1.443) (7.25,0.823) (7.50,0.205) (7.75,-0.313) (8.00,-0.644) (8.25,-0.727) (8.50,-0.539) (8.75,-0.098) (9.00,0.536) (9.25,1.271) (9.50,1.994) (9.75,2.590) (10.00,2.958) (10.25,3.030) (10.50,2.782) (10.75,2.240) (11.00,1.477) (11.25,0.607) (11.50,-0.238) (11.75,-0.922) (12.00,-1.329) (12.25,-1.383) (12.50,-1.060) (12.75,-0.395) (13.00,0.520) (13.25,1.550) (13.50,2.536) (13.75,3.320) (14.00,3.768) (14.25,3.794) (14.50,3.377) (14.75,2.564) (15.00,1.467) (15.25,0.250) (15.50,-0.900) (15.75,-1.796) (16.00,-2.285)}; \addlegendentry{$K=8$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\end{example}
+
+\section[Routh 特殊情况]{Routh 表的两种特殊情况}\label{sec:op-routh-special}
+\optionalsection
+
+Routh 表有两种情况会卡住：
+\begin{itemize}
+\item \textbf{第一列出现 0，但这一行不全为 0。} \ref{sec:op-routh} 节第 3 步要除以第一列的数，除以 0 就算不下去。
+\item \textbf{整行为 0。} 这说明 $D(s)$ 有一个因式，它的根关于原点对称（例如一对 $\pm j\omega$）。下一行没法从它算出来。
+\end{itemize}
+
+\begin{recipe}[Routh 表卡住时]
+\begin{enumerate}
+\item 第一列出现 0、这一行不全为 0：把这个 0 换成一个很小的正数 $\varepsilon$，照常往下算。
+\item 算完后让 $\varepsilon \to 0^+$，看第一列各项的符号，数变号次数。（另一个办法是 Davis 用的：把 $D(s)$ 乘以 $(s+1)$ 重新列表。新加的根 $-1$ 在左半平面，不改变右半平面根的个数。）
+\item 整行为 0：用它上面那一行的数，按那一行标的幂次组成辅助多项式 $A(s)$（每项降 2 次）。例如 $s^4$ 行是 $2, 10, 8$，就得 $A(s) = 2s^4 + 10s^2 + 8$。
+\item 用 $A'(s)$ 的系数替换全零行，继续往下算。
+\item 第一列的变号次数仍然等于右半平面根的个数。
+\item $A(s)$ 的根也是 $D(s)$ 的根。虚轴上的根从 $A(s) = 0$ 解出来。
+\end{enumerate}
+\end{recipe}
+
+\begin{example}[第一列出现 0]\label{ex:op-routh-zero-first}
+Davis 式 (10.2-32)：$D(s) = 2s^4 + 2s^3 + 3s^2 + 3s + 2$。有几个根在右半平面？
+\begin{solution}
+前三行（\ref{sec:op-routh} 节第 2、3 步）：$s^4$：$2, 3, 2$；$s^3$：$2, 3$；$s^2$：$\frac{2\cdot3 - 2\cdot3}{2} = 0$，$\frac{2\cdot 2 - 2\cdot 0}{2} = 2$。第一列出现 0，这一行不全为 0。
+
+第 1 步：$s^2$ 行写成 $\varepsilon, 2$。
+$s^1$ 行：$\frac{\varepsilon\cdot 3 - 2\cdot 2}{\varepsilon} = 3 - \frac{4}{\varepsilon}$。
+$s^0$ 行：$2$。
+
+第 2 步：$\varepsilon \to 0^+$ 时 $3 - \frac4\varepsilon$ 是很大的负数。第一列 $2, 2, \varepsilon, 3 - \frac4\varepsilon, 2$ 的符号是 $+, +, +, -, +$，两次变号。
+
+第 5 步：\textbf{2 个根在右半平面}。
+
+核对（第 2 步的另一个办法）：$(s+1)D(s) = 2s^5 + 4s^4 + 5s^3 + 6s^2 + 5s + 2$，Routh 表第一列是 $2, 4, 2, -2, 6, 2$，同样两次变号。数值求根：$-0.70 \pm j0.53$ 和 $0.20 \pm j1.12$，确实两个在右半平面。
+\end{solution}
+\end{example}
+
+\begin{example}[整行为 0：找虚轴上的根]\label{ex:op-routh-zero-row}
+$D(s) = s^5 + 2s^4 + 5s^3 + 10s^2 + 4s + 8$。判断稳定性，并求虚轴上的根。
+\begin{solution}
+前两行：$s^5$：$1, 5, 4$；$s^4$：$2, 10, 8$。$s^3$ 行：$\frac{2\cdot5 - 1\cdot10}{2} = 0$，$\frac{2\cdot 4 - 1\cdot 8}{2} = 0$，整行为 0。
+
+第 3 步：$s^4$ 行给出 $A(s) = 2s^4 + 10s^2 + 8$。第 4 步：$A'(s) = 8s^3 + 20s$，$s^3$ 行换成 $8, 20$。继续：
+$s^2$ 行：$\frac{8\cdot 10 - 2\cdot 20}{8} = 5$，$\frac{8\cdot 8 - 2\cdot 0}{8} = 8$；
+$s^1$ 行：$\frac{5\cdot 20 - 8\cdot 8}{5} = \frac{36}{5}$；$s^0$ 行：$8$。
+
+第 5 步：第一列 $1, 2, 8, 5, \frac{36}{5}, 8$ 没有变号，右半平面没有根。
+
+第 6 步：$A(s) = 2(s^4 + 5s^2 + 4) = 2(s^2+1)(s^2+4)$，根 $\pm j$、$\pm j2$，都在虚轴上且都是单根。剩下一个根：$D(s) = (s+2)(s^2+1)(s^2+4)$，是 $-2$。
+结论：\textbf{临界稳定}，自然响应里有不衰减的 $\cos t$ 和 $\cos 2t$ 项。
+\end{solution}
+\end{example}
+
+\section[练习]{本章练习}\label{sec:op-practice}
+
+\begin{problem}[Davis 9.2-3、9.2-4]\label{prob:op-davis-9-2-4}
+(a) 求使 $v(t)$ 临界阻尼的非负电阻 $R$。(b) 取 $R = 5\ohm$，$i_s(t) = e^{-3t}u(t)$ A，零初始条件，求 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_s$] (0,2.6) -- (5.4,2.6);
+\draw (1.8,2.6) to[R, l_=$4\,\Omega$] (1.8,0);
+\draw (3.6,2.6) to[C, l_=$0.25\,\mathrm{F}$] (3.6,0);
+\draw (5.4,2.6) -- (5.4,2.6) to[L, l=$1\,\mathrm{H}$] (7.4,2.6) to[R, l_=$R$, v^=$v$] (7.4,0) -- (0,0);
+\end{circuitikz}
+\end{center}
+\begin{hint}
+先用节点法求出 $H(p) = v/i_s$。(b) 里输入的指数是不是自然频率？
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[算子阻抗串并联化简求 $H(p)$]
+\stepframe[原电路]{零初始状态下的二阶 RLC 网络；标出节点 $a$（$v_1$）、$b$（$v$）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (9.0,3.8);
+\draw (0,0) to[I, l={$i_s$}] (0,2.6) -- (5.4,2.6);
+\draw (1.8,2.6) to[R, l_={$4\,\Omega$}] (1.8,0);
+\draw (3.6,2.6) to[C, l_={$0.25\,\mathrm{F}$}] (3.6,0);
+\draw (5.4,2.6) to[L, l={$1\,\mathrm{H}$}] (7.4,2.6) to[R, l_={$R$}, v^={$v$}] (7.4,0) -- (0,0);
+\node[circ, nblue] at (1.8,2.6) {};
+\node[circ, nblue] at (3.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.7,2.75) {$a\,(v_1)$};
+\node[circ, npurple] at (7.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (7.4,2.75) {$b\,(v)$};
+\node[circ, ngray] at (1.8,0) {};
+\node[circ, ngray] at (3.6,0) {};
+\node[ngray, font=\scriptsize, below] at (2.7,-0.05) {GND ($0\,\mathrm{V}$)};
+\node[nblue, font=\footnotesize] at (3.8,-0.82) {$t < 0$: zero initial state $\Rightarrow v_C(0^-) = 0,\ i_L(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值电路]{零初值下电容等效为 $0\,\mathrm{V}$ 短路、电感等效为 $0\,\mathrm{A}$ 开路 $\Rightarrow v_1(0^+) = 0$、$i_L(0^+) = 0$、$v(0^+) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (9.0,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.0,0.22) rectangle (4.35,2.38);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (5.55,2.05) rectangle (7.25,3.25);
+\end{scope}
+\draw (0,0) to[I, l={$i_s(0^+)$}] (0,2.6) -- (5.4,2.6);
+\draw (1.8,2.6) to[R, l_={$4\,\Omega$}] (1.8,0);
+\draw[norange, very thick] (3.6,2.6) -- (3.6,0);
+\node[norange, font=\scriptsize, right] at (3.7,1.3) {$0\,\mathrm{V}$};
+\draw[norange, thick] (5.4,2.6) to[short, -o] (6.0,2.6);
+\draw[norange, thick] (7.4,2.6) to[short, -o] (6.8,2.6);
+\node[norange, font=\scriptsize, above] at (6.4,2.75) {$0\,\mathrm{A}$ (open)};
+\draw (7.4,2.6) to[R, l_={$R$}, v^={$0$}] (7.4,0) -- (0,0);
+\node[circ, nblue] at (3.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.7,2.75) {$a\,(0\,\mathrm{V})$};
+\node[circ, npurple] at (7.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (7.4,2.75) {$b\,(0\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (3.8,-0.82) {$i_L(0^+) = 0 \Rightarrow v(0^+) = R\,i_L(0^+) = 0$};
+\end{circuitikz}
+
+\stepframe[$t > 0$ 算子阻抗]{$C \to Z_C = \frac{4}{p}$（$Y_C = \frac{p}{4}$），$L \to Z_L = p$；右侧 $L$ 与 $R$ 串联得 $Z_{LR} = p + R$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (9.0,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (5.35,0.18) rectangle (8.35,3.25);
+\end{scope}
+\draw (0,0) to[I, l={$i_s$}] (0,2.6) -- (5.4,2.6);
+\draw[nblue] (1.8,2.6) to[generic, l_={$4$}] (1.8,0);
+\draw[nblue] (3.6,2.6) to[generic, l_={$\frac{4}{p}$}] (3.6,0);
+\draw[norange] (5.4,2.6) to[generic, l={$p$}] (7.4,2.6) to[generic, l_={$R$}, v^={$v$}] (7.4,0);
+\draw (7.4,0) -- (0,0);
+\node[circ, nblue] at (1.8,2.6) {};
+\node[circ, nblue] at (3.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.7,2.75) {$a\,(v_1)$};
+\node[circ, npurple] at (7.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (7.4,2.75) {$b\,(v)$};
+\node[norange, font=\footnotesize] at (3.8,-0.82) {Right branch: $Z_{LR}(p) = p + R$,\quad $v = \frac{R}{p+R}\,v_1$};
+\end{circuitikz}
+
+\stepframe[并联化简与 $H(p)$]{节点 $a$ 总导纳 $Y_a = \frac{p+1}{4} + \frac{1}{p+R}$，结合分压直接读出特征多项式 $D(p)$ 与 $H(p)$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (9.0,3.8);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.75,0.18) rectangle (6.65,2.42);
+\end{scope}
+\draw (0,0) to[I, l={$i_s$}] (0,2.6) -- (5.4,2.6);
+\draw[ngreen, thick] (2.8,2.6) to[generic, l_={$Y_{RC} = \frac{p+1}{4}$}] (2.8,0);
+\draw[ngreen, thick] (5.4,2.6) to[generic, l={$Z_{LR} = p+R$}] (5.4,0);
+\draw (5.4,0) -- (0,0);
+\node[circ, nblue] at (2.8,2.6) {};
+\node[nblue, font=\scriptsize, above] at (4.1,2.75) {$a\,(v_1)$};
+\node[ngreen, font=\footnotesize] at (3.8,-0.82) {$H(p) = \frac{v}{i_s} = \frac{4R}{p^2 + (R+1)p + (R+4)}$,\quad $D(p) = p^2 + (R+1)p + (R+4)$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{求 $H(p)$}（\ref{sec:op-impedance} 节的步骤）。第 1 步：$4$、$\frac{4}{p}$（导纳 $\frac p4$）、$p + R$（电感串 $R$）。
+第 2 步：上面节点电压记 $v_1$，节点法（流出为正）：
+\[ \frac{v_1}{4} + \frac{p}{4}\,v_1 + \frac{v_1}{p + R} = i_s . \]
+乘 $4(p+R)$：$v_1\bigl[(p+1)(p+R) + 4\bigr] = 4(p+R)\,i_s$。$v$ 是电感和 $R$ 上的分压：$v = \frac{R}{p+R}\,v_1$。第 3 步：
+\[ v = \frac{4R}{p^2 + (R+1)\,p + (R+4)}\;i_s . \]
+
+(a) 二阶电路的第 1 步：$\omega_0^2 = R + 4$，$2\zeta\omega_0 = R + 1$。临界阻尼要求 $\zeta = 1$，也就是判别式为 0：
+\[ (R+1)^2 = 4(R+4) \iff R^2 - 2R - 15 = 0 \iff (R - 5)(R + 3) = 0 . \]
+非负解 $R = 5\ohm$。
+
+(b) $R = 5$：$H(p) = \frac{20}{p^2 + 6p + 9} = \frac{20}{(p+3)^2}$，二重自然频率 $-3$。
+输入 $e^{-3t}u = \frac{1}{p+3}\delta$ 的 $s_0 = -3$ 正好是自然频率，强迫响应的捷径不能用，用 PFE（\ref{sec:op-pfe} 节第 1 步）：
+\[ v = \frac{20}{(p+3)^2}\cdot\frac{1}{p+3}\,\delta = \frac{20}{(p+3)^3}\,\delta . \]
+已经是单独一项，查表 $\frac{1}{(p+a)^3}\delta = \frac{t^2}{2}e^{-at}u$：
+\[ v(t) = 10\,t^2e^{-3t}\,u(t)\ \text{V}. \]
+检查：$v(0^+) = 0$。电感电流开始为 0，所以 $R$ 上没有电流，对。输入和三重极点叠在一起，所以多出 $t^2$。峰值在 $t = \frac23$ s，约 $0.60$ V。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7cm, height=3.8cm, xmin=0, xmax=3.2, ymin=0, ymax=0.75, xlabel={$t$}, ylabel={$v(t)$}, ytick={0.2,0.4,0.6}, trig format plots=rad]
+\addplot[nblue, thick, domain=0:3] {10*x^2*exp(-3*x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+(a) $R = 5\ohm$。(b) $v(t) = 10t^2e^{-3t}u(t)$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 9.5-6]\label{prob:op-davis-9-5-6}
+求 $H(p) = \dfrac{6p^2 + 38p + 52}{(p+1)(p^2 + 4p + 13)}$ 的 unit impulse response，并画出草图。
+\begin{solution}
+按 \ref{sec:op-pfe} 节的步骤。第 1 步：$h = H(p)\,\delta$，$F = H$。第 2 步：分子 2 次、分母 3 次，不用除法。
+第 3 步：$p^2 + 4p + 13 = (p+2)^2 + 9$，复根 $-2 \pm j3$（$\alpha = 2$，$\omega = 3$），另有单根 $-1$。
+
+第 4 步：$k = \Bigl[\frac{6p^2 + 38p + 52}{p^2 + 4p + 13}\Bigr]_{p=-1} = \frac{6 - 38 + 52}{1 - 4 + 13} = \frac{20}{10} = 2$。
+
+第 6 步：减掉已知项，
+\[ H - \frac{2}{p+1} = \frac{6p^2 + 38p + 52 - 2(p^2 + 4p + 13)}{(p+1)(p^2+4p+13)} = \frac{4p^2 + 30p + 26}{(p+1)(p^2+4p+13)} = \frac{4p + 26}{p^2 + 4p + 13}, \]
+因为 $4p^2 + 30p + 26 = (4p + 26)(p + 1)$（分子里一定能除尽 $p+1$，除不尽说明 $k$ 算错了）。
+分子凑成 $(p+2)$：$4p + 26 = 4(p+2) + 18 = 4(p+2) + 6\cdot 3$。
+
+第 7 步：
+\[ h(t) = \Bigl[2e^{-t} + 4e^{-2t}\cos 3t + 6e^{-2t}\sin 3t\Bigr]u(t). \]
+检查：$h(0^+) = 2 + 4 = 6$。$p$ 很大时 $H \approx \frac{6p^2}{p^3} = \frac6p$，而 $\frac6p\,\delta = 6u$ 从 6 开始，一致。$\checkmark$
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4cm, xmin=0, xmax=4.2, ymin=-0.5, ymax=7, xlabel={$t$}, ylabel={$h(t)$}, ytick={2,4,6}, trig format plots=rad]
+\addplot[nblue, thick, domain=0:4] {2*exp(-x) + 4*exp(-2*x)*cos(3*x) + 6*exp(-2*x)*sin(3*x)};
+\addplot[ngray, dashed, domain=0:4] {2*exp(-x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+虚线是 $2e^{-t}$ 那一项；振荡的部分衰减得更快（$e^{-2t}$），之后 $h$ 就跟着 $2e^{-t}$ 走。
+\end{solution}
+\begin{answer}
+$h(t) = \bigl[2e^{-t} + e^{-2t}(4\cos 3t + 6\sin 3t)\bigr]u(t)$。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 9.6-10]\label{prob:op-davis-9-6-10}
+$v_s(t) = 5e^{-3t/2}u(t)$ V，零初始条件，求 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s(t)$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.6,2.6) to[C, l_=$1\,\mathrm{F}$] (2.6,0);
+\draw (2.6,2.6) to[R, l=$1\,\Omega$] (5.2,2.6) to[C, l_=$1\,\mathrm{F}$, v^=$v$] (5.2,0) -- (0,0);
+\draw (2.6,2.6) node[circ]{} (2.6,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{hint}
+从第一个电容两端看进去求 Thévenin 等效。注意 $1$ F 电容的阻抗是 $\frac1p$，不是 $p$。
+\end{hint}
+\begin{solution}
+\begin{circuitsteps}[两级 RC 梯形网络：初值与算子 Thévenin 化简]
+\stepframe[原电路]{零初始状态下的两级 RC 梯形电路；标出中间节点 $a$（$v_a$）、输出节点 $b$（$v$）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.2,3.8);
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.8,2.6) to[C, l_={$1\,\mathrm{F}$}] (2.8,0);
+\draw (2.8,2.6) to[R, l={$1\,\Omega$}] (5.6,2.6) to[C, l_={$1\,\mathrm{F}$}, v^={$v$}] (5.6,0) -- (0,0);
+\node[circ, nblue] at (2.8,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.8,2.75) {$a\,(v_a)$};
+\node[circ, npurple] at (5.6,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.6,2.75) {$b\,(v)$};
+\node[circ, ngray] at (2.8,0) {};
+\node[ngray, font=\scriptsize, below] at (2.8,-0.05) {GND ($0\,\mathrm{V}$)};
+\node[nblue, font=\footnotesize] at (2.8,-0.82) {$t < 0$: zero initial state $\Rightarrow v_a(0^-) = 0,\ v(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值电路]{两电容均等效为 $0\,\mathrm{V}$ 短路：$v_a(0^+) = v(0^+) = 0$，右支电阻无电流 $\Rightarrow i_{C2}(0^+) = 0$、$v'(0^+) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.2,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.25,0.22) rectangle (3.55,2.38);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (5.05,0.22) rectangle (6.35,2.38);
+\end{scope}
+\draw (0,0) to[V, l={$5\,\mathrm{V}$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.8,2.6);
+\draw[norange, very thick] (2.8,2.6) -- (2.8,0);
+\node[norange, font=\scriptsize, right] at (2.9,1.3) {$0\,\mathrm{V}$};
+\draw (2.8,2.6) to[R, l={$1\,\Omega$}, i>^={$0$}] (5.6,2.6);
+\draw[norange, very thick] (5.6,2.6) -- (5.6,0);
+\node[norange, font=\scriptsize, right] at (5.7,1.3) {$0\,\mathrm{V}$};
+\draw (5.6,0) -- (0,0);
+\node[circ, nblue] at (2.8,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.8,2.75) {$a\,(0\,\mathrm{V})$};
+\node[circ, npurple] at (5.6,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.6,2.75) {$b\,(0\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (2.8,-0.82) {$v(0^+) = 0$,\quad $i_{C2}(0^+) = (v_a - v)/1 = 0 \Rightarrow v'(0^+) = 0$};
+\end{circuitikz}
+
+\stepframe[$t > 0$ 算子阻抗]{两电容换为 $Z_C = \frac{1}{p}$；将左侧一级 RC 框出求 Thévenin 等效：$v_{oc} = \frac{1}{p+1}v_s$，$Z_{\mathrm{eq}} = \frac{1}{p+1}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.2,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (-1.05,-0.25) rectangle (3.35,3.25);
+\end{scope}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[generic, l={$1$}] (2.8,2.6);
+\draw[nblue] (2.8,2.6) to[generic, l_={$\frac{1}{p}$}] (2.8,0);
+\draw[nblue] (2.8,2.6) to[generic, l={$1$}] (5.6,2.6) to[generic, l_={$\frac{1}{p}$}, v^={$v$}] (5.6,0);
+\draw (5.6,0) -- (0,0);
+\node[circ, nblue] at (2.8,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.8,2.75) {$a$};
+\node[circ, npurple] at (5.6,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.6,2.75) {$b\,(v)$};
+\node[norange, font=\footnotesize] at (2.8,-0.82) {Left Th\'evenin at $a$: $v_{oc} = \frac{v_s}{p+1}$,\quad $Z_{\mathrm{eq}} = 1 \parallelop \frac{1}{p} = \frac{1}{p+1}$};
+\end{circuitikz}
+
+\stepframe[串联分压求 $H(p)$]{左侧替换为 $v_{oc}$ 串 $Z_{\mathrm{eq}} = \frac{1}{p+1}$，单回路串联分压直接给出 $H(p) = \frac{1}{p^2+3p+1}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.2,3.8);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (0.55,1.95) rectangle (5.25,3.35);
+\end{scope}
+\draw[ngreen, thick] (0,0) to[V, l={$\frac{v_s}{p+1}$}, invert] (0,2.6) to[generic, l={$\frac{1}{p+1}$}] (2.8,2.6);
+\draw[nblue] (2.8,2.6) to[generic, l={$1$}] (5.6,2.6) to[generic, l_={$\frac{1}{p}$}, v^={$v$}] (5.6,0);
+\draw (5.6,0) -- (0,0);
+\node[circ, nblue] at (2.8,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.8,2.75) {$a$};
+\node[circ, npurple] at (5.6,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.6,2.75) {$b\,(v)$};
+\node[ngreen, font=\footnotesize] at (2.8,-0.82) {$H(p) = \frac{1/p}{\frac{1}{p+1} + 1 + \frac{1}{p}}\cdot\frac{1}{p+1} = \frac{1}{p^2 + 3p + 1}$,\quad $D(p) = p^2 + 3p + 1$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{求 $H(p)$}。左边的 $v_s$–$1\,\Omega$–$1$ F 就是 \ref{sec:op-impedance} 节列表里的例子：从电容两端看进去，$v_{oc} = \frac{1}{p+1}v_s$，$Z_{eq} = \frac{1}{p+1}$。
+接上右边的 $1\,\Omega$ 和 $1$ F，分压：
+\[ v = \frac{\frac1p}{\frac{1}{p+1} + 1 + \frac1p}\cdot\frac{1}{p+1}\,v_s . \]
+分母通分：$\frac{1}{p+1} + 1 + \frac1p = \frac{p + p(p+1) + (p+1)}{p(p+1)} = \frac{p^2 + 3p + 1}{p(p+1)}$。所以
+\[ H(p) = \frac{1}{p^2 + 3p + 1}, \qquad \text{根 } r_{1,2} = \frac{-3 \pm \sqrt5}{2} \approx -0.382,\ -2.618 . \]
+
+\textbf{全响应}（\ref{sec:op-forced} 节）。第 2 步：$s_0 = -\frac32$ 不是自然频率，$H(-\frac32) = \frac{1}{\frac94 - \frac92 + 1} = -\frac45$，$y_f = 5\cdot(-\frac45)\,e^{-3t/2} = -4e^{-3t/2}$。
+第 3 步：$v = -4e^{-3t/2} + K_1e^{r_1t} + K_2e^{r_2t}$。
+第 4–5 步：零初始条件，两个电容电压都是 0。$v(0^+) = 0$；右边电容的电流是 $(v_a - v)/1 = 0$（$v_a$ 是中间节点电压，也是 0），所以 $v'(0^+) = 0$。
+第 6 步：$K_1 + K_2 = 4$，$6 + r_1K_1 + r_2K_2 = 0$。用 $r_1 - r_2 = \sqrt5$、$r_1 + r_2 = -3$ 解得 $K_1 = K_2 = 2$：
+\[ v(t) = -4e^{-1.5t} + 2e^{-0.382t} + 2e^{-2.618t}\ \text{V} = 4e^{-3t/2}\Bigl(\cosh\tfrac{\sqrt5}{2}t - 1\Bigr)\ \text{V}, \quad t > 0. \]
+（用 PFE 也一样：$\frac{5}{(p + \frac32)(p - r_1)(p - r_2)}$ 的三个遮住法系数是 $-4, 2, 2$。）
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4cm, xmin=0, xmax=10.5, ymin=0, ymax=0.8, xlabel={$t$}, ylabel={$v(t)$}, ytick={0.2,0.4,0.6}, trig format plots=rad]
+\addplot[nblue, thick, domain=0:10] {-4*exp(-1.5*x) + 2*exp(-0.381966*x) + 2*exp(-2.618034*x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$v(t) = \bigl[-4e^{-3t/2} + 2e^{-0.382t} + 2e^{-2.618t}\bigr]u(t)$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 9.7-2]\label{prob:op-davis-9-7-2}
+开关在 $t = 0$ 从左边打到右边。求所有 $t$ 的 $v(t)$。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$12\,\mathrm{V}$, invert] (0,2.6);
+\draw (2.6,1.7) node[spdt, rotate=90, anchor=in] (S) {};
+\draw (0,2.6) |- ($(S.out 1)+(0,0.5)$) -- (S.out 1);
+\draw ($(S.out 2)+(0,0.5)$) -- (S.out 2);
+\draw ($(S.out 2)+(0,0.5)$) -- ++(0.6,0) to[L, l_=$2\,\mathrm{H}$, f>^=$i_L$] ++(2.2,0) coordinate (n) to[R, l_=$4\,\Omega$, v^=$v$] (n |- 0,0) -- (0,0);
+\draw (S.in) to[C, l_=$\frac18\,\mathrm{F}$, v^=$v_c$] (2.6,0);
+\draw[->, thick] ($(S.out 1)+(-0.1,0.85)$) to[bend left=40] node[above, font=\small] {$t=0$} ($(S.out 2)+(0.1,0.85)$);
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[单刀双掷开关 RLC：稳态、初值与算子串联]
+\stepframe[原电路]{$t < 0$ 时开关接左触点给电容充电，$t = 0$ 拨向右触点接入无源 RLC 回路；标出节点 $a$、$b$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.4,3.85);
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) -- (1.8,2.6) node[ocirc] (SA) {};
+\draw (3.2,2.6) node[ocirc] (SB) {};
+\draw (2.5,1.9) node[ocirc] (P) {};
+\draw[thick] (P) -- (SA);
+\draw[-{Stealth[length=4pt]}] (2.05,2.95) arc[start angle=140, end angle=40, radius=0.55] node[above, pos=0.5, yshift=1pt, font=\scriptsize] {$t=0$};
+\draw (P) to[C, l_={$\frac18\,\mathrm{F}$}, v^={$v_c$}] (2.5,0);
+\draw (SB) to[L, l={$2\,\mathrm{H}$}, i>^={$i_L$}] (5.8,2.6) to[R, l_={$4\,\Omega$}, v^={$v$}] (5.8,0) -- (0,0);
+\node[circ, nblue] at (2.5,1.9) {};
+\node[nblue, font=\scriptsize, left] at (2.35,1.9) {$a\,(v_c)$};
+\node[circ, npurple] at (5.8,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.8,2.75) {$b\,(v)$};
+\node[ngray, font=\scriptsize, below] at (2.5,-0.05) {GND ($0\,\mathrm{V}$)};
+\end{circuitikz}
+
+\stepframe[$t < 0$ 稳态]{开关接左端、电容开路得 $v_c(0^-) = 12\,\mathrm{V}$；右侧无独立源且电感短路得 $i_L(0^-) = 0$、$v(0^-) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.4,3.85);
+\begin{scope}[on background layer]
+\draw[nblue, very thick, dashed, rounded corners=6pt, fill=nblue!8] (1.85,0.18) rectangle (3.35,1.82);
+\end{scope}
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) -- (1.8,2.6) node[ocirc] (SA) {};
+\draw[thick] (2.5,1.9) -- (SA);
+\draw[nblue, thick] (2.5,1.9) to[short, -o] (2.5,1.3);
+\draw[nblue, thick] (2.5,0) to[short, -o] (2.5,0.6);
+\node[nblue, font=\scriptsize, right] at (2.6,0.95) {$12\,\mathrm{V}$};
+\begin{scope}[opacity=0.25]
+\draw (3.2,2.6) node[ocirc] {} to[short] (5.8,2.6) to[R, l_={$4\,\Omega$}] (5.8,0);
+\end{scope}
+\draw (5.8,0) -- (0,0);
+\node[circ, nblue] at (2.5,1.9) {};
+\node[nblue, font=\scriptsize, left] at (2.35,1.9) {$a\,(12\,\mathrm{V})$};
+\node[circ, npurple] at (5.8,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.8,2.75) {$b\,(0\,\mathrm{V})$};
+\node[nblue, font=\footnotesize] at (2.9,-0.82) {$v_c(0^-) = 12\,\mathrm{V}$,\quad $i_L(0^-) = 0$,\quad $v(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 初值电路]{开关拨右（$12\,\mathrm{V}$ 源脱离灰隐），$C \to 12\,\mathrm{V}$ 电压源、$L \to 0\,\mathrm{A}$ 开路 $\Rightarrow v_L(0^+) = 12\,\mathrm{V}$、$i_L'(0^+) = 6\,\mathrm{A/s}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.4,3.85);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.65,0.18) rectangle (3.25,1.82);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.45,2.05) rectangle (5.55,3.28);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) -- (1.8,2.6) node[ocirc] {};
+\draw (0,0) -- (2.5,0);
+\end{scope}
+\draw[norange, thick] (2.5,0) to[V, invert, l_={$12\,\mathrm{V}$}] (2.5,1.9);
+\draw[nblue, very thick] (2.5,1.9) -- (3.2,2.6);
+\draw[norange, thick] (3.2,2.6) to[short, -o] (4.0,2.6);
+\draw[norange, thick] (5.8,2.6) to[short, -o] (5.0,2.6);
+\node[norange, font=\scriptsize, above] at (4.5,2.75) {$0\,\mathrm{A}$ (open)};
+\node[norange, font=\scriptsize, below] at (4.5,2.45) {$v_L(0^+)=12\,\mathrm{V}$};
+\draw (5.8,2.6) to[R, l_={$4\,\Omega$}, v^={$0$}] (5.8,0) -- (2.5,0);
+\node[circ, nblue] at (2.5,1.9) {};
+\node[nblue, font=\scriptsize, above left] at (2.4,1.95) {$a\,(12\,\mathrm{V})$};
+\node[circ, npurple] at (5.8,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.8,2.75) {$b\,(0\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (2.9,-0.82) {$i_L(0^+) = 0$,\quad $v(0^+) = 0$,\quad $i_L'(0^+) = v_L(0^+)/L = 12/2 = 6\,\mathrm{A/s}$};
+\end{circuitikz}
+
+\stepframe[$t > 0$ 算子阻抗串联]{右回路三元件串联：$Z_C = \frac{8}{p}$、$Z_L = 2p$、$R = 4$，总阻抗分子直接给出特征多项式 $D(p) = p^2 + 2p + 4$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (7.4,3.85);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.7,-0.25) rectangle (6.6,3.25);
+\end{scope}
+\begin{scope}[opacity=0.25]
+\draw (0,0) to[V, l={$12\,\mathrm{V}$}, invert] (0,2.6) -- (1.8,2.6) node[ocirc] {};
+\draw (0,0) -- (2.5,0);
+\end{scope}
+\draw[ngreen, thick] (2.5,1.9) to[generic, l_={$\frac{8}{p}$}] (2.5,0);
+\draw[ngreen, thick] (2.5,1.9) -- (3.2,2.6) to[generic, l={$2p$}] (5.8,2.6) to[generic, l_={$4$}, v^={$v$}] (5.8,0) -- (2.5,0);
+\node[circ, nblue] at (2.5,1.9) {};
+\node[nblue, font=\scriptsize, above left] at (2.4,1.95) {$a$};
+\node[circ, npurple] at (5.8,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.8,2.75) {$b\,(v)$};
+\node[ngreen, font=\footnotesize] at (2.9,-0.82) {$Z(p) = 2p + 4 + \frac{8}{p} = \frac{2(p^2 + 2p + 4)}{p} \Rightarrow D(p) = p^2 + 2p + 4$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{$t < 0$}：电容接在 12 V 上，已经充满：$v_c(0^-) = 12$ V。右边的电感和电阻没有接任何源，$i_L(0^-) = 0$，所以 $v(t) = 0$（$t < 0$）。
+
+\textbf{$t > 0$}：电容、2 H、4 $\Omega$ 串成一个没有源的串联 RLC。用 \ref{sec:op-second-order} 节的步骤，取 $y = i_L$。
+第 1 步：$D(p) = p^2 + \frac RL p + \frac{1}{LC} = p^2 + 2p + 4$，$\omega_0 = 2$，$\zeta = \frac12$。
+第 2 步：欠阻尼，根 $-1 \pm j\sqrt3$，$i_L = e^{-t}(A\cos\sqrt3t + B\sin\sqrt3t)$。第 3 步：没有源，$y_f = 0$。
+第 4 步：$i_L(0^+) = 0$。$0^+$ 时电容是 12 V 的电压源，电阻上没有电流也就没有电压，所以电感电压 $v_L(0^+) = 12$ V，$i_L'(0^+) = \frac{12}{2} = 6$ A/s。
+第 5 步：$A = 0$；$\sqrt3B = 6$，$B = 2\sqrt3$。所以 $i_L = 2\sqrt3\,e^{-t}\sin\sqrt3t$ A，$v = 4i_L$：
+\[ v(t) = 8\sqrt3\,e^{-t}\sin\bigl(\sqrt3\,t\bigr)\,u(t)\ \text{V} \approx 13.9\,e^{-t}\sin(1.73t)\,u(t)\ \text{V}. \]
+第 6 步：$v(0^+) = 0$，$v(\infty) = 0$（电容的能量最后全被电阻消耗）。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=4cm, xmin=-1, xmax=5.3, ymin=-1.5, ymax=7, xlabel={$t$}, ylabel={$v(t)$}, ytick={-1,2,4,6}, axis x line=bottom, trig format plots=rad]
+\addplot[ngray, thin, domain=-1:5.3] {0};
+\addplot[nblue, thick, domain=-1:0] {0};
+\addplot[nblue, thick, domain=0:5] {8*sqrt(3)*exp(-x)*sin(sqrt(3)*x)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solution}
+\begin{answer}
+$v(t) = 0$（$t < 0$）；$v(t) = 8\sqrt3\,e^{-t}\sin(\sqrt3\,t)$ V（$t > 0$）。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 10.2-8]\label{prob:op-davis-10-2-8}
+求使 $v(t)$ 稳定、临界稳定、不稳定的 $\mu$ 的取值。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[V, l=$v_s(t)$, invert] (0,2.6) to[R, l=$1\,\Omega$] (2.6,2.6) to[C, l_=$1\,\mathrm{F}$, v^=$v$] (2.6,0);
+\draw (2.6,2.6) to[R, l=$1\,\Omega$] (4.6,2.6) to[C, l=$1\,\mathrm{F}$] (6.6,2.6) to[cV, l=$\mu v$] (6.6,0) -- (0,0);
+\draw (2.6,2.6) node[circ]{} (2.6,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[含受控源 RC 电路的算子阻抗与节点法]
+\stepframe[原电路]{含受控电压源 $\mu v$ 的二阶 RC 电路；标出未知节点 $a$（$v$）、受控节点 $b$（$\mu v$）与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (8.3,3.8);
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[R, l={$1\,\Omega$}] (2.6,2.6) to[C, l_={$1\,\mathrm{F}$}, v^={$v$}] (2.6,0);
+\draw (2.6,2.6) to[R, l={$1\,\Omega$}] (4.6,2.6) to[C, l={$1\,\mathrm{F}$}] (6.6,2.6) to[cV, l={$\mu v$}] (6.6,0) -- (0,0);
+\node[circ, nblue] at (2.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.6,2.75) {$a\,(v)$};
+\node[circ, nred] at (6.6,2.6) {};
+\node[nred, font=\scriptsize, above] at (6.6,2.75) {$b\,(\mu v)$};
+\node[circ, ngray] at (2.6,0) {};
+\node[ngray, font=\scriptsize, below] at (2.6,-0.05) {GND ($0\,\mathrm{V}$)};
+\node[nblue, font=\footnotesize] at (3.3,-0.82) {One unknown node $v$ ($v_b = \mu v$ fixed by VCVS)};
+\end{circuitikz}
+
+\stepframe[算子阻抗变换]{两只 $1\,\mathrm{F}$ 电容换为 $Z_C = \frac{1}{p}$（导纳 $Y_C = p$）；框出右侧 $1\,\Omega$ 与 $\frac{1}{p}$ 串联支路。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (8.3,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.85,2.05) rectangle (6.35,3.38);
+\end{scope}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[generic, l={$1$}] (2.6,2.6);
+\draw[nblue] (2.6,2.6) to[generic, l_={$\frac{1}{p}$}, v^={$v$}] (2.6,0);
+\draw[norange] (2.6,2.6) to[generic, l={$1$}] (4.6,2.6) to[generic, l={$\frac{1}{p}$}] (6.6,2.6);
+\draw (6.6,2.6) to[cV, l={$\mu v$}] (6.6,0) -- (0,0);
+\node[circ, nblue] at (2.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.6,2.75) {$a\,(v)$};
+\node[circ, nred] at (6.6,2.6) {};
+\node[nred, font=\scriptsize, above] at (6.6,2.75) {$b\,(\mu v)$};
+\node[norange, font=\footnotesize] at (3.3,-0.82) {Series branch: $Z_2(p) = 1 + \frac{1}{p} = \frac{p+1}{p}$};
+\end{circuitikz}
+
+\stepframe[右侧串联化简]{合并为单一阻抗 $Z_2(p) = \frac{p+1}{p}$（导纳 $Y_2 = \frac{p}{p+1}$），两端压差为 $(1 - \mu)v$。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (8.3,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.3,2.05) rectangle (5.9,3.45);
+\end{scope}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[generic, l={$1$}] (2.6,2.6);
+\draw[nblue] (2.6,2.6) to[generic, l_={$Y_C = p$}, v^={$v$}] (2.6,0);
+\draw[norange, thick] (2.6,2.6) to[generic, l={$\frac{p+1}{p}$}, i>^={$i_2$}] (6.6,2.6);
+\draw (6.6,2.6) to[cV, l={$\mu v$}] (6.6,0) -- (0,0);
+\node[circ, nblue] at (2.6,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.6,2.75) {$a\,(v)$};
+\node[circ, nred] at (6.6,2.6) {};
+\node[nred, font=\scriptsize, above] at (6.6,2.75) {$b\,(\mu v)$};
+\node[norange, font=\footnotesize] at (3.3,-0.82) {$i_2 = \frac{v - \mu v}{(p+1)/p} = (1 - \mu)\frac{p}{p+1}\,v$};
+\end{circuitikz}
+
+\stepframe[节点 KCL 求 $H(p)$]{对节点 $a$ 写三支流出电流之和为 $0$，整理得 $H(p) = \frac{p+1}{p^2 + (3-\mu)p + 1}$，由 $3 - \mu > 0$ 判稳。}
+\begin{circuitikz}
+\useasboundingbox (-1.4,-1.2) rectangle (8.3,3.8);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.95,1.95) rectangle (3.25,3.25);
+\end{scope}
+\draw (0,0) to[V, l={$v_s(t)$}, invert] (0,2.6) to[generic, l={$1$}] (2.6,2.6);
+\draw[ngreen, thick] (2.6,2.6) to[generic, l_={$Y_C = p$}] (2.6,0);
+\draw[ngreen, thick] (2.6,2.6) to[generic, l={$Y_2 = \frac{p}{p+1}$}] (6.6,2.6);
+\draw (6.6,2.6) to[cV, l={$\mu v$}] (6.6,0) -- (0,0);
+\draw[-{Stealth[length=4pt]}, ngreen, very thick] (2.35,2.42) -- (1.8,2.42);
+\draw[-{Stealth[length=4pt]}, ngreen, very thick] (2.78,2.35) -- (2.78,1.85);
+\draw[-{Stealth[length=4pt]}, ngreen, very thick] (2.85,2.42) -- (3.4,2.42);
+\node[circ, ngreen] at (2.6,2.6) {};
+\node[ngreen, font=\scriptsize, above] at (2.6,2.75) {$a\,(v)$};
+\node[circ, nred] at (6.6,2.6) {};
+\node[nred, font=\scriptsize, above] at (6.6,2.75) {$b\,(\mu v)$};
+\node[ngreen, font=\footnotesize] at (3.3,-0.82) {$H(p) = \frac{p+1}{p^2 + (3-\mu)p + 1}$,\quad $D(p) = p^2 + (3-\mu)p + 1$};
+\end{circuitikz}
+\end{circuitsteps}
+
+\textbf{求 $H(p)$}。只有一个未知节点 $v$。右边支路是 $1\,\Omega$ 串 $1$ F，阻抗 $1 + \frac1p = \frac{p+1}{p}$，两端电压是 $v - \mu v = (1 - \mu)v$。
+节点法（流出为正）：
+\[ (v - v_s) + p\,v + (1-\mu)\,\frac{p}{p+1}\,v = 0 . \]
+乘 $(p+1)$ 整理：$\bigl[p^2 + (3 - \mu)\,p + 1\bigr]v = (p+1)\,v_s$，
+\[ H(p) = \frac{p+1}{p^2 + (3-\mu)\,p + 1}. \]
+
+\textbf{判断}（\ref{sec:op-stability} 节第 4 步）：二次式 $p^2 + bp + c$，$c = 1 > 0$，所以两个根的实部和 $-b = \mu - 3$ 同号。
+\begin{itemize}
+\item $\mu < 3$：$b > 0$，两根都在左半平面，\textbf{稳定}。（$\mu = 1$ 时 $D = (p+1)^2$，约掉一个 $p+1$ 后 $H = \frac{1}{p+1}$，仍然稳定。）
+\item $\mu = 3$：$D = p^2 + 1$，极点 $\pm j$，虚轴上的单根，\textbf{临界稳定}。
+\item $\mu > 3$：$b < 0$，两根在右半平面，\textbf{不稳定}。
+\end{itemize}
+Routh 表第一列是 $1,\ 3 - \mu,\ 1$，同样在 $\mu < 3$ 时没有变号。
+直觉：受控源会向电路送能量，$\mu$ 越大送得越多。$\mu = 3$ 时送进来的正好抵消电阻的损耗，电路像无损 LC 一样一直振荡；再大就越振越大。
+\end{solution}
+\begin{answer}
+$H(s) = \frac{s+1}{s^2 + (3-\mu)s + 1}$。$\mu < 3$ 稳定，$\mu = 3$ 临界稳定（极点 $\pm j$），$\mu > 3$ 不稳定。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 10.3-8]\label{prob:op-davis-10-3-8}
+$R = 8\ohm$。(a) 求 $H(p) = v/i_g$。(b) $i_g = \cos(2t)\,u(t)$ A，求 $v$ 的强迫响应。(c) $v$ 是稳定的响应吗？(d) 若稳定，求 $i_g = 12e^{2t}u(t)$ A 时的稳态响应。
+\begin{center}
+\begin{circuitikz}
+\draw (0,0) to[I, l=$i_g$] (0,2.6) -- (2.4,2.6) to[C, l_=$\frac{1}{16}\,\mathrm{F}$] (2.4,0);
+\draw (2.4,2.6) to[L, l=$4\,\mathrm{H}$] (5,2.6) to[R, l_=$R$, v^=$v$] (5,0) -- (0,0);
+\draw (2.4,2.6) node[circ]{} (2.4,0) node[circ]{};
+\end{circuitikz}
+\end{center}
+\begin{solution}
+\begin{circuitsteps}[算子阻抗串并联分流求 $H(p)$]
+\stepframe[原电路]{电流源 $i_g$ 驱动电容支路与 $L$–$R$ 串联支路（$R = 8\,\Omega$）；标出节点 $a$、$b$ 与参考地。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (7.0,3.8);
+\draw (0,0) to[I, l={$i_g$}] (0,2.6) -- (2.4,2.6) to[C, l_={$\frac{1}{16}\,\mathrm{F}$}] (2.4,0);
+\draw (2.4,2.6) to[L, l={$4\,\mathrm{H}$}] (5.4,2.6) to[R, l_={$8\,\Omega$}, v^={$v$}] (5.4,0) -- (0,0);
+\node[circ, nblue] at (2.4,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.4,2.75) {$a\,(v_a)$};
+\node[circ, npurple] at (5.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.4,2.75) {$b\,(v)$};
+\node[circ, ngray] at (2.4,0) {};
+\node[ngray, font=\scriptsize, below] at (2.4,-0.05) {GND ($0\,\mathrm{V}$)};
+\node[nblue, font=\footnotesize] at (2.7,-0.82) {$t < 0$: zero state $\Rightarrow v_C(0^-) = 0,\ i_L(0^-) = 0$};
+\end{circuitikz}
+
+\stepframe[$t = 0^+$ 零状态初值]{电容等效为 $0\,\mathrm{V}$ 短路、电感等效为 $0\,\mathrm{A}$ 开路 $\Rightarrow i_R(0^+) = 0$、$v(0^+) = 0$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (7.0,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (1.85,0.22) rectangle (3.15,2.38);
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (3.0,2.05) rectangle (4.8,3.28);
+\end{scope}
+\draw (0,0) to[I, l={$i_g(0^+)$}] (0,2.6) -- (2.4,2.6);
+\draw[norange, very thick] (2.4,2.6) -- (2.4,0);
+\node[norange, font=\scriptsize, right] at (2.5,1.3) {$0\,\mathrm{V}$};
+\draw[norange, thick] (2.4,2.6) to[short, -o] (3.4,2.6);
+\draw[norange, thick] (5.4,2.6) to[short, -o] (4.4,2.6);
+\node[norange, font=\scriptsize, above] at (3.9,2.75) {$0\,\mathrm{A}$ (open)};
+\draw (5.4,2.6) to[R, l_={$8\,\Omega$}, v^={$0$}] (5.4,0) -- (0,0);
+\node[circ, nblue] at (2.4,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.4,2.75) {$a\,(0\,\mathrm{V})$};
+\node[circ, npurple] at (5.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.4,2.75) {$b\,(0\,\mathrm{V})$};
+\node[norange, font=\footnotesize] at (2.7,-0.82) {$i_R(0^+) = i_L(0^+) = 0 \Rightarrow v(0^+) = 0$};
+\end{circuitikz}
+
+\stepframe[$t > 0$ 算子阻抗]{$C \to Z_C = \frac{16}{p}$，$L \to Z_L = 4p$；框出右侧 $4p$ 与 $8\,\Omega$ 串联支路得 $Z_{LR} = 4p + 8$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (7.0,3.8);
+\begin{scope}[on background layer]
+\draw[norange, very thick, dashed, rounded corners=6pt, fill=norange!8] (2.8,0.18) rectangle (6.4,3.3);
+\end{scope}
+\draw (0,0) to[I, l={$i_g$}] (0,2.6) -- (2.4,2.6);
+\draw[nblue] (2.4,2.6) to[generic, l_={$\frac{16}{p}$}] (2.4,0);
+\draw[norange] (2.4,2.6) to[generic, l={$4p$}, i>^={$i_R$}] (5.4,2.6) to[generic, l_={$8$}, v^={$v$}] (5.4,0);
+\draw (5.4,0) -- (0,0);
+\node[circ, nblue] at (2.4,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.4,2.75) {$a$};
+\node[circ, npurple] at (5.4,2.6) {};
+\node[npurple, font=\scriptsize, above] at (5.4,2.75) {$b\,(v)$};
+\node[norange, font=\footnotesize] at (2.7,-0.82) {Right branch: $Z_{LR}(p) = 4p + 8$,\quad $v = 8\,i_R$};
+\end{circuitikz}
+
+\stepframe[并联分流求 $H(p)$]{$Z_C = \frac{16}{p}$ 与 $Z_{LR} = 4p + 8$ 并联分流，直接得 $H(p) = \frac{32}{p^2 + 2p + 4}$ 与极点 $-1 \pm j\sqrt{3}$。}
+\begin{circuitikz}
+\useasboundingbox (-1.3,-1.2) rectangle (7.0,3.8);
+\begin{scope}[on background layer]
+\draw[ngreen, very thick, dashed, rounded corners=6pt, fill=ngreen!8] (1.35,0.18) rectangle (6.2,2.42);
+\end{scope}
+\draw (0,0) to[I, l={$i_g$}] (0,2.6) -- (2.4,2.6);
+\draw[ngreen, thick] (2.4,2.6) to[generic, l_={$Z_C = \frac{16}{p}$}] (2.4,0);
+\draw[ngreen, thick] (2.4,2.6) to[short, i>^={$i_R$}] (4.8,2.6) to[generic, l={$Z_{LR} = 4p + 8$}] (4.8,0);
+\draw (4.8,0) -- (0,0);
+\node[circ, nblue] at (2.4,2.6) {};
+\node[nblue, font=\scriptsize, above] at (2.4,2.75) {$a$};
+\node[ngreen, font=\footnotesize] at (2.7,-0.82) {$H(p) = 8\,\frac{16/p}{16/p + 4p + 8} = \frac{32}{p^2 + 2p + 4}$,\quad $D(p) = p^2 + 2p + 4$};
+\end{circuitikz}
+\end{circuitsteps}
+
+(a) 分流：$i_g$ 分给电容和“电感串电阻”两条支路。流过 $R$ 的电流
+\[ i_R = \frac{\frac{1}{Cp}}{\frac{1}{Cp} + Lp + R}\,i_g = \frac{1}{LCp^2 + RCp + 1}\,i_g, \qquad v = R\,i_R . \]
+$LC = \frac14$，$RC = \frac12$：$H(p) = \dfrac{8}{\frac14p^2 + \frac12p + 1} = \dfrac{32}{p^2 + 2p + 4}$。
+
+(b) \ref{sec:op-forced} 节第 2 步：$s_0 = j2$。
+\[ H(j2) = \frac{32}{(j2)^2 + 2(j2) + 4} = \frac{32}{j4} = -j8 = 8\angle{-90^\circ}. \]
+所以 $v_f = 8\cos(2t - 90^\circ) = 8\sin 2t$ V。（$\omega = 2 = 1/\sqrt{LC}$ 时 $L$ 和 $C$ 的作用正好抵消，分母只剩 $j4$。第 10 章把这一步画成 phasor 电路。）
+
+(c) 极点是 $p^2 + 2p + 4 = 0$ 的根 $-1 \pm j\sqrt3$，实部 $-1 < 0$，\textbf{稳定}。所以自然响应衰减，稳态响应就是强迫响应。
+（完整的零状态响应是 $8\sin 2t - \frac{16}{\sqrt3}e^{-t}\sin\sqrt3t$，第二项确实衰减掉。）
+
+(d) $s_0 = 2$：$H(2) = \frac{32}{4 + 4 + 4} = \frac83$，$v_{ss} = \frac83\cdot 12\,e^{2t} = 32e^{2t}$ V。
+它在增长只是因为输入在增长；电路自己的项 $e^{-t}\cos(\sqrt3t + \theta)$ 仍然衰减，所以这仍然叫稳态响应。
+\end{solution}
+\begin{answer}
+$H(p) = \frac{32}{p^2+2p+4}$；$v_f = 8\sin 2t$ V；稳定（极点 $-1 \pm j\sqrt3$）；$v_{ss} = 32e^{2t}$ V。
+\end{answer}
+\end{problem}
+
+\begin{problem}[Davis 10.2-12（选读）]\label{prob:op-davis-10-2-12}
+求 $P(s) = s^6 + s^5 + 2s^4 + 2s^3 + 3s^2 + s + 1$ 在右半平面、左半平面和虚轴上各有几个根。
+\begin{hint}
+Routh 表的第三行第一个数是 0，但这一行不全为 0。用 \ref{sec:op-routh-special} 节的办法。
+\end{hint}
+\begin{solution}
+\ref{sec:op-routh} 节第 2 步：第一行 $1, 2, 3, 1$，第二行 $1, 2, 1$。第 3 步：$s^4$ 行 $\frac{1\cdot2 - 1\cdot2}{1} = 0$，$\frac{1\cdot3 - 1\cdot1}{1} = 2$，$\frac{1\cdot1 - 1\cdot 0}{1} = 1$。第一列出现 0，这一行不全为 0。
+
+\ref{sec:op-routh-special} 节第 2 步括号里的办法，乘 $(s+1)$：$Q(s) = (s+1)P(s) = s^7 + 2s^6 + 3s^5 + 4s^4 + 5s^3 + 4s^2 + 2s + 1$。新加的根 $-1$ 在左半平面。
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+行 & 第 1 列 & 第 2 列 & 第 3 列 & 第 4 列 \\
+\midrule
+$s^7$ & 1 & 3 & 5 & 2 \\
+$s^6$ & 2 & 4 & 4 & 1 \\
+$s^5$ & 1 & 3 & $\frac32$ & \\
+$s^4$ & $-2$ & 1 & 1 & \\
+$s^3$ & $\frac72$ & 2 & & \\
+$s^2$ & $\frac{15}{7}$ & 1 & & \\
+$s^1$ & $\frac{11}{30}$ & & & \\
+$s^0$ & 1 & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+例：$s^5$ 行第一个数 $\frac{2\cdot3 - 1\cdot4}{2} = 1$；$s^2$ 行第一个数 $\frac{\frac72\cdot1 - (-2)\cdot2}{7/2} = \frac{15}{7}$；$s^1$ 行 $\frac{\frac{15}{7}\cdot 2 - \frac72\cdot1}{15/7} = \frac{11}{30}$。
+
+第 5 步：第一列 $1, 2, 1, -2, \frac72, \frac{15}{7}, \frac{11}{30}, 1$ 变号两次（$1 \to -2 \to \frac72$），所以 $P$ 有 \textbf{2 个根在右半平面}。没有出现全零行，所以虚轴上没有根。$P$ 是 6 次，剩下 \textbf{4 个在左半平面}。
+
+$\varepsilon$ 法核对：原表 $s^4$ 行写成 $\varepsilon, 2, 1$，第一列成为 $1, 1, \varepsilon, 2 - \frac2\varepsilon\ (\to -\infty), \approx 2, \approx\frac14, 1$，也是两次变号。
+数值求根：$-0.860 \pm j0.809$、$-0.083 \pm j0.682$（左半平面），$0.443 \pm j1.150$（右半平面）。
+\end{solution}
+\begin{answer}
+右半平面 2 个，左半平面 4 个，虚轴上 0 个。
+\end{answer}
+\end{problem}
